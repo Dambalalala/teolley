@@ -231,8 +231,9 @@ function placeParkedCar(scene, car, x, z, yaw, surface, name = 'PARKED CAR') {
 }
 function parkedCars(scene) {
   const r = rng(23), kinds = ['hatch', 'hatch', 'estate', 'hatch', 'van'];
-  // Left kerb, out of crossing controls and clear of each jump's run-up and landing.
-  for (const s of [47, 58, 87, 101, 113, 124, 212, 306, 467, 489, 504, 533, 546, 575, 666, 681, 696, 715, 728]) {
+  // Left kerb, out of crossing controls and clear of each jump's run-up and landing
+  // (nothing for 80 m after the car transporter, which launches you down this side).
+  for (const s of [47, 58, 87, 101, 113, 124, 212, 306, 467, 489, 504, 533, 546, 575, 704, 718, 731]) {
     const kind = s === 467 ? 'hatch' : pick(r, kinds);
     const car = makeCar(kind, s === 467 ? 0xf2c81f : kind === 'van' ? 0xf2f2ee : null, Math.floor(r() * 1e6));
     const road = roadAt(s, {}), centre = P(s, -(road.w - car.W / 2 - 0.23));
