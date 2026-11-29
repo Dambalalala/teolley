@@ -1,10 +1,10 @@
-import { C } from './core.js?v=powerslide';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=powerslide';
+import { C } from './core.js?v=drift';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=drift';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=powerslide';
-import { TX, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=powerslide';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=powerslide';
-import { makeTrolley, makeCar } from './models.js?v=powerslide';
+import { addRamp, rampPower, signPost } from './course.js?v=drift';
+import { TX, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=drift';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=drift';
+import { makeTrolley, makeCar } from './models.js?v=drift';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -301,7 +301,7 @@ function roadworks(scene) {
   }
 }
 
-const PLANK = { s: 334, d: 1.6, width: 1.4, length: 4.8, height: 0.9 };
+const PLANK = { s: 334, d: 1.7, width: 2.2, length: 4.8, height: 0.9 }; // three scaffold boards wide: room to be half a metre out
 
 function plankAndSkip(scene) {
   const centre = P(PLANK.s, PLANK.d);

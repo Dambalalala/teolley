@@ -1,4 +1,4 @@
-import { C } from './core.js?v=powerslide';
+import { C } from './core.js?v=drift';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

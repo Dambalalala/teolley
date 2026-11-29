@@ -26,13 +26,15 @@ export const grumbleton = {
     { id: 'cones', label: 'Knock over 10 traffic cones', short: '10 CONES', n: 10, pts: 500 },
     { id: 'camera', label: 'Trip the speed camera (over 30 mph)', short: 'SPEED CAMERA', pts: 500 },
     { id: 'lollipop', label: 'Hit the lollipop lady', short: 'LOLLIPOP LADY', pts: 700 },
+    { id: 'slide', label: 'Powerslide 20 metres', short: 'POWERSLIDE', pts: 600 },
+    { id: 'flip', label: 'Land a flip', short: 'FLIP LANDED', pts: 800 },
     { id: 'return', label: 'Return the trolley at Harrisons', short: 'TROLLEY RETURNED', pts: 5000 },
   ],
   light: LIGHT.neutral,
   previewStops: stops,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=powerslide'), import('../scenery.js?v=powerslide'), import('../extras.js?v=powerslide'),
+      import('../world.js?v=drift'), import('../scenery.js?v=drift'), import('../extras.js?v=drift'),
     ]);
     return {
       build(scene) {

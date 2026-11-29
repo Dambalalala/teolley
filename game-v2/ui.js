@@ -1,6 +1,6 @@
-import { C } from './core.js?v=powerslide';
-import { fmt } from './util.js?v=powerslide';
-import { LEVELS, LIST_NAMES } from './game.js?v=powerslide';
+import { C } from './core.js?v=drift';
+import { fmt } from './util.js?v=drift';
+import { LEVELS, LIST_NAMES } from './game.js?v=drift';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -60,7 +60,7 @@ export class UI {
       </article>`;
     }).join('');
   }
-  // In the air the push and stop pads are the flip buttons, and they say so for as long as there is room to flip.
+  // In the air the push and stop pads are the flip buttons, and they say so until the ground is too close to use them.
   flipPads(on) {
     if (on === this.flipOn) return; this.flipOn = on;
     const push = $('tG'), stop = $('tB'); push.textContent = on ? 'FRONT' : 'PUSH'; stop.textContent = on ? 'BACK' : 'STOP';
@@ -81,7 +81,7 @@ export class UI {
   // what the buttons do beyond the obvious, where someone who has stopped to look will find it
   tricksHTML() {
     const [push, stop, steer] = C.touch ? ['PUSH', 'STOP', 'the arrows'] : ['W', 'S', 'A and D'];
-    return `<section class="tricks"><h3>Tricks</h3><p>Powerslide: hold ${stop} and steer. The longer it lasts, the more it pays.</p><p>In the air: ${push} flips forwards, ${stop} flips back, ${steer} spin.</p></section>`;
+    return `<section class="tricks"><h3>Tricks</h3><p>Powerslide: steer hard at speed and hold it. The longer it lasts, the more it pays.</p><p>In the air: hold ${push} to flip forwards, ${stop} to flip back. ${steer[0].toUpperCase() + steer.slice(1)} spin.</p></section>`;
   }
   pause() { const G = C.game; if (!(G.state === 'run' || G.state === 'push') || G.paused) return; G.paused = true; C.input.release(); C.audio.alarm(false); $('pauseList').innerHTML = this.listHTML(G.run) + this.tricksHTML(); this.show('pause'); }
   resume() {

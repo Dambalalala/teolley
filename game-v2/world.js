@@ -1,8 +1,8 @@
-import { C } from './core.js?v=powerslide';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=powerslide';
-import { TX, ctex } from './textures.js?v=powerslide';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=powerslide';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=powerslide';
+import { C } from './core.js?v=drift';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=drift';
+import { TX, ctex } from './textures.js?v=drift';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=drift';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=drift';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============

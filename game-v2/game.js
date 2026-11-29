@@ -1,11 +1,11 @@
-import { C } from './core.js?v=powerslide';
-import { clamp, lerp, angDiff } from './util.js?v=powerslide';
-import { ITEMS, VARIANTS } from './models.js?v=powerslide';
-import { Trolley } from './trolley.js?v=powerslide';
+import { C } from './core.js?v=drift';
+import { clamp, lerp, angDiff } from './util.js?v=drift';
+import { ITEMS, VARIANTS } from './models.js?v=drift';
+import { Trolley } from './trolley.js?v=drift';
 
-import { grumbleton } from './levels/grumbleton.js?v=powerslide';
-import { greenFingers } from './levels/greenfingers.js?v=powerslide';
-import { royal } from './levels/royal.js?v=powerslide';
+import { grumbleton } from './levels/grumbleton.js?v=drift';
+import { greenFingers } from './levels/greenfingers.js?v=drift';
+import { royal } from './levels/royal.js?v=drift';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton, greenFingers, royal];
@@ -20,11 +20,11 @@ const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });
 const goalsDone = (save, id) => Object.keys(save.levels[id]?.goals || {}).length;
 export const UNLOCKS = {
   demon: { how: 'Return the trolley in Grumbleton', when: S => !!S.levels.grumbleton.goals.return },
-  tank: { how: 'Do all five Grumbleton goals', when: S => goalsDone(S, 'grumbleton') >= grumbleton.goals.length },
+  tank: { how: 'Do every Grumbleton goal', when: S => goalsDone(S, 'grumbleton') >= grumbleton.goals.length },
   pensioner: { how: 'Finish ten runs', when: S => LEVELS.reduce((n, level) => n + S.levels[level.id].runs, 0) >= 10 },
   flatbed: { how: 'Do three Green Fingers goals', when: S => goalsDone(S, 'greenfingers') >= 3 },
   green: { how: 'Return the trolley at Green Fingers', when: S => !!S.levels.greenfingers.goals.return },
-  kiddie: { how: 'Do all six Green Fingers goals', when: S => goalsDone(S, 'greenfingers') >= greenFingers.goals.length },
+  kiddie: { how: 'Do every Green Fingers goal', when: S => goalsDone(S, 'greenfingers') >= greenFingers.goals.length },
   caddy: { how: 'Do three Royal Grumbleton goals', when: S => goalsDone(S, 'golf') >= 3 },
   gold: { how: 'Do every goal on every level', when: S => LEVELS.every(level => goalsDone(S, level.id) >= level.goals.length) },
 };
@@ -282,7 +282,7 @@ export class Game {
     const sl = tr.slide;
     if (sl && sl.t > 0.3 && Math.abs(sl.beta) > 0.35) {
       this.liveCombo('slide', 'POWERSLIDE', 60 + 90 * sl.t, dt); this.combo.live.slide.name = `POWERSLIDE ${Math.round(sl.dist)} M`;
-      R.slideMax = Math.max(R.slideMax || 0, sl.dist);
+      R.slideMax = Math.max(R.slideMax || 0, sl.dist); if (sl.dist >= 20) this.task('slide');
       for (const w of tr.wheels) if (!w.front && w.contact && Math.random() < 0.55) C.fx.emit('spark', w.px, w.py + 0.03, w.pz, -v.x * 0.15, 1.2, -v.z * 0.15, 2, 1.6);
       if (Math.random() < 0.25) C.fx.emit('dust', p.x, p.y - 0.4 * tr.s, p.z, 0, 0.4, 0, 1, 1);
     } else if (this.combo.live.slide) { const e = this.combo.live.slide; this.endLive('slide'); if (e.pts >= 100) { this.pop(e.name, { trick: true }); C.audio.sfx('trick'); } }
@@ -324,7 +324,7 @@ export class Game {
     let tricks = 0;
     if (a.t > 0.45) this.addCombo(a.t > 1.2 ? 'BIG AIR' : 'AIR', Math.round(120 * a.t + 60 * a.t * a.t + (a.maxH > 4 ? a.maxH * 40 : 0)), { trick: a.t > 1.2 });
     if (halfSpins >= 1) { tricks++; this.addCombo(SPIN_NAMES[Math.min(halfSpins, 6)] || (halfSpins * 180 + ''), Math.round(260 * Math.pow(halfSpins, 1.5)), { trick: true }); }
-    if (flips >= 1) { tricks++; const back = a.pitch > 0; this.addCombo((flips > 1 ? ['', '', 'DOUBLE ', 'TRIPLE '][Math.min(flips, 3)] : '') + (back ? 'BACKFLIP' : 'FRONTFLIP'), Math.round(900 * Math.pow(flips, 1.6)), { trick: true }); }
+    if (flips >= 1) { tricks++; this.task('flip'); const back = a.pitch > 0; this.addCombo((flips > 1 ? ['', '', 'DOUBLE ', 'TRIPLE '][Math.min(flips, 3)] : '') + (back ? 'BACKFLIP' : 'FRONTFLIP'), Math.round(900 * Math.pow(flips, 1.6)), { trick: true }); }
     if (rolls >= 1) { tricks++; this.addCombo('BARREL ROLL', 1100 * rolls, { trick: true }); }
     const dist = Math.hypot(p.x - a.x0, p.z - a.z0); if (dist > 9) this.addCombo(`${Math.round(dist)} M`, Math.round(dist * 14));
     if (ang > 2.5) this.addCombo('FAKIE', 300, { trick: true }); else if (ang < 0.6 && (tricks || a.t > 0.9)) this.addCombo('CLEAN LANDING', 150 + tricks * 150);

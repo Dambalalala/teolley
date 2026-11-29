@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=powerslide';
-import { clamp, TAU, angDiff } from './util.js?v=powerslide';
-import { makeFlag, makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=powerslide';
+import { C, G, ig, ALL } from './core.js?v=drift';
+import { clamp, TAU, angDiff } from './util.js?v=drift';
+import { makeFlag, makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=drift';
 const T = C.T;
 
 const SPEC = {

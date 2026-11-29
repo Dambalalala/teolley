@@ -1,5 +1,5 @@
-import { C, G, ig } from './core.js?v=powerslide';
-import { angDiff, clamp } from './util.js?v=powerslide';
+import { C, G, ig } from './core.js?v=drift';
+import { angDiff, clamp } from './util.js?v=drift';
 const T = C.T;
 
 // One chase camera.

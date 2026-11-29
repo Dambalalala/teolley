@@ -1,6 +1,6 @@
-import { C } from './core.js?v=powerslide';
-import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=powerslide';
-import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=powerslide';
+import { C } from './core.js?v=drift';
+import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=drift';
+import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=drift';
 const T = C.T;
 
 // ---------------- speed bump in the Spendwells car park ----------------

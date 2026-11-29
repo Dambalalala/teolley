@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=powerslide';
-import { buildTextures, TX } from './textures.js?v=powerslide';
-import { flushStatics, mats } from './terrain.js?v=powerslide';
-import { FX } from './fx.js?v=powerslide';
-import { Props } from './props.js?v=powerslide';
-import { Shopping } from './shopping.js?v=powerslide';
-import { Audio } from './audio.js?v=powerslide';
-import { Game, LEVELS } from './game.js?v=powerslide';
-import { Input } from './input.js?v=powerslide';
-import { Cam } from './camera.js?v=powerslide';
-import { HUD } from './hud.js?v=powerslide';
-import { UI } from './ui.js?v=powerslide';
-import { Select } from './select.js?v=powerslide';
-import { makeContactShadow } from './shadows.js?v=powerslide';
+import { C } from './core.js?v=drift';
+import { buildTextures, TX } from './textures.js?v=drift';
+import { flushStatics, mats } from './terrain.js?v=drift';
+import { FX } from './fx.js?v=drift';
+import { Props } from './props.js?v=drift';
+import { Shopping } from './shopping.js?v=drift';
+import { Audio } from './audio.js?v=drift';
+import { Game, LEVELS } from './game.js?v=drift';
+import { Input } from './input.js?v=drift';
+import { Cam } from './camera.js?v=drift';
+import { HUD } from './hud.js?v=drift';
+import { UI } from './ui.js?v=drift';
+import { Select } from './select.js?v=drift';
+import { makeContactShadow } from './shadows.js?v=drift';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -281,7 +281,7 @@ async function boot() {
     for (const t of W.turbines) t.rotation.z += drawDt * 0.9;
     renderer.render(scene, camera);
     C.hud.draw(dtR);
-    { const tr = C.trolley, g = C.game; C.ui.flipPads(!!tr && g.state === 'run' && !g.paused && tr.airT > 0.1 && (tr.flip !== 0 || tr.landIn > 0.62)); }
+    { const tr = C.trolley, g = C.game; C.ui.flipPads(!!tr && g.state === 'run' && !g.paused && tr.airT > 0.1 && (tr.flipped ? tr.landIn > 0.3 : tr.landIn > 0.62)); }
   }
   function updateAudio(dt) {
     if (!C.audio.ok || !C.trolley) return;

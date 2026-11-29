@@ -1,6 +1,6 @@
-import { C, G, ig } from './core.js?v=powerslide';
-import { clamp } from './util.js?v=powerslide';
-import { ctex } from './textures.js?v=powerslide';
+import { C, G, ig } from './core.js?v=drift';
+import { clamp } from './util.js?v=drift';
+import { ctex } from './textures.js?v=drift';
 
 const T = C.T;
 

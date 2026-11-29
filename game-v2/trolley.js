@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=powerslide';
-import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=powerslide';
-import { makeTrolley, TD, VARIANTS, BODIES } from './models.js?v=powerslide';
+import { C, G, ig, ALL } from './core.js?v=drift';
+import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=drift';
+import { makeTrolley, TD, VARIANTS, BODIES } from './models.js?v=drift';
 const T = C.T;
 
 // Per-trolley handling. Push is self-propulsion (m/s^2) up to pushV; crr is rolling resistance, drag is air drag.
@@ -54,7 +54,7 @@ export class Trolley {
     this.wheelRay = new C.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
     this.airT = 0; this.air = null; this.groundT = 0; this.hopCD = 0; this.pushPh = 0; this.steerFlip = 0; this.steerFlipT = 2;
     this.tilt = 0; this.touching = false; this.submerged = false; this.scrape = 0;
-    this.slide = null; this.slideOut = 0; this.flip = 0; this.flipA = 0; this.flipCatch = 0; this.landIn = 9; this.landCk = 0; this.flipQ = null;
+    this.slide = null; this.slideOut = 0; this.steerT = 0; this.steerWas = 0; this.flipped = false; this.flipA = 0; this.landIn = 9; this.landCk = 0;
     this.makeBody(C.world.start);
     this.capturePose(true);
   }
@@ -83,7 +83,7 @@ export class Trolley {
     this.hp.basket = 1; this.hp.handle = 1; this.airT = 0; this.air = null; this.submerged = false;
     this.safe = null; this.safeT = 0; this.landT = null; this.landOK = true; this.hopCD = 0; this.pushPh = 0; this.steerFlip = 0; this.steerFlipT = 2;
     this.nWheels = 4; this.touching = false; this.hullGround = false; this.up = 1; this.rail = null; this.film = null;
-    this.slide = null; this.slideOut = 0; this.flip = 0; this.flipA = 0; this.flipCatch = 0; this.landIn = 9; this.landCk = 0; this.flipQ = null;
+    this.slide = null; this.slideOut = 0; this.steerT = 0; this.steerWas = 0; this.flipped = false; this.flipA = 0; this.landIn = 9; this.landCk = 0;
     this.capturePose(true);
     for (const w of this.vis.wheels) { w.pivot.visible = true; w.wheel.rotation.x = 0; }
     this.vis.basket.scale.set(1, 1, 1); this.vis.basket.rotation.set(0, 0, 0); this.vis.handle.rotation.set(0, 0, 0);
@@ -227,22 +227,23 @@ export class Trolley {
       const shimmy = wob * (0.015 + 0.06 * sstep(3, 15, vp)) * Math.sin(t * TAU * (4 + vp * 0.45) + W.i * 1.7) * (W.hp < 0.6 ? 2.5 : 1);
       W.phiEff = W.phi + shimmy + (W.stick > 0 ? W.stickA : 0);
     }
-    // ---- powerslide: brake and steer together at speed, and the back comes round ----
-    // It lasts for as long as the brake is held. The tyres hardly grip sideways; instead the whole trolley scrubs
-    // along the way it is going with its nose held round to the side it was steered. Once it is sliding, steering
-    // bends the path either way (against the slide it also eases the nose back a bit): see the driver inputs below.
+    // ---- powerslide: steer hard at speed and the back comes round ----
+    // Hold the steering over for a moment while going quickly and it starts to drift, and goes on drifting until the
+    // steering is let go. The tyres hardly grip sideways; instead the whole trolley scrubs along the way it is going,
+    // nose held round to the side it is steered, and the path bends that way (see the driver inputs below).
     const steerNow = ((ctl.right ? 1 : 0) - (ctl.left ? 1 : 0)) * (this.hp.handle < 0.5 && this.steerFlip > 0 ? -1 : 1), hsp = Math.hypot(v.x, v.z);
+    this.steerT = steerNow && steerNow === this.steerWas ? this.steerT + (n >= 2 ? dt : 0) : 0; this.steerWas = steerNow;
     let sl = this.slide;
-    if (!sl && ctl.brake && steerNow && n >= 3 && hsp > 5.5 && vfwd > 3 && !this.submerged) sl = this.slide = { dir: steerNow, t: 0, dist: 0, beta: 0, air: 0 };
+    if (!sl && this.steerT > 0.35 && n >= 3 && hsp > 9 && vfwd > 5 && !this.submerged) sl = this.slide = { dir: steerNow, t: 0, dist: 0, beta: 0, air: 0 };
     if (sl) {
       sl.air = n < 2 ? sl.air + dt : 0; // a bump mid-slide doesn't end it, nor a short flight off a kerb
-      if (!ctl.brake || sl.air > 0.8 || hsp < 2.5 || this.submerged) { this.slide = sl = null; this.slideOut = 0.3; }
+      if (steerNow !== sl.dir || sl.air > 0.8 || hsp < 4 || this.submerged) { this.slide = sl = null; this.slideOut = 0.3; }
       else { sl.t += dt; sl.dist += hsp * dt; }
     }
     if (this.slideOut > 0 && n >= 2) this.slideOut -= dt; // (the nose is brought back round on the ground, not in the air)
     const grip = sl ? 0.12 : this.slideOut > 0 ? 1 - 0.7 * this.slideOut / 0.3 : 1; // and it comes back over a moment afterwards
     // ---- tyre friction: rolling/braking along each wheel, sideways grip at the axle ----
-    const braking = ctl.brake && vfwd > 0.8 && !sl;
+    const braking = ctl.brake && vfwd > 0.8;
     for (let it = 0; it < 2; it++) for (const W of this.wheels) {
       if (!W.contact) continue;
       const nx = W.nx, ny = W.ny, nz = W.nz;
@@ -286,15 +287,16 @@ export class Trolley {
         const vn = v.x * navx + v.y * navy + v.z * navz, vhx = v.x - navx * vn, vhy = v.y - navy * vn, vhz = v.z - navz * vn;
         const fn = fwx * navx + fwy * navy + fwz * navz, fhx = fwx - navx * fn, fhy = fwy - navy * fn, fhz = fwz - navz * fn;
         const beta = Math.atan2(navx * (vhy * fhz - vhz * fhy) + navy * (vhz * fhx - vhx * fhz) + navz * (vhx * fhy - vhy * fhx), vhx * fhx + vhy * fhy + vhz * fhz);
-        // the first moment is just the back coming round; after that, steering carves nearly as well as it steers
-        const carve = sl && sl.t > 0.3 ? steerNow : 0, turn = -carve * Math.min(2.6, 7.5 / (spd + 0.6)) * P.steer * handleK * 0.8;
-        // (as it runs out of speed the nose comes back round, so it ends up pointing the way it was going)
-        const ds = clamp(((sl ? -sl.dir * (carve === -sl.dir ? 0.55 : 0.9) * clamp((spd - 2.5) / 3.5, 0, 1) : 0) - beta) * 9, -6.5, 6.5) + turn - wy, dws = clamp(ds * 30 * dt, -50 * dt, 50 * dt);
+        // The nose comes round over the first half second and back again as it runs out of speed; the path bends about
+        // as fast as hard steering at speed ever turned it (the tyres were letting go by then anyway).
+        const turn = sl ? -sl.dir * Math.min(2.6, 7.5 / (spd + 0.6)) * P.steer * handleK * 0.6 : 0;
+        const want = sl ? -sl.dir * 0.9 * Math.min(1, sl.t / 0.45) * clamp((spd - 4) / 3, 0, 1) : 0;
+        const ds = clamp((want - beta) * 9, -6.5, 6.5) + turn - wy, dws = clamp(ds * 30 * dt, -50 * dt, 50 * dt);
         w.x += navx * dws; w.y += navy * dws; w.z += navz * dws;
         if (sl) {
           sl.beta = beta;
           // scrubbing: friction straight against the way it is going...
-          const vh = Math.hypot(vhx, vhy, vhz) || 1, dv = Math.min(vh, (P.slide || 0.26) * 9.81 * dt) / vh;
+          const vh = Math.hypot(vhx, vhy, vhz) || 1, dv = Math.min(vh, (P.slide || 0.17) * 9.81 * dt) / vh;
           v.x -= vhx * dv; v.y -= vhy * dv; v.z -= vhz * dv;
           // ...and the path bends towards the nose
           const a = turn * dt * (1 - dv);
@@ -334,53 +336,64 @@ export class Trolley {
     // hop
     if (ctl.hop && this.hopCD <= 0 && n >= 2 && !this.submerged) { v.y += 3.15; w.x += rtx * 0.9; w.y += rty * 0.9; w.z += rtz * 0.9; this.hopCD = 0.55; C.game && C.game.ev('hop', {}); }
     // ---- air control ----
-    // (when each was last pressed: a press in the air asks for a flip; one made just before take-off and still held does too)
-    if (ctl.push && !this.wasPush) { this.pushAt = t; if (this.airT > 0) this.flipQ = { dir: -1, t }; }
-    if (ctl.brake && !this.wasBrake) { this.brakeAt = t; if (this.airT > 0) this.flipQ = { dir: 1, t }; }
+    // (when each was last pressed: one pressed just before take-off and still held counts as meant for the air)
+    if (ctl.push && !this.wasPush) this.pushAt = t;
+    if (ctl.brake && !this.wasBrake) this.brakeAt = t;
     this.wasPush = !!ctl.push; this.wasBrake = !!ctl.brake;
     const airborne = n === 0 && !this.touching;
     if (airborne) {
       // keys held since well before take-off (pushing, braking) don't flip you until you press them again
-      if (this.airT === 0) { this.heldAtTakeoff.push = !!ctl.push && !(t - this.pushAt < 0.5); this.heldAtTakeoff.brake = !!ctl.brake && !(t - this.brakeAt < 0.5); this.flipQ = null; this.flip = 0; this.flipA = 0; this.flipCatch = 0; this.landCk = 0; }
+      if (this.airT === 0) { this.heldAtTakeoff.push = !!ctl.push && !(t - this.pushAt < 0.5); this.heldAtTakeoff.brake = !!ctl.brake && !(t - this.brakeAt < 0.5); this.flipped = false; this.flipA = 0; this.spinW = null; this.landCk = 0; }
       if (this.heldAtTakeoff.push && !ctl.push) this.heldAtTakeoff.push = false;
       if (this.heldAtTakeoff.brake && !ctl.brake) this.heldAtTakeoff.brake = false;
       this.airT += dt;
       if (this.airT > 0.08) {
         const auth = clamp((this.airT - 0.12) / 0.3, 0, 1);
-        // body-frame angular velocity
-        const lx = w.x * rtx + w.y * rty + w.z * rtz, ly = w.x * upx + w.y * upy + w.z * upz, lz = w.x * -fwx + w.y * -fwy + w.z * -fwz;
-        let nlx = lx, nly = ly, nlz = lz;
         const pin = (ctl.brake && !this.heldAtTakeoff.brake ? 1 : 0) - (ctl.push && !this.heldAtTakeoff.push ? 1 : 0), yin = (ctl.left ? 1 : 0) - (ctl.right ? 1 : 0);
+        // In the air its turning is kept as three rates and written back every step: a flip about the trolley's own
+        // cross axis, a roll about its length, and a spin about the vertical whatever attitude it is in. That way it
+        // can flip and spin at once: the flip goes on about the cross axis while that axis swings round with the spin.
+        // (Read back from the body each step instead, the flip would leak into the roll as the axes turned.)
+        if (this.spinW == null) { this.airP = w.x * rtx + w.y * rty + w.z * rtz; this.airR = -(w.x * fwx + w.y * fwy + w.z * fwz); this.spinW = w.y - (rty * this.airP - fwy * this.airR); }
+        if (yin) { if (yin * this.spinW < 6.5) this.spinW += yin * 12 * auth * dt; } else this.spinW *= 1 - 2.2 * dt;
+        // coming in to land out of a spin, it is brought round to the nearest of facing the way it is going or dead
+        // backwards, so that it lands rolling and not sideways
+        if (this.landIn < 0.3 && Math.abs(this.spinW) > 0.4 && hsp > 2) {
+          const d = Math.atan2(v.z * fwx - v.x * fwz, v.x * fwx + v.z * fwz), err = Math.round(d / Math.PI) * Math.PI - d;
+          this.spinW += (err / Math.max(0.05, this.landIn - 0.03) - this.spinW) * Math.min(1, 10 * dt);
+        }
+        let nlx = this.airP, nlz = this.airR;
         // how long until it comes down: looked up a few times a second, counted down in between
         if ((this.landCk -= dt) <= 0) { this.landCk = 0.05; this.landIn = this.timeToLand(p, v); } else this.landIn -= dt;
         const gx = p.x, gz = p.z, e = 0.8, W2 = C.world, hx2 = W2.groundY(gx + e, gz) - W2.groundY(gx - e, gz), hz2 = W2.groundY(gx, gz + e) - W2.groundY(gx, gz - e);
         let gnx = -hx2, gny = 2 * e, gnz = -hz2; const gl = Math.hypot(gnx, gny, gnz); gnx /= gl; gny /= gl; gnz /= gl;
+        // (while it is spinning, "level" means level with the horizon: the lie of the land under a spinning trolley
+        // changes too fast to chase, and the landing sorts out the difference)
+        { const q = clamp(Math.abs(this.spinW) / 2, 0, 1); gnx *= 1 - q; gnz *= 1 - q; gny += (1 - gny) * q; const l2 = Math.hypot(gnx, gny, gnz); gnx /= l2; gny /= l2; gnz /= l2; }
         const rollErr = rtx * gnx + rty * gny + rtz * gnz, pitchErr = fwx * gnx + fwy * gny + fwz * gnz;
-        // Flips. A press with room to spare starts one, and it then carries itself all the way round, quickening if
-        // the ground is coming, so a tap is one whole flip; keep holding and it goes round again.
-        // (A press just before take-off and held counts too, so the cue is simply: press as you leave the ground. It only
-        // starts with enough air under it to get round, which a hop on the flat hasn't. Held, it goes round quicker.)
-        const asked = this.flipQ && t - this.flipQ.t < 0.4 ? this.flipQ.dir : pin;
-        if (!this.flip && asked && this.airT > 0.1 && this.landIn > 0.62) { this.flip = asked; this.flipA = 0; this.flipQ = null; }
-        if (this.flip) {
-          const togo = TAU - Math.abs(this.flipA), rate = clamp(togo / Math.max(0.08, this.landIn - 0.1), pin === this.flip ? 11.5 : 7.5, 15) * this.flip;
-          nlx += clamp(rate - nlx, -90 * dt, 90 * dt); this.flipA += nlx * dt;
-          if (togo < 0.75) { // nearly round: go again, or catch it level
-            if (pin === this.flip && this.landIn > 0.66) this.flipA -= this.flip * TAU; else { this.flip = 0; this.flipCatch = 0.45; }
-          }
-          nly *= 1 - 10 * dt; nlz *= 1 - 6 * dt; // nothing but the flip while it is going round
-        } else {
-          if (yin) { if (yin * nly < 6.5) nly += yin * 12 * auth * dt; } else nly *= 1 - 2.2 * dt;
-          const catching = this.flipCatch > 0; if (catching) this.flipCatch -= dt;
-          nlz += -rollErr * (catching ? 30 : 6) * dt; nlz *= 1 - (catching ? 8 : 2.5) * dt; // roll levels itself
-          if (catching) nlx += (-pitchErr * 60 - nlx * 13) * dt; // out of a flip: brought up square to the ground
-          else { nlx *= 1 - 2.2 * dt; if (upy > 0) nlx += -pitchErr * 5.5 * dt; }
-        }
-        // rebuild world angular velocity from body axes: pitch about right, spin about up, roll about back
-        w.x = rtx * nlx + upx * nly - fwx * nlz; w.y = rty * nlx + upy * nly - fwy * nlz; w.z = rtz * nlx + upz * nly - fwz * nlz;
-        if (this.air) { this.air.pitch += nlx * dt; this.air.yaw += nly * dt; this.air.roll += nlz * dt; }
+        // Flips: it turns over for as long as push or brake is held, so how long you hold is how far round it goes.
+        // What the game does for you: let go the wrong way up and it carries on round to the right way up; let go
+        // near the right way up and it is brought square to the ground; and when the ground is coming it finishes the
+        // turn it is on by itself. From level, the buttons only work with air enough for a whole flip under it, so a
+        // hop or a speed bump can't put it on its roof.
+        const A = Math.abs(this.flipA), going = A >= 0.5, way = Math.sign(this.flipA) || pin;
+        const off = A - Math.round(A / TAU) * TAU, near = Math.abs(off) < 1.3; // how far from the nearest time it is the right way up
+        const togo = near ? Math.max(0, -off) : TAU * Math.ceil(A / TAU) - A;
+        const mustFinish = going && togo / 14 + 0.12 > this.landIn, another = pin === way && going && near && off > -0.5;
+        const turning = pin && !mustFinish && (going ? !(another && this.landIn < 0.62) : this.landIn > 0.62);
+        if (turning) { nlx += clamp(pin * 10 - nlx, -50 * dt, 50 * dt); this.flipped = true; }
+        else if (!this.flipped) { nlx *= 1 - 2.2 * dt; if (upy > 0) nlx += -pitchErr * 5.5 * dt; } // an ordinary jump: left to hang
+        else if (near) nlx += (-pitchErr * 40 - nlx * 9) * dt;
+        else { const want = way * clamp(togo / Math.max(0.08, this.landIn - 0.1), 5, 14); nlx += clamp(want - nlx, -60 * dt, 60 * dt); }
+        this.flipA += nlx * dt;
+        const squaring = this.flipped && !turning;
+        nlz += -rollErr * (squaring ? 24 : 6) * dt; nlz *= 1 - (squaring ? 7 : 2.5) * dt; // roll levels itself
+        // put it back together
+        this.airP = nlx; this.airR = nlz;
+        w.x = rtx * nlx - fwx * nlz; w.y = rty * nlx - fwy * nlz + this.spinW; w.z = rtz * nlx - fwz * nlz;
+        if (this.air) { this.air.pitch += nlx * dt; this.air.yaw += this.spinW * dt; this.air.roll += nlz * dt; }
       }
-    } else { this.airT = 0; this.flip = 0; this.flipCatch = 0; }
+    } else this.airT = 0;
     // ---- drag, water ----
     const dk = P.drag * sp * dt; v.x -= v.x * dk; v.y -= v.y * dk; v.z -= v.z * dk;
     if (this.submerged) { v.x *= 1 - 2.5 * dt; v.z *= 1 - 2.5 * dt; v.y = v.y * (1 - 3 * dt) + 7 * dt; w.x *= 1 - 2 * dt; w.y *= 1 - 2 * dt; w.z *= 1 - 2 * dt; }

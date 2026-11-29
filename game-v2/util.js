@@ -1,4 +1,4 @@
-import { C } from './core.js?v=powerslide';
+import { C } from './core.js?v=drift';
 const T = C.T;
 
 export const TAU = Math.PI * 2;

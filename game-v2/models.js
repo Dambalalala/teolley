@@ -1,6 +1,6 @@
-import { C } from './core.js?v=powerslide';
-import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=powerslide';
-import { TX, labelTex, signTex } from './textures.js?v=powerslide';
+import { C } from './core.js?v=drift';
+import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=drift';
+import { TX, labelTex, signTex } from './textures.js?v=drift';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================

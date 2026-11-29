@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=powerslide';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=powerslide';
-import { TX } from './textures.js?v=powerslide';
+import { C, G, ig, ALL } from './core.js?v=drift';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=drift';
+import { TX } from './textures.js?v=drift';
 
 const T = C.T;
 

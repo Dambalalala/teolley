@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=powerslide';
-import { TAU } from './util.js?v=powerslide';
-import { ITEMS, makeItemMesh } from './models.js?v=powerslide';
+import { C, G, ig, ALL } from './core.js?v=drift';
+import { TAU } from './util.js?v=drift';
+import { ITEMS, makeItemMesh } from './models.js?v=drift';
 const T = C.T;
 
 // Floating pickups along the route, and the shopping that physically rattles about in the basket.
