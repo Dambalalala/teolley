@@ -193,6 +193,7 @@ export class Game {
       if (p.type === 'cone') { R.cones++; this.goalCount('cones'); }
       if (p.type === 'pot') this.goalCount('pots');
       if (p.type === 'pane') this.goalCount('glass');
+      if (p.type === 'santa') this.task('santa');
       if (this.chain.n >= 3) this.countCombo('chain', 'CHAIN REACTION ×' + this.chain.n, 60);
     }
   }

@@ -70,6 +70,10 @@ export function buildTextures() {
   TX.grass = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#6f9b48'); speckle(g, w, h, 6, 3000, ['#628c3e', '#7aa853', '#5a8238', '#86b25d', '#6a9444'], 1.4); });
   TX.dirt = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#8a6d4b'); speckle(g, w, h, 7, 2400, ['#7a5f40', '#9a7b56', '#6e5438', '#a3896a', '#8f8f86'], 1.6); });
   TX.wood = ctex(64, 64, (g, w, h) => { fill(g, w, h, '#9b7148'); for (let y = 0; y < h; y += 8) { g.fillStyle = y % 16 ? '#8c6540' : '#a57a4e'; g.fillRect(0, y, w, 7); } speckle(g, w, h, 8, 200, ['rgba(60,35,15,.3)'], 1); });
+  TX.gravel = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#b9ab8e'); speckle(g, w, h, 31, 5200, ['#a39376', '#cdbf9f', '#8f8168', '#d8ccb0', '#b0a58f', '#9a8c72'], 2.1); });
+  TX.sand = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#e3d3a2'); speckle(g, w, h, 32, 2600, ['#d8c693', '#eadcb0', '#cfbd8a', '#f0e4bc'], 1.5); });
+  TX.deck = ctex(64, 64, (g, w, h) => { fill(g, w, h, '#a8804f'); for (let x = 0; x < w; x += 16) { g.fillStyle = (x / 16) % 2 ? '#9a7446' : '#b28a58'; g.fillRect(x, 0, 15, h); g.fillStyle = '#6b4d2c'; g.fillRect(x + 15, 0, 1, h); for (let y = 0; y < h; y += 4) { g.fillStyle = 'rgba(70,45,20,.13)'; g.fillRect(x + 1, y, 13, 1); } } speckle(g, w, h, 33, 160, ['rgba(60,35,15,.3)'], 1); });
+  TX.fairway = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#74a54a'); g.fillStyle = '#6a9a42'; g.fillRect(0, 0, w / 2, h); speckle(g, w, h, 34, 2200, ['#6b9c43', '#7cae51', '#659540', '#82b358'], 1.3); });
   TX.hedge = ctex(64, 64, (g, w, h) => { fill(g, w, h, '#3d6b2f'); speckle(g, w, h, 9, 1400, ['#335c27', '#4a7d38', '#2c5222', '#5a8c44'], 2.2); });
   TX.water = ctex(128, 128, (g, w, h) => {
     fill(g, w, h, '#4f7f86'); const r = rng(10);

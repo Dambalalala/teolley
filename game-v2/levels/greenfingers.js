@@ -1,4 +1,4 @@
-const light = { sun: 0.92, sunC: 0xffe4b3, hemi: 0.78, sky: 0xe1eed7, gnd: 0x667c48, fog: 0xd7e5c7, near: 100, far: 520 };
+const light = { sun: 0.92, sunC: 0xffe4b3, hemi: 0.78, sky: 0xe1eed7, gnd: 0x667c48, fog: 0xd7e5c7, near: 170, far: 1350 };
 
 export const greenFingers = {
   id: 'greenfingers', name: 'Green Fingers Garden Centre', shop: 'Green Fingers', reward: 'green', starter: 'flatbed',
@@ -9,8 +9,8 @@ export const greenFingers = {
     { id: 'list', label: 'Complete the shopping list', short: 'SHOPPING LIST', pts: 1000 },
     { id: 'pots', label: 'Smash 6 terracotta pots', short: '6 POTS', n: 6, pts: 500 },
     { id: 'glass', label: 'Break 4 glass panes', short: '4 PANES', n: 4, pts: 700 },
-    { id: 'koi', label: 'Scatter the koi', short: 'KOI SCATTERED', pts: 550 },
-    { id: 'bounce', label: 'Bounce off the trampoline', short: 'TRAMPOLINE', pts: 700 },
+    { id: 'santa', label: 'Flatten the inflatable Santa', short: 'SANTA FLATTENED', pts: 550 },
+    { id: 'pond', label: 'Clear the koi pond', short: 'POND CLEARED', pts: 900 },
     { id: 'return', label: 'Return the trolley at the café', short: 'TROLLEY RETURNED', pts: 5000 },
   ],
   light,

@@ -36,7 +36,7 @@ export class Trolley {
     const ik = P.inert || 1; this.I = { x: P.mass * 0.19 * s * s * ik, y: P.mass * 0.12 * s * s * ik, z: P.mass * 0.13 * s * s * ik };
     this.vis = makeTrolley(vkey); C.scene.add(this.vis.root);
     this.R = new Float64Array(9);
-    this.wheels = TD.wheels.map((w, i) => ({ i, lx: w.x * s, lz: w.z * s, front: w.front, phi: 0, stick: 0, stickA: 0, contact: false, wasContact: false, comp: 0, prevComp: 0, hitY: null, load: 0, hp: 1, gone: false, roll: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0, slip: 0, blocked: 0, kerbT: 0 }));
+    this.wheels = TD.wheels.map((w, i) => ({ i, lx: w.x * s, lz: w.z * s, front: w.front, phi: 0, stick: 0, stickA: 0, contact: false, wasContact: false, comp: 0, prevComp: 0, hitY: null, tt0: null, load: 0, hp: 1, gone: false, roll: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0, slip: 0, blocked: 0, kerbT: 0 }));
     this.attachY = (TD.pivotH + TD.GY) * s; this.Ln = TD.pivotH * s + 0.010; this.k = P.mass * 9.81 / (4 * 0.010); this.cd = 2 * 0.7 * Math.sqrt(this.k * P.mass / 4);
     this.hp = { basket: 1, handle: 1 };
     this.colliders = new Map();
@@ -86,7 +86,7 @@ export class Trolley {
   reset(at) {
     const s = this.s; this.body.setTranslation({ x: at.x, y: at.y + 0.5 * s + 0.01, z: at.z }, true); this.setYaw(at.yaw || 0);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    for (const w of this.wheels) Object.assign(w, { phi: 0, phiEff: 0, stick: 0, stickA: 0, contact: false, wasContact: false, comp: 0, prevComp: 0, hitY: null, hp: 1, gone: false, roll: 0, slip: 0, kerbT: -1, blocked: 0 });
+    for (const w of this.wheels) Object.assign(w, { phi: 0, phiEff: 0, stick: 0, stickA: 0, contact: false, wasContact: false, comp: 0, prevComp: 0, hitY: null, tt0: null, hp: 1, gone: false, roll: 0, slip: 0, kerbT: -1, blocked: 0 });
     this.hp.basket = 1; this.hp.handle = 1; this.airT = 0; this.air = null; this.submerged = false;
     this.safe = null; this.safeT = 0; this.landT = null; this.landOK = true; this.hopCD = 0; this.pushPh = 0; this.steerFlip = 0; this.steerFlipT = 2;
     this.nWheels = 4; this.touching = false; this.hullGround = false; this.up = 1;
@@ -137,15 +137,16 @@ export class Trolley {
       const ax = p.x + R[0] * W.lx + R[1] * this.attachY + R[2] * W.lz, ay = p.y + R[3] * W.lx + R[4] * this.attachY + R[5] * W.lz, az = p.z + R[6] * W.lx + R[7] * this.attachY + R[8] * W.lz;
       ray.origin.x = ax; ray.origin.y = ay; ray.origin.z = az;
       const hit = C.phys.castRayAndGetNormal(ray, this.Ln + 0.08, true, undefined, ig(G.TROLLEY, G.GROUND), undefined, b);
-      if (!hit) { W.hitY = null; continue; }
+      if (!hit) { W.hitY = null; W.tt0 = null; continue; }
       let tt = hit.timeOfImpact; const hx = ax - upx * tt, hz = az - upz * tt;
       // potholes: virtual dips
       let dip = 0; for (const ph of C.world.potholes) { const dx = hx - ph.x, dz = hz - ph.z, d2 = dx * dx + dz * dz; if (d2 < ph.r * ph.r) dip = Math.max(dip, ph.depth * (1 - d2 / (ph.r * ph.r))); }
       tt += dip / Math.max(0.3, upy);
       const gy = ay - upy * tt;
-      // a sudden step up (kerb) at this wheel
-      if (W.hitY != null && W.wasContact) {
-        const rise = gy - W.hitY;
+      // a sudden step up (kerb) at this wheel: the ray gets shorter all at once. Measured along the ray, not in
+      // world height, so climbing a steep bank or a launch ramp at speed doesn't read as hitting kerbs.
+      if (W.hitY != null && W.tt0 != null && W.wasContact) {
+        const rise = (W.tt0 - tt) * Math.max(0.5, upy);
         if (rise > 0.075 * s && rise < 0.5) {
           const rx2 = ax - p.x, ry2 = ay - p.y, rz2 = az - p.z, vx = v.x + w.y * rz2 - w.z * ry2, vz = v.z + w.x * ry2 - w.y * rx2, vh = Math.hypot(vx, vz);
           if (vh < 2.3 * Math.sqrt(s)) { // jammed against it
@@ -159,7 +160,7 @@ export class Trolley {
           }
         }
       }
-      W.hitY = ay - upy * tt;
+      W.hitY = ay - upy * tt; W.tt0 = tt;
       if (tt >= this.Ln) continue;
       W.contact = true; n++;
       W.px = ax - upx * tt; W.py = ay - upy * tt; W.pz = az - upz * tt; W.nx = hit.normal.x; W.ny = hit.normal.y; W.nz = hit.normal.z;

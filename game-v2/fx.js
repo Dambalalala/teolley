@@ -40,8 +40,7 @@ export class FX {
       S.size[i] = K.size * (0.7 + Math.random() * 0.6); S.life[i] = S.ml[i] = K.life * (0.7 + Math.random() * 0.6); S.grav[i] = K.grav; S.grow[i] = K.grow; S.a0[i] = K.a; S.alpha[i] = K.a; S.drag[i] = K.drag;
     }
   }
-  pondSplash(x, z, strength = 1) {
-    const pond = C.world.pond;
+  pondSplash(x, z, strength = 1, pond = C.world.pond) {
     if (!pond) return;
     const S = this.S.drops, power = clamp(strength, 0.5, 1.5);
     const dx = x - pond.x, dz = z - pond.z, rim = Math.hypot(dx / pond.rx, dz / pond.rz);
