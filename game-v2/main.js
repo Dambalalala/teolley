@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=drift';
-import { buildTextures, TX } from './textures.js?v=drift';
-import { flushStatics, mats } from './terrain.js?v=drift';
-import { FX } from './fx.js?v=drift';
-import { Props } from './props.js?v=drift';
-import { Shopping } from './shopping.js?v=drift';
-import { Audio } from './audio.js?v=drift';
-import { Game, LEVELS } from './game.js?v=drift';
-import { Input } from './input.js?v=drift';
-import { Cam } from './camera.js?v=drift';
-import { HUD } from './hud.js?v=drift';
-import { UI } from './ui.js?v=drift';
-import { Select } from './select.js?v=drift';
-import { makeContactShadow } from './shadows.js?v=drift';
+import { C } from './core.js?v=chad';
+import { buildTextures, TX } from './textures.js?v=chad';
+import { flushStatics, mats } from './terrain.js?v=chad';
+import { FX } from './fx.js?v=chad';
+import { Props } from './props.js?v=chad';
+import { Shopping } from './shopping.js?v=chad';
+import { Audio } from './audio.js?v=chad';
+import { Game, LEVELS } from './game.js?v=chad';
+import { Input } from './input.js?v=chad';
+import { Cam } from './camera.js?v=chad';
+import { HUD } from './hud.js?v=chad';
+import { UI } from './ui.js?v=chad';
+import { Select } from './select.js?v=chad';
+import { makeContactShadow } from './shadows.js?v=chad';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

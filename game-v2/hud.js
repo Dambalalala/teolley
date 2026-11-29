@@ -1,6 +1,6 @@
-import { C } from './core.js?v=drift';
-import { clamp, fmt } from './util.js?v=drift';
-import { LIST_NAMES } from './game.js?v=drift';
+import { C } from './core.js?v=chad';
+import { clamp, fmt } from './util.js?v=chad';
+import { LIST_NAMES } from './game.js?v=chad';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.

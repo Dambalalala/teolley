@@ -1,10 +1,10 @@
-import { C } from './core.js?v=drift';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=drift';
+import { C } from './core.js?v=chad';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=chad';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=drift';
-import { TX, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=drift';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=drift';
-import { makeTrolley, makeCar } from './models.js?v=drift';
+import { addRamp, rampPower, signPost } from './course.js?v=chad';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=chad';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=chad';
+import { makeTrolley, makeCar } from './models.js?v=chad';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -70,46 +70,46 @@ function house(F, yaw, r, chunk, kind, front = null) {
   if (!front) colBox(F, yaw, 2.2, 2.9, 0.75, -1.15, 1.2, 0.375, { kind: 'house', name: 'BAY WINDOW' });
 }
 const GARDEN_FRONT = ['wall', 'hedge', 'wall', 'wall', 'hedge', 'picket'];
-function graffitiMaterial() {
-  const map = signTex(256, 256, g => {
-    g.lineJoin = g.lineCap = 'round';
-    const tag = new Path2D('M14 42 L35 26 L29 88 M17 87 L44 85 M58 35 Q78 18 86 40 L83 70 Q77 93 58 87 Q46 85 50 61 Z M105 86 L111 32 L134 30 M110 56 L129 54 M146 35 Q163 24 171 39 L167 68 Q163 86 148 84 Q136 80 139 61 Z M183 34 Q200 23 207 39 L204 67 Q198 84 185 82 Q174 79 176 62 Z M216 32 L246 29 M231 33 L226 82');
-    g.strokeStyle = '#263234'; g.lineWidth = 16; g.stroke(tag);
-    g.strokeStyle = '#e3dfbf'; g.lineWidth = 8; g.stroke(tag);
-    g.lineWidth = 3; g.stroke(new Path2D('M104 93 Q160 100 220 89 M34 91 L33 103 M203 76 L202 94'));
-
-    g.translate(0, 128);
-    const ledge = new Path2D('M13 80 L97 80 M129 80 L243 80');
-    g.strokeStyle = '#252828'; g.lineWidth = 10; g.stroke(ledge);
-    g.strokeStyle = '#ded4bb'; g.lineWidth = 6; g.stroke(ledge);
-    const face = new Path2D('M53 72 C55 38 82 18 122 19 C162 18 192 39 195 72 M95 71 C108 68 121 70 130 83 C133 90 135 102 124 108 C114 114 105 107 109 98 L110 89 M37 79 Q29 65 23 72 L27 83 M47 79 Q40 63 35 70 L40 83 M207 79 Q212 64 218 70 L213 83 M219 79 Q224 65 231 72 L227 83');
-    g.strokeStyle = '#252828'; g.lineWidth = 15; g.stroke(face);
-    g.strokeStyle = '#ded4bb'; g.lineWidth = 9; g.stroke(face);
-    g.strokeStyle = '#252828'; g.lineWidth = 5.5;
-    for (const x of [100, 149]) {
-      g.beginPath(); g.ellipse(x, 55, 13, 15, 0, 0, TAU);
-      g.fillStyle = '#f0e7cf'; g.fill(); g.stroke();
-      g.beginPath(); g.ellipse(x + 3, 58, 4.3, 6.8, 0, 0, TAU);
-      g.fillStyle = '#252828'; g.fill();
-    }
-  });
-  return new T.MeshLambertMaterial({ map, alphaTest: 0.24, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+// ---------------- graffiti ----------------
+// Painted the way the rest of the game is drawn: fat pixels, pale paint with a black edge. There are two pieces and
+// neither is where you start. A name in silver block capitals high on the side of the shop, where nobody could have
+// reached it, and Mr Chad looking over his wall beside the trolley park at Harrisons with the old complaint.
+const PIX = { 0: '111101101101111', 1: '010110010010111', F: '111100110100100', O: '111101101101111', T: '111010010010010', W: '1000110001101011101110001', N: '10011101101110011001',
+  R: '110101110101101', L: '100100100100111', E: '111100110100111', Y: '101101010010010', S: '011100010001110', '?': '110001010000010', ',': '0000000110', ' ': '0000000000' };
+function pixText(on, text, x, y, k = 1, lean = 0) {
+  for (const ch of text) { const g = PIX[ch], w = g.length / 5; for (let i = 0; i < g.length; i++) if (g[i] === '1') { const row = Math.floor(i / w); for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) on(x + (i % w) * k + a + Math.floor((5 * k - 1 - row * k - b) * lean), y + row * k + b); } x += (w + 1) * k; }
 }
-function carParkGraffiti(scene, y, frontZ) {
-  const material = graffitiMaterial();
-  for (const [name, x, width, height, uvOffset] of [
-    ['10 FOOT graffiti', -8.1, 4.2, 0.96, 0.5],
-    ['Kilroy graffiti', 7.95, 3.9, 1.13, 0],
-  ]) {
-    const geometry = new T.PlaneGeometry(width, height);
-    const uv = geometry.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5 + uvOffset);
-    const paint = new T.Mesh(geometry, material);
-    paint.name = name;
-    paint.position.set(x, y + 0.43, frontZ + 0.006);
-    paint.receiveShadow = true;
-    scene.add(paint);
-  }
+const pixWidth = (text, k = 1) => [...text].reduce((n, ch) => n + (PIX[ch].length / 5 + 1) * k, -k);
+// w by h pixels of paint on a power-of-two canvas; `shadow` drops a hard shadow down and to the right
+function paintTex(w, h, draw, colour, shadow = 0) {
+  const W2 = 2 ** Math.ceil(Math.log2(w)), H2 = 2 ** Math.ceil(Math.log2(h));
+  const map = ctex(W2, H2, g => {
+    const px = new Set(), on = (x, y) => px.add(x + y * 1000), block = (x, y, bw, bh) => { for (let a = 0; a < bw; a++) for (let b = 0; b < bh; b++) on(x + a, y + b); };
+    draw(on, block);
+    g.fillStyle = '#18191e'; for (const p of px) { const x = p % 1000, y = Math.floor(p / 1000); g.fillRect(x - 1, y - 1, 3, 3); if (shadow) g.fillRect(x + 1, y + 1, 1 + shadow, 1 + shadow); }
+    g.fillStyle = colour; for (const p of px) g.fillRect(p % 1000, Math.floor(p / 1000), 1, 1);
+  }, { clamp: true, nearest: true });
+  map.repeat.set(w / W2, h / H2); map.offset.set(0, 1 - h / H2);
+  return new T.MeshLambertMaterial({ map, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+// a painted panel `m` metres to the pixel, standing at (x, y, z) in the frame F and facing the way ry turns it
+function paint(scene, F, name, w, h, m, x, y, z, ry, draw, colour, shadow) {
+  const mesh = new T.Mesh(new T.PlaneGeometry(w * m, h * m), paintTex(w, h, draw, colour, shadow)); mesh.name = name; mesh.applyMatrix4(FM(F, x, y, z, 0, ry, 0)); scene.add(mesh);
+}
+function tagArt(on, block) {
+  pixText(on, '10 FOOT', 3, 1, 2, 0.34);
+  block(8, 11, 1, 3); block(29, 11, 1, 2); block(46, 11, 1, 3); block(55, 11, 1, 2); // drips
+}
+function chadArt(on, block) {
+  const cx = 40, wy = 22;
+  block(cx - 38, wy, 34, 2); block(cx + 4, wy, 34, 2); // the wall, broken where his nose hangs over it
+  for (let i = 0; i <= 90; i++) { const a = Math.PI * i / 90; block(Math.round(cx - 1 - 17 * Math.cos(a)), Math.round(wy - 17 * Math.sin(a)), 2, 2); } // the top of his head
+  block(cx - 8, wy - 8, 2, 4); block(cx + 6, wy - 8, 2, 4); // eyes
+  block(cx - 3, wy - 6, 2, 16); block(cx + 1, wy - 6, 2, 16); block(cx - 2, wy + 10, 4, 2); // nose
+  for (const x of [-34, -31, -28, -25, 23, 26, 29, 32]) block(cx + x, wy - 4, 2, 8); // fingers
+  block(cx - 1, wy - 20, 1, 3); block(cx, wy - 21, 2, 1); block(cx + 2, wy - 20, 1, 2); // one hair
+  const l1 = 'WOT, NO', l2 = 'TROLLEYS?';
+  pixText(on, l1, Math.round(cx - pixWidth(l1, 2) / 2), wy + 15, 2); pixText(on, l2, Math.round(cx - pixWidth(l2, 2) / 2), wy + 27, 2);
 }
 function frontGarden(F, yaw, chunk, style) {
   const wd = 5.2, gz = 4.0, L = sb(chunk, 'lam');
@@ -143,6 +143,7 @@ function terraces(scene) {
 function shopFront(scene, s, side) {
   const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01, yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw), chunk = chunkOf(s), r = rng(5);
   house(F, yaw, r, chunk, 'brickY', { wood: 0x1d3d8f });
+  paint(scene, F, '10 FOOT', 64, 16, 0.055, -2.525 - 0.03, 4.5, -2.15, -Math.PI / 2, tagArt, '#d3dae0', 1); // on the end wall that looks up the hill, by the front corner where the road can see it
   const L = sb(chunk, 'lam');
   bx(L, F, 5.2, 0.9, 0.3, 0, 3.0, 0.2, 0x1d3d8f);
   const fm = new T.Mesh(new T.PlaneGeometry(5.0, 0.8), new T.MeshLambertMaterial({ map: fascia('COST-A-LOT', { bg: '#1d3d8f', fg: '#ffd21f', sub: 'NEWSAGENT · OFF LICENCE · LOTTERY' }) }));
@@ -453,7 +454,6 @@ function topScenery(scene) {
   L.add(railingGeometry, null);
   staticMeshCol(railingGeometry, { kind: 'wall', name: 'RAILING' });
   railingGeometry.dispose();
-  carParkGraffiti(scene, y, 0.35);
 }
 
 // ---------------- the bottom ----------------
@@ -526,6 +526,7 @@ function bottomScenery(scene) {
     bx(L, dock, 0.3, 5, 10, side * 2.8, 2.5, 0, 0x323238);
     colBox(dock, 0, 0.3, 7, 10, side * 2.8, 3.3, 0, { kind: 'wall', name: 'RAILWAY BRIDGE' });
   }
+  paint(scene, bf(19.5, 106 - 0.03), 'Mr Chad', 80, 60, 0.035, 0, 1.38, 0, 0, chadArt, '#ecebe2');
   const fence = (lx0, lf0, lx1, lf1) => { const a = BW(lx0, lf0), b = BW(lx1, lf1), len = Math.hypot(b.x - a.x, b.z - a.z), cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, yaw = Math.atan2(b.x - a.x, b.z - a.z), F = frame(cx, 0, cz, yaw); tbox(sb('bot', 'hedge'), F, 1.4, 4.35, len, 0, 2.17, 0, 0xffffff, 1.2); staticBox(cx, 2.17, cz, 0.7, 2.175, len / 2, yaw, { kind: 'hedge', name: 'HEDGE' }); };
   fence(BOT.lx0 + 1, 16, BOT.lx0 + 1, BOT.lf1 - 1); fence(BOT.lx1 - 1, 16, BOT.lx1 - 1, BOT.lf1 - 1); fence(BOT.lx0 + 1, BOT.lf1 - 1, BOT.lx1 - 1, BOT.lf1 - 1);
   const edge = (lx0, lx1) => { const a = BW(lx0, BOT.lf0 + 0.3), b = BW(lx1, BOT.lf0 + 0.3), len = Math.abs(b.x - a.x), cx = (a.x + b.x) / 2; tbox(brick, frame(cx, 0, a.z, Math.PI / 2), 0.3, 1.0, len, 0, 0.5, 0, 0xffffff); staticBox(cx, 0.5, a.z, len / 2, 0.5, 0.15, 0, { kind: 'wall', name: 'WALL' }); };

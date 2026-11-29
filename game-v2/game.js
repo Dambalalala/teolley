@@ -1,11 +1,11 @@
-import { C } from './core.js?v=drift';
-import { clamp, lerp, angDiff } from './util.js?v=drift';
-import { ITEMS, VARIANTS } from './models.js?v=drift';
-import { Trolley } from './trolley.js?v=drift';
+import { C } from './core.js?v=chad';
+import { clamp, lerp, angDiff } from './util.js?v=chad';
+import { ITEMS, VARIANTS } from './models.js?v=chad';
+import { Trolley } from './trolley.js?v=chad';
 
-import { grumbleton } from './levels/grumbleton.js?v=drift';
-import { greenFingers } from './levels/greenfingers.js?v=drift';
-import { royal } from './levels/royal.js?v=drift';
+import { grumbleton } from './levels/grumbleton.js?v=chad';
+import { greenFingers } from './levels/greenfingers.js?v=chad';
+import { royal } from './levels/royal.js?v=chad';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton, greenFingers, royal];

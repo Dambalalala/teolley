@@ -34,7 +34,7 @@ export const grumbleton = {
   previewStops: stops,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=drift'), import('../scenery.js?v=drift'), import('../extras.js?v=drift'),
+      import('../world.js?v=chad'), import('../scenery.js?v=chad'), import('../extras.js?v=chad'),
     ]);
     return {
       build(scene) {

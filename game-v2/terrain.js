@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=drift';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=drift';
-import { TX } from './textures.js?v=drift';
+import { C, G, ig, ALL } from './core.js?v=chad';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=chad';
+import { TX } from './textures.js?v=chad';
 
 const T = C.T;
 

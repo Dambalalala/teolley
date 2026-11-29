@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=drift';
-import { clamp, TAU, angDiff } from './util.js?v=drift';
-import { makeFlag, makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=drift';
+import { C, G, ig, ALL } from './core.js?v=chad';
+import { clamp, TAU, angDiff } from './util.js?v=chad';
+import { makeFlag, makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=chad';
 const T = C.T;
 
 const SPEC = {

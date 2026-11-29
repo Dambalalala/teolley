@@ -1,8 +1,8 @@
-import { C } from './core.js?v=drift';
-import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from './util.js?v=drift';
-import { mats, sb, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=drift';
-import { ctex } from './textures.js?v=drift';
-import { makeCar } from './models.js?v=drift';
+import { C } from './core.js?v=chad';
+import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from './util.js?v=chad';
+import { mats, sb, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=chad';
+import { ctex } from './textures.js?v=chad';
+import { makeCar } from './models.js?v=chad';
 
 const T = C.T;
 const LEAF = [0x4c7a35, 0x5a8a3e, 0x3f6a2e, 0x6a9a48, 0x557f38];
