@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=fore';
-import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=fore';
-import { makeTrolley, TD, VARIANTS, BODIES } from './models.js?v=fore';
+import { C, G, ig, ALL } from './core.js?v=runin';
+import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=runin';
+import { makeTrolley, TD, VARIANTS, BODIES } from './models.js?v=runin';
 const T = C.T;
 
 // Per-trolley handling. Push is self-propulsion (m/s^2) up to pushV; crr is rolling resistance, drag is air drag.
@@ -113,16 +113,18 @@ export class Trolley {
   // ---------------- physics substep (before world.step) ----------------
   // On rails: something (a loop the loop) has hold of the trolley and carries it along a path, wheels to the track.
   // rail: { at(sigma, out) fills out.p / out.t / out.n (point on the track, unit tangent, unit normal), curv(sigma),
-  //         len, sigma, v, vmin, yaw (for the camera), done(rail) }. Speed is whatever gravity makes of it.
+  //         len, sigma, v, vmin, yaw (for the camera), done(rail), and optionally where it was caught: off, offY, q0,
+  //         ease [from, to] }. Speed is whatever gravity makes of it.
   railStep(dt) {
     const r = this.rail, o = this.railPoint || (this.railPoint = { p: new T.Vector3(), t: new T.Vector3(), n: new T.Vector3() }), b = this.body;
     r.at(r.sigma, o);
     r.v = Math.max(r.vmin, r.v - 9.81 * (o.t.y + 0.012) * dt);
     r.sigma = Math.min(r.len, r.sigma + r.v * dt); r.at(r.sigma, o);
     const h = 0.5 * this.s + 0.012, right = _a.crossVectors(o.t, o.n).normalize(), spin = r.curv(r.sigma) * r.v;
-    const side = (r.off || 0) * Math.max(0, 1 - r.sigma / 5); // eases across to the middle of the track over the first few metres
-    _q.setFromRotationMatrix(_m4.makeBasis(right, o.n, _b.copy(o.t).negate()));
-    b.setTranslation({ x: o.p.x + o.n.x * h + right.x * side, y: o.p.y + o.n.y * h + right.y * side, z: o.p.z + o.n.z * h + right.z * side }, true);
+    // from where it was caught it eases onto the middle of the track, and round to face along it
+    const left = r.ease ? 1 - sstep(r.ease[0], r.ease[1], r.sigma) : 0, side = (r.off || 0) * left, up = h + (r.offY || 0) * left;
+    _q.setFromRotationMatrix(_m4.makeBasis(right, o.n, _b.copy(o.t).negate())); if (left > 0 && r.q0) _q.slerp(r.q0, left);
+    b.setTranslation({ x: o.p.x + o.n.x * up + right.x * side, y: o.p.y + o.n.y * up + right.y * side, z: o.p.z + o.n.z * up + right.z * side }, true);
     b.setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }, true);
     b.setLinvel({ x: o.t.x * r.v, y: o.t.y * r.v, z: o.t.z * r.v }, true); b.setAngvel({ x: right.x * spin, y: right.y * spin, z: right.z * spin }, true);
     let n = 0; for (const W of this.wheels) { W.contact = !W.gone; W.wasContact = false; W.hitY = null; W.roll = r.v; W.phiEff = 0; if (!W.gone) n++; }

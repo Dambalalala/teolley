@@ -3,7 +3,7 @@ const light = { sun: 0.92, sunC: 0xffe4b3, hemi: 0.78, sky: 0xe1eed7, gnd: 0x667
 export const greenFingers = {
   id: 'greenfingers', name: 'Green Fingers Garden Centre', shop: 'Green Fingers', reward: 'green', starter: 'flatbed',
   requires: { level: 'grumbleton', goals: 4 },
-  preview: 'game-v2/greenfingers.webp?v=fore', previewAlt: 'The decking ramp over the koi pond at Green Fingers, with Grumbleton down in the valley',
+  preview: 'game-v2/greenfingers.webp?v=runin', previewAlt: 'The decking ramp over the koi pond at Green Fingers, with Grumbleton down in the valley',
   shopping: ['seed', 'potPlant', 'gnome', 'fishFood', 'mincePie'],
   goals: [
     { id: 'list', label: 'Complete the shopping list', short: 'SHOPPING LIST', pts: 1000 },
@@ -24,7 +24,7 @@ export const greenFingers = {
     });
   },
   async load() {
-    const { buildGarden } = await import('./garden.js?v=fore');
+    const { buildGarden } = await import('./garden.js?v=runin');
     return { build: buildGarden };
   },
 };

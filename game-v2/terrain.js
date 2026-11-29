@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=fore';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=fore';
-import { TX } from './textures.js?v=fore';
+import { C, G, ig, ALL } from './core.js?v=runin';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=runin';
+import { TX } from './textures.js?v=runin';
 
 const T = C.T;
 

@@ -1,4 +1,4 @@
-import { C } from './core.js?v=fore';
+import { C } from './core.js?v=runin';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

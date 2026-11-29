@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=fore';
-import { TAU } from './util.js?v=fore';
-import { ITEMS, makeItemMesh } from './models.js?v=fore';
+import { C, G, ig, ALL } from './core.js?v=runin';
+import { TAU } from './util.js?v=runin';
+import { ITEMS, makeItemMesh } from './models.js?v=runin';
 const T = C.T;
 
 // Floating pickups along the route, and the shopping that physically rattles about in the basket.

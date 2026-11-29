@@ -32,7 +32,7 @@ export const grumbleton = {
   previewStops: stops,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=fore'), import('../scenery.js?v=fore'), import('../extras.js?v=fore'),
+      import('../world.js?v=runin'), import('../scenery.js?v=runin'), import('../extras.js?v=runin'),
     ]);
     return {
       build(scene) {

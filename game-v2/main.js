@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=fore';
-import { buildTextures, TX } from './textures.js?v=fore';
-import { flushStatics, mats } from './terrain.js?v=fore';
-import { FX } from './fx.js?v=fore';
-import { Props } from './props.js?v=fore';
-import { Shopping } from './shopping.js?v=fore';
-import { Audio } from './audio.js?v=fore';
-import { Game, LEVELS } from './game.js?v=fore';
-import { Input } from './input.js?v=fore';
-import { Cam } from './camera.js?v=fore';
-import { HUD } from './hud.js?v=fore';
-import { UI } from './ui.js?v=fore';
-import { Select } from './select.js?v=fore';
-import { makeContactShadow } from './shadows.js?v=fore';
+import { C } from './core.js?v=runin';
+import { buildTextures, TX } from './textures.js?v=runin';
+import { flushStatics, mats } from './terrain.js?v=runin';
+import { FX } from './fx.js?v=runin';
+import { Props } from './props.js?v=runin';
+import { Shopping } from './shopping.js?v=runin';
+import { Audio } from './audio.js?v=runin';
+import { Game, LEVELS } from './game.js?v=runin';
+import { Input } from './input.js?v=runin';
+import { Cam } from './camera.js?v=runin';
+import { HUD } from './hud.js?v=runin';
+import { UI } from './ui.js?v=runin';
+import { Select } from './select.js?v=runin';
+import { makeContactShadow } from './shadows.js?v=runin';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

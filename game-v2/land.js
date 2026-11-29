@@ -1,8 +1,8 @@
-import { C } from './core.js?v=fore';
-import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from './util.js?v=fore';
-import { mats, sb, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=fore';
-import { ctex } from './textures.js?v=fore';
-import { makeCar } from './models.js?v=fore';
+import { C } from './core.js?v=runin';
+import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from './util.js?v=runin';
+import { mats, sb, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=runin';
+import { ctex } from './textures.js?v=runin';
+import { makeCar } from './models.js?v=runin';
 
 const T = C.T;
 const LEAF = [0x4c7a35, 0x5a8a3e, 0x3f6a2e, 0x6a9a48, 0x557f38];
@@ -345,7 +345,7 @@ export class SignSheet {
 // A teardrop loop (wide radius at the bottom, tight at the top) built as a strip wound round a horizontal
 // cylinder. The strip follows a geodesic and the whole thing is yawed by the skew angle, so a trolley that
 // drives straight in along the route comes straight out again, `shift` metres to one side, with no steering.
-export function loopTrack(scene, W, s, d, { rBot = 14, rTop = 2.3, width = 3.0, shift = 3.6, lip = 0.22, lead = 4, mat = 'deck', colors = [0xffffff, 0xe6e0d2], name = 'LOOP', camSide = -1, camDist = 15 } = {}) {
+export function loopTrack(scene, W, s, d, { rBot = 14, rTop = 2.3, width = 3.0, shift = 3.6, lip = 0.22, lead = 4, mat = 'deck', colors = [0xffffff, 0xe6e0d2], name = 'LOOP', camSide = -1, camDist = 15, runIn = 0, reach = width / 2 - 0.35 } = {}) {
   // curvature eases in from 1/rBot at the foot to 1/rTop at the top and back out again (by arc length), so the
   // load builds up gently on the way in however fast you arrive
   const n = 96, k0 = 1 / rBot, k1 = 1 / rTop, len = TAU / (k0 + (k1 - k0) / 2), curve = [[0, 0, 0]];
@@ -377,28 +377,39 @@ export function loopTrack(scene, W, s, d, { rBot = 14, rTop = 2.3, width = 3.0, 
   for (const k of [0.32, 0.68]) { const c = curve[Math.round(n * k)], la = c[2] * tan, e = k < 0.5 ? 1 : -1, top = at(c[0], c[1], la + e * (w + 0.25)), foot = [top[0], W.groundY(top[0], top[2]), top[2]]; seg(L, null, foot, top, 0.12, 0x6a6e74, 8); seg(L, null, top, at(c[0], c[1], la + e * w), 0.09, 0x6a6e74); }
   // the same curve as something to be carried along: see Trolley.railStep
   const dirOf = (x, y, z) => new T.Vector3(x, y, z).transformDirection(base.F), st = len / n, inv = 1 / Math.hypot(1, tan);
+  // The rail starts `runIn` metres before the foot of the loop, along the ground and in line with the way in: the
+  // trolley is taken hold of out there, anywhere across a wide mouth, and brought into line before it starts to climb.
+  const run = runIn, flat = new T.Vector3(), ahead = new T.Vector3();
+  const ground = (s1, out) => { out.copy(local(base.F, s1 * tan, 0, -s1)); if (s1 < -0.5) out.y = W.groundY(out.x, out.z); out.y += 0.015; return out; };
   const rail = {
     cam: local(base.F, shift / 2 + camSide * camDist, curve[n / 2][1] * 0.42, -u * 0.5 + 1.5), // where it is watched from
-    len, curv: sg => k0 + (k1 - k0) * Math.sin(Math.PI * clamp(sg / len, 0, 1)) ** 2,
+    run, len: run + len, curv: sg => sg < run ? 0 : k0 + (k1 - k0) * Math.sin(Math.PI * clamp((sg - run) / len, 0, 1)) ** 2,
     at(sg, out) {
-      const f = clamp(sg / st, 0, n - 1e-6), i = Math.floor(f), a = curve[i], b = curve[i + 1], q = f - i, du = (b[0] - a[0]) / st, dv = (b[1] - a[1]) / st;
-      out.p.copy(local(base.F, sg * tan, lerp(a[1], b[1], q) + 0.015, -lerp(a[0], b[0], q)));
+      const s1 = sg - run;
+      if (s1 < 0) { ground(s1, flat); out.p.copy(flat); out.t.copy(ground(s1 + 0.6, ahead).sub(flat).normalize()); out.n.set(0, 1, 0).addScaledVector(out.t, -out.t.y).normalize(); return out; }
+      const f = clamp(s1 / st, 0, n - 1e-6), i = Math.floor(f), a = curve[i], b = curve[i + 1], q = f - i, du = (b[0] - a[0]) / st, dv = (b[1] - a[1]) / st;
+      out.p.copy(local(base.F, s1 * tan, lerp(a[1], b[1], q) + 0.015, -lerp(a[0], b[0], q)));
       out.t.copy(dirOf(tan * inv, dv * inv, -du * inv)); out.n.copy(dirOf(0, du, dv)); return out;
     },
   };
   const e = rail.at(0, { p: new T.Vector3(), t: new T.Vector3(), n: new T.Vector3() });
-  // gate: where you have to be, and which way you have to be going, for the loop to take hold
-  return { x: base.x, z: base.z, height: curve[n / 2][1], exit: local(base.F, shift, 0, -u), len, rail, gate: { x: e.p.x, y: e.p.y, z: e.p.z, dx: e.t.x, dz: e.t.z, yaw: Math.atan2(-e.t.x, -e.t.z), half: width / 2 - 0.35 } };
+  // gate: the mouth of the run-in. `half` wide out there, narrowing to the width of the track at the foot.
+  return { x: base.x, z: base.z, height: curve[n / 2][1], exit: local(base.F, shift, 0, -u), len, rail, gate: { x: e.p.x, y: e.p.y, z: e.p.z, dx: e.t.x, dz: e.t.z, yaw: Math.atan2(-e.t.x, -e.t.z), half: reach, foot: width / 2 - 0.35, run } };
 }
-// Let a loop take hold of the trolley if it arrives at the foot of it straight and quickly enough. Call every update.
-// Returns true on the update it lets go again at the far end.
-export function rideLoop(loop, tr, { vmin = 12.5, top = 5 } = {}) {
+// Let a loop take hold of the trolley if it comes into the mouth of the run-in going the right way. Call every update.
+// Returns true on the update it lets go again at the far end. From where it is caught the trolley is eased onto the
+// middle of the track (position and attitude both), so nothing jumps.
+const _o = { p: new T.Vector3(), t: new T.Vector3(), n: new T.Vector3() };
+export function rideLoop(loop, tr, { vmin = 8, top = 5 } = {}) {
   if (loop.finished) { loop.finished = false; return true; }
   if (tr.rail || tr.nWheels < 3) return false;
-  const p = tr.pos(), v = tr.vel(), g = loop.gate, ax = p.x - g.x, az = p.z - g.z, along = ax * g.dx + az * g.dz, side = -ax * g.dz + az * g.dx, across = Math.abs(side), sp = v.x * g.dx + v.z * g.dz;
-  if (along < -0.2 || along > 1.6 || across > g.half || Math.abs(p.y - g.y) > 1.2 || sp < vmin || sp < 0.93 * Math.hypot(v.x, v.z)) return false;
+  const p = tr.pos(), v = tr.vel(), g = loop.gate, ax = p.x - g.x, az = p.z - g.z, along = ax * g.dx + az * g.dz, side = -ax * g.dz + az * g.dx, sp = v.x * g.dx + v.z * g.dz;
+  if (along < -0.2 || along > g.run + 1.6 || Math.abs(side) > lerp(g.half, g.foot, clamp(along / (g.run || 1), 0, 1)) || sp < vmin || sp < 0.9 * Math.hypot(v.x, v.z)) return false;
+  const sigma = Math.max(0, along), o = loop.rail.at(sigma, _o), h = 0.5 * tr.s + 0.012, lift = (p.x - o.p.x) * o.n.x + (p.y - o.p.y) * o.n.y + (p.z - o.p.z) * o.n.z - h;
+  if (Math.abs(lift) > 1.2) return false; // in the air over it, or under it
+  const q = tr.body.rotation();
   // enough speed left at the top to look as though it should stay up there
-  tr.rail = { ...loop.rail, sigma: Math.max(0, along), v: sp, vmin: top, off: side, yaw: g.yaw, done: () => { loop.finished = true; } };
+  tr.rail = { ...loop.rail, sigma, v: sp, vmin: top, off: side, offY: lift, q0: new T.Quaternion(q.x, q.y, q.z, q.w), ease: [sigma, Math.max(sigma + 5, g.run + 1)], yaw: g.yaw, done: () => { loop.finished = true; } };
   return false;
 }
 

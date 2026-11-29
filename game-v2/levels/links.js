@@ -1,9 +1,9 @@
-import { C } from '../core.js?v=fore';
-import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from '../util.js?v=fore';
-import { buildSky, mats, sb, staticBox, staticCyl } from '../terrain.js?v=fore';
-import { plainSign, fascia, TX } from '../textures.js?v=fore';
-import { bakeTrolley } from '../models.js?v=fore';
-import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows, tree, hamlet, church, turbines, hedgeLine, alongLine, lineSD, parkCar, solid, local, SignSheet, loopTrack, rideLoop } from '../land.js?v=fore';
+import { C } from '../core.js?v=runin';
+import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from '../util.js?v=runin';
+import { buildSky, mats, sb, staticBox, staticCyl } from '../terrain.js?v=runin';
+import { plainSign, fascia, TX } from '../textures.js?v=runin';
+import { bakeTrolley } from '../models.js?v=runin';
+import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows, tree, hamlet, church, turbines, hedgeLine, lineSD, parkCar, solid, local, SignSheet, loopTrack, rideLoop } from '../land.js?v=runin';
 
 // ROYAL GRUMBLETON GOLF CLUB. Golfers call them trolleys too. From the clubhouse on top of the hill:
 // the 1st (a cliff of a fairway, and a lake to clear at the bottom of it), the 2nd (a gully that steers you
@@ -11,7 +11,7 @@ import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows
 const T = C.T;
 // the centre line: [length, turn]. The gully bends; everything you jump is on a straight.
 const PIECES = [[60, 0], [200, 0], [70, 24], [20, 0], [100, -34], [20, 0], [80, 26], [60, 0], [290, 0]];
-const Q = Object.assign({ lipH: 3.2, lipLen: 12, gullyDepth: 6, gullyHalf: 7.4, tabH: 2.4, tabUp: 11, tabTop: 16, tabDown: 14 }, typeof window !== 'undefined' && window.LABQ || {});
+const Q = Object.assign({ lipH: 3.2, lipLen: 12, gullyDepth: 6, gullyHalf: 12, gullyFloor: 3.2, tabH: 2.4, tabUp: 11, tabTop: 16, tabDown: 14 }, typeof window !== 'undefined' && window.LABQ || {});
 // where things are along the route (metres from the clubhouse)
 const Z = { top: -46, tee: 46, drop: 62, lip: 150, lake: 161, land: 173, green1: 240, gully0: 262, gully1: 612, green2: 636, table: 656, green3: 720, hill: 740, loop: 804, shack: 862, end: 890 };
 const EDGE = 70, FAIR = 12, RECORD = 36; // the longest drive on the 1st, in metres, and it has stood since 1987
@@ -28,17 +28,28 @@ function table(s) {
 }
 const inBunker = (s, d) => s > TAB.s + TAB.up + 0.5 && s < TAB.s + TAB.up + TAB.top - 0.5 && Math.abs(d) < 9.5;
 const inPark = (s, d) => s > -30 && s < 27 && d > 9 && d < 34;
+// the gully in section: a flat floor to steer on, banks that steepen as they climb and round off at the rim, so a
+// trolley is carried round the bends but there is no edge at the top to be thrown off (0 on the floor, 1 at the rim)
+const gullyWall = ad => sstep(Q.gullyFloor, Q.gullyHalf, ad);
+// the hill down to the crazy golf runs between two long mounds, which gather whoever is on the fairway towards the
+// middle. Then the loop's own run-in takes hold (see loopTrack) and lines the trolley up. Nothing hard to hit.
+const RUN = { s0: Z.hill + 2, s1: Z.loop - 15, floor: 4.8, crest: 12, foot: 22, h: 1.2, in: 16, reach: 6.5 };
+function mounds(s, ad) {
+  if (s <= RUN.s0 || s >= RUN.s1 || ad <= RUN.floor || ad >= RUN.foot) return 0;
+  const along = sstep(RUN.s0, RUN.s0 + 10, s) * (1 - sstep(RUN.s1 - 9, RUN.s1, s));
+  return RUN.h * along * (ad < RUN.crest ? sstep(RUN.floor, RUN.crest, ad) : 1 - sstep(RUN.crest, RUN.foot, ad));
+}
 function height(s, d) {
   const ad = Math.abs(d);
   let y = ELEV(s);
   // the 1st: a bank across the foot of the drop, and the lake it throws you over
   if (s > Z.lip - Q.lipLen && s <= Z.lip && ad < 30) y += Q.lipH * Math.pow((s - (Z.lip - Q.lipLen)) / Q.lipLen, 1.8) * (1 - sstep(22, 30, ad));
   const lr = lakeR(s, d); if (lr < 1) y -= LAKE.depth * (1 - sstep(0.6, 1, lr));
-  // the 2nd: the gully, a valley cut into the hill with sides you can ride up
-  const v = valley(s); if (v > 0 && ad < Q.gullyHalf) y -= Q.gullyDepth * v * (1 - (ad / Q.gullyHalf) ** 2);
+  // the 2nd: the gully, a valley cut into the hill with sides you can ride up (see gullyWall)
+  const v = valley(s); if (v > 0 && ad < Q.gullyHalf) y -= Q.gullyDepth * v * (1 - gullyWall(ad));
   // the 3rd: a bunker on a table that runs right across the hole, so there is no edge to fall off. Clear it or plough through it.
   if (ad < 30) { const t = table(s); if (t) y += t * (1 - sstep(16, 30, ad)) - (inBunker(s, d) ? 0.25 : 0); }
-  return y;
+  return y + mounds(s, ad);
 }
 const DS = [-70, -46, -30, -22, -16, -12, -9.5, -7.4, -6.1, -4.8, -3.2, -1.6, 0, 1.6, 3.2, 4.8, 6.1, 7.4, 9.5, 12, 16, 22, 30, 46, 70];
 const detail = s => (s > 54 && s < 228) || (s > Z.gully0 - 4 && s < Z.gully0 + 34) || (s > Z.gully1 - 38 && s < Z.gully1 + 6) || (s > TAB.s - 4 && s < TAB.s + TAB.up + TAB.top + TAB.down + 4) || (s > Z.hill - 6 && s < Z.loop + 14);
@@ -182,10 +193,14 @@ function theDrop(scene, W) {
 // ---------------- the 2nd: the gully ----------------
 // a footbridge from rim to rim, for people who play the hole the long way
 function footbridge(W, s) {
-  const p = W.site(s, 0, 0, Q.gullyDepth * valley(s) + 0.3), L = sb('rg-gully' + Math.floor(s / 130), 'lam'), wood = sb('rg-gully' + Math.floor(s / 130), 'wood'), F = p.F, half = Q.gullyHalf + 1.8;
-  bx(wood, F, half * 2, 0.16, 1.7, 0, 0, 0, 0xc9a675, 0, 0, 0, [8, 1]); staticBox(p.x, p.y, p.z, half, 0.08, 0.85, p.yaw, { kind: 'wall', name: 'FOOTBRIDGE' });
-  for (const z of [-0.8, 0.8]) { bx(L, F, half * 2, 0.07, 0.07, 0, 1.0, z, 0x8a6a48); bx(L, F, half * 2, 0.05, 0.05, 0, 0.55, z, 0x8a6a48); for (let x = -half; x <= half + 0.01; x += half / 4) bx(L, F, 0.08, 1.05, 0.08, x, 0.5, z, 0x8a6a48); }
-  for (const x of [-half * 0.5, half * 0.5]) seg(L, F, [x, 0, 0], [x * 1.5, -0.3 - Q.gullyDepth * valley(s) * (1 - (Math.abs(x) * 1.5 / Q.gullyHalf) ** 2), 0], 0.09, 0x7a5a42, 6);
+  // high enough over the rim that a trolley riding the bank goes under it
+  const up = 1.7, p = W.site(s, 0, 0, Q.gullyDepth * valley(s) + up), L = sb('rg-gully' + Math.floor(s / 130), 'lam'), wood = sb('rg-gully' + Math.floor(s / 130), 'wood'), F = p.F, half = Q.gullyHalf + 1.2;
+  bx(wood, F, half * 2, 0.16, 1.7, 0, 0, 0, 0xc9a675, 0, 0, 0, [10, 1]); staticBox(p.x, p.y, p.z, half, 0.08, 0.85, p.yaw, { kind: 'wall', name: 'FOOTBRIDGE' });
+  for (const z of [-0.8, 0.8]) { bx(L, F, half * 2, 0.07, 0.07, 0, 1.0, z, 0x8a6a48); bx(L, F, half * 2, 0.05, 0.05, 0, 0.55, z, 0x8a6a48); for (let x = -half; x <= half + 0.01; x += half / 6) bx(L, F, 0.08, 1.05, 0.08, x, 0.5, z, 0x8a6a48); }
+  for (const e of [-1, 1]) { // steps down to the path at each end, and a pair of legs into the bank
+    bx(wood, F, 3.6, 0.14, 1.5, e * (half + 1.6), -up / 2 - 0.04, 0, 0xc9a675, 0, 0, -e * Math.atan2(up, 3.4), [3, 1]);
+    const x = e * half * 0.62; seg(L, F, [x, 0, 0], [x * 1.12, -up - 0.3 - Q.gullyDepth * valley(s) * (1 - gullyWall(Math.abs(x) * 1.12)), 0], 0.1, 0x7a5a42, 6);
+  }
 }
 
 function gully(scene, W) {
@@ -194,12 +209,12 @@ function gully(scene, W) {
   sign(W.P(Z.gully0 - 4, -13.3), ['SLOW PLAY WILL', 'NOT BE TOLERATED'], 2.0, '#7a2f24');
   for (const s of [392, 508]) footbridge(W, s);
   for (let s = Z.gully0 + 8; s < Z.gully1 - 6; s += 6.5) for (const side of [-1, 1]) {
-    const skip = r() < 0.22, ds = r() * 3, dd = 8.6 + r() * 2.6, k = 0.8 + r() * 0.7; if (skip) continue;
+    const skip = r() < 0.22, ds = r() * 3, dd = Q.gullyHalf + 1.3 + r() * 3.2, k = 0.8 + r() * 0.7; if (skip) continue;
     const p = W.P(s + ds, side * dd); gorse(sb('rg-gully' + Math.floor(s / 130), 'lam'), p.x, p.y, p.z, k, r);
   }
   // white stakes down both rims: out of bounds is anywhere you leave by air
-  for (let s = Z.gully0 + 20; s < Z.gully1 - 26; s += 13) for (const side of [-1, 1]) { const p = W.P(s, side * 7.9); bx(sb('rg-gully' + Math.floor(s / 130), 'lam'), null, 0.07, 0.8, 0.07, p.x, p.y + 0.4, p.z, 0xf4f2ea); }
-  pickup(W, 'cap', Z.gully0 + 58, -3.2, 1.0, 1.5);
+  for (let s = Z.gully0 + 20; s < Z.gully1 - 26; s += 13) for (const side of [-1, 1]) { const p = W.P(s, side * (Q.gullyHalf + 0.5)); bx(sb('rg-gully' + Math.floor(s / 130), 'lam'), null, 0.07, 0.8, 0.07, p.x, p.y + 0.4, p.z, 0xf4f2ea); }
+  pickup(W, 'cap', Z.gully0 + 58, -2.6, 1.0, 1.5);
   // the halfway hut, where the gully lets you out
   const hut = W.site(Z.gully1 + 16, 17.5, Math.PI / 2), H = sb('rg-three', 'lam');
   solid(sb('rg-three', 'wood'), hut.F, 5, 2.5, 3.6, 0, 1.25, 0, 0xd8cfa8, 'THE HALFWAY HUT'); H.add(GEO.prism, FM(hut.F, 0, 2.5, 0, 0, Math.PI / 2, 0, 4.2, 1.1, 5.6), 0x7a2f24);
@@ -229,23 +244,31 @@ function theBeach(scene, W) {
 function crazyGolf(scene, W) {
   const L = sb('rg-crazy', 'lam');
   sign(W.P(Z.hill + 4, 13.3), ['CRAZY GOLF ↓', 'HOLE 19 · THE LOOP'], 2.4, '#b5241d');
-  sign(W.P(Z.loop - 34, -13.4), ['MINIMUM SPEED', '30 MPH'], 1.8, '#b5241d');
-  W.loop = loopTrack(scene, W, Z.loop, 0, { rBot: 14, rTop: 2.3, width: 3.6, shift: 4.2, camSide: -1, camDist: 16, name: 'THE LOOP', colors: [0xfff4e0, 0xe86a5c] }); W.loop.gate.half = 3;
-  // boards funnel you in, striped like every crazy golf there has ever been
-  for (const side of [-1, 1]) alongLine(W, lineSD(W, [[Z.loop - 30, side * 8.5], [Z.loop - 1.2, side * 2.1]]), 2.4, q => {
-    bx(L, q.F, 0.1, 0.55, q.len, 0, 0.3, 0, 0xf4f2ea); bx(L, q.F, 0.11, 0.2, q.len, 0, 0.3, 0, 0xd8322a);
-    staticBox(q.x, q.y + 0.3, q.z, 0.06, 0.3, q.len / 2, q.yaw, { kind: 'wall', name: 'CRAZY GOLF BOARDS' }, q.pitch, 0, { friction: 0.05, rest: 0.1 });
-  });
-  { const p = W.loop.rail.at(W.loop.len * 0.5, { p: new T.Vector3(), t: new T.Vector3(), n: new T.Vector3() }); W.pickups.push({ k: 'pint', x: p.p.x + p.n.x * 0.7, y: p.p.y + p.n.y * 0.7, z: p.p.z + p.n.z * 0.7, reach: 1.4 }); }
+  sign(W.P(Z.loop - 30, -14.5), ['MINIMUM SPEED', '30 MPH'], 1.8, '#b5241d');
+  W.loop = loopTrack(scene, W, Z.loop, 0, { rBot: 14, rTop: 2.3, width: 3.6, shift: 4.2, camSide: -1, camDist: 16, name: 'THE LOOP', colors: [0xfff4e0, 0xe86a5c], runIn: RUN.in, reach: RUN.reach });
+  // the run-in, in crazy golf carpet: anywhere on this and the loop has you. It narrows as the trolley is brought into line.
+  const mark = sb('rg-crazy', 'mark'), wide = a => lerp(RUN.reach, 1.8, a / RUN.in), at = (a, d, lift) => xyz(W.P(Z.loop - RUN.in + a, d, lift));
+  for (let a = 0; a < RUN.in; a++) {
+    const w0 = wide(a), w1 = wide(a + 1);
+    mark.quad(at(a, -w0, 0.03), at(a, w0, 0.03), at(a + 1, w1, 0.03), at(a + 1, -w1, 0.03), 0xb5241d);
+    for (const e of [-1, 1]) { const l0 = e > 0 ? w0 - 0.3 : -w0, l1 = e > 0 ? w1 - 0.3 : -w1; mark.quad(at(a, l0, 0.045), at(a, l0 + 0.3, 0.045), at(a + 1, l1 + 0.3, 0.045), at(a + 1, l1, 0.045), 0xf7f4ea); }
+  }
+  for (let a = 1.5; a < RUN.in - 2; a += 3.4) for (const e of [-1, 1]) { // arrows up the middle of it
+    const w = Math.min(1.5, wide(a) - 0.7);
+    const A = at(a, e * w, 0.045), B = at(a + 0.55, e * w, 0.045), Cc = at(a + 1.75, 0, 0.045), D = at(a + 1.2, 0, 0.045);
+    if (e > 0) mark.quad(D, A, B, Cc, 0xf7f4ea); else mark.quad(A, D, Cc, B, 0xf7f4ea);
+  }
+  for (const e of [-1, 1]) { const p = W.P(Z.loop - RUN.in - 0.4, e * (RUN.reach + 0.5)); for (let i = 0; i < 5; i++) bx(L, null, 0.1, 0.3, 0.1, p.x, p.y + 0.15 + i * 0.3, p.z, i % 2 ? 0xf4f2ea : 0xd8322a); }
+  { const p = W.loop.rail.at(W.loop.rail.run + W.loop.len * 0.5, { p: new T.Vector3(), t: new T.Vector3(), n: new T.Vector3() }); W.pickups.push({ k: 'pint', x: p.p.x + p.n.x * 0.7, y: p.p.y + p.n.y * 0.7, z: p.p.z + p.n.z * 0.7, reach: 1.4 }); }
   // a windmill, because there has to be one (on the far side: the loop is filmed from the left)
-  const wm = W.site(Z.loop + 19, 15.5, -0.7); cy(L, wm.F, 1.3, 4.4, 0, 2.2, 0, 0xf4efe2, 8, 0, 0, 0, 1.3); L.add(GEO.cone8, FM(wm.F, 0, 5.1, 0, 0, 0, 0, 1.6, 1.5, 1.6), 0xb5241d); bx(L, wm.F, 0.8, 1.5, 0.1, 0, 0.75, -1.3, 0x7a2f24);
+  const wm = W.site(Z.loop + 22, 25, -0.7); cy(L, wm.F, 1.3, 4.4, 0, 2.2, 0, 0xf4efe2, 8, 0, 0, 0, 1.3); L.add(GEO.cone8, FM(wm.F, 0, 5.1, 0, 0, 0, 0, 1.6, 1.5, 1.6), 0xb5241d); bx(L, wm.F, 0.8, 1.5, 0.1, 0, 0.75, -1.3, 0x7a2f24);
   staticCyl(wm.x, wm.y + 2.2, wm.z, 1.3, 2.2, { kind: 'wall', name: 'WINDMILL' });
   const hold = new T.Group(); hold.position.copy(local(wm.F, 0, 4.2, -1.45)); hold.rotation.y = wm.yaw; scene.add(hold);
   const hub = new T.Group(); hold.add(hub); const sails = new Batch();
   for (let i = 0; i < 4; i++) { const a = i * TAU / 4, cx = Math.cos(a), sy = Math.sin(a); sails.add(GEO.box, M(cx * 1.6, sy * 1.6, 0, 0, 0, a, 3.0, 0.12, 0.06), 0x8a6a48); sails.add(GEO.box, M(cx * 1.9 - sy * 0.35, sy * 1.9 + cx * 0.35, -0.02, 0, 0, a, 2.1, 0.6, 0.03), 0xf4efe2); }
   hub.add(new T.Mesh(sails.geometry(), mats().lam)); W.turbines.push(hub);
   // and a golf ball the size of a shed
-  const gb = W.site(Z.loop + 2, 13); L.add(GEO.ico1, FM(gb.F, 0, 1.75, 0, 0.3, 0.5, 0, 1.4, 1.4, 1.4), 0xf8f8f4); L.add(GEO.cone8, FM(gb.F, 0, 0.3, 0, Math.PI, 0, 0, 0.5, 0.7, 0.5), 0xd8322a); staticCyl(gb.x, gb.y + 1.6, gb.z, 1.3, 1.6, { kind: 'wall', name: 'A VERY LARGE GOLF BALL' });
+  const gb = W.site(Z.loop + 5, 24.5); L.add(GEO.ico1, FM(gb.F, 0, 1.75, 0, 0.3, 0.5, 0, 1.4, 1.4, 1.4), 0xf8f8f4); L.add(GEO.cone8, FM(gb.F, 0, 0.3, 0, Math.PI, 0, 0, 0.5, 0.7, 0.5), 0xd8322a); staticCyl(gb.x, gb.y + 1.6, gb.z, 1.3, 1.6, { kind: 'wall', name: 'A VERY LARGE GOLF BALL' });
 }
 
 // ---------------- the caddy shack: where the trolley goes back ----------------
@@ -284,7 +307,7 @@ function planting(scene, W) {
   for (let s = -40; s < Z.end + 8; s += 8.5) for (const side of [-1, 1]) for (let k = 0; k < 2; k++) {
     const d = side * (k ? 44 + r() * 20 : 27 + r() * 12), ss = s + r() * 8, big = 0.9 + r() * 0.7, piney = r() < 0.55, thin = r() < 0.25;
     if (ss < 34 && d > -40 && d < 40) continue; // the clubhouse and its car park
-    if (lakeR(ss, d) < 1.25 || (k === 0 && thin)) continue;
+    if (lakeR(ss, d) < 1.25 || (k === 0 && thin) || (Math.abs(ss - Z.loop - 13) < 17 && d > 18 && d < 33)) continue; // the lake; the windmill
     const p = W.P(ss, d), B = sb((k ? 'bg-rgtrees' : 'rg-trees') + Math.floor((ss + 60) / 160), 'lam');
     if (piney) pine(B, p.x, p.y, p.z, big, r); else tree(B, p.x, p.y, p.z, big * 1.2, r);
     if (!k) staticCyl(p.x, p.y + 2, p.z, 0.22, 2, { kind: 'pole', name: 'TREE' });
