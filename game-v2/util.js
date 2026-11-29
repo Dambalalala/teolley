@@ -1,4 +1,4 @@
-import { C } from './core.js?v=hillside';
+import { C } from './core.js?v=squeezebox';
 const T = C.T;
 
 export const TAU = Math.PI * 2;

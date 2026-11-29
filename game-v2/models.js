@@ -1,6 +1,6 @@
-import { C } from './core.js?v=hillside';
-import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=hillside';
-import { TX, labelTex, signTex } from './textures.js?v=hillside';
+import { C } from './core.js?v=squeezebox';
+import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=squeezebox';
+import { TX, labelTex, signTex } from './textures.js?v=squeezebox';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -14,12 +14,25 @@ export const TD = {
 };
 
 export const VARIANTS = {
-  flatbed: { name: 'Garden Flatbed', blurb: 'Low deck and shallow rails. Mind your shopping on the bends.', flatbed: true, scale: 1, metal: 0xa0a89b, plastic: 0x397a47, plate: 'plateG' },
   dave: { name: 'Standard Dave', blurb: 'The one from the bay. Does everything all right.', scale: 1, metal: 0xc5c9cf, plastic: 0xf26a1b, plate: 'plate' },
   demon: { name: 'Speed Demon', blurb: 'Light frame. Fastest down the hill, first to fall over.', scale: 0.8, metal: 0xd9dade, plastic: 0xc81e1e, plate: 'plateR' },
   tank: { name: 'The Tank', blurb: 'Heavy duty. Slow to get going, then nothing stops it.', scale: 1.22, metal: 0x58705a, plastic: 0x2a2f2b, plate: 'plateT' },
   pensioner: { name: 'The Pensioner', blurb: 'Pulls to the right. Rolls faster than it should.', scale: 1, metal: 0x9a5a3a, plastic: 0x5a4a3a, plate: 'plateP' },
+  flatbed: { name: 'Garden Flatbed', blurb: 'Long, low and hard to tip. Nothing much to keep your shopping on it.', body: 'flatbed', scale: 1, metal: 0x4a8f5a, plastic: 0x2f7a3a, plate: 'plateG' },
   green: { name: 'Green Fingers', blurb: 'Two-tier, extra shelf. Turns on a sixpence. Not quick.', scale: 0.95, metal: 0x4f7f56, plastic: 0x2f7a3a, plate: 'plateG' },
+  kiddie: { name: 'The School Run', blurb: 'Seats one toddler, not supplied. Heavy at the front and built to be crashed.', body: 'kiddie', scale: 1, metal: 0xc5c9cf, plastic: 0x2a6fc9, plate: 'plateK' },
+  gold: { name: 'Golden Dave', blurb: 'For ticking every box. Handles like a dream, looks like a mid-life crisis.', scale: 1, metal: 0xe6bb4e, plastic: 0x8a5a14, plate: 'plateAu' },
+};
+// What each kind of body is like to carry things in, and what it is made of as far as the physics goes.
+// floor / top: the space your shopping lives in (heights above the ground); mount: where a new item appears
+// (above the trolley's middle); mouth: where it reaches things from. colliders: [part, half x, half y, half z, x, height, z, tilt, friction]
+const BASKET = [['floor', 0.24, 0.015, 0.37, 0, 0.56, 0], ['basket', 0.015, 0.21, 0.44, -0.265, 0.77, -0.05], ['basket', 0.015, 0.21, 0.44, 0.265, 0.77, -0.05],
+  ['front', 0.27, 0.22, 0.015, 0, 0.77, -0.44, -Math.atan2(0.12, 0.42)], ['basket', 0.27, 0.21, 0.015, 0, 0.77, 0.385]];
+export const BODIES = {
+  basket: { floor: 0.56, top: 0.98, mount: 0.32, mouth: 0.42, colliders: BASKET },
+  flatbed: { floor: 0.295, top: 0.405, mount: -0.025, mouth: 0.1, colliders: [['floor', 0.28, 0.02, 0.5, 0, 0.275, -0.04], ['basket', 0.014, 0.06, 0.5, -0.28, 0.345, -0.04], ['basket', 0.014, 0.06, 0.5, 0.28, 0.345, -0.04],
+    ['front', 0.28, 0.06, 0.016, 0, 0.345, -0.54], ['basket', 0.28, 0.06, 0.016, 0, 0.345, 0.46]] },
+  kiddie: { floor: 0.56, top: 0.98, mount: 0.32, mouth: 0.42, colliders: [...BASKET, ['front', 0.3, 0.125, 0.2, 0, 0.345, -0.655, 0, 0.15], ['basket', 0.3, 0.02, 0.17, 0, 0.955, -0.69]] },
 };
 
 const wireMats = new Map(), trolleyMaterial = lam();
@@ -37,11 +50,14 @@ export function makeTrolley(vkey) {
   const t = TD.top, b = TD.bot;
   // ---- basket (its own group so it can be crushed) ----
   const basket = new T.Group(); root.add(basket);
-  if (V.flatbed) {
-    const deck = new Batch();
-    bx(deck, null, 0.55, 0.045, 0.98, 0, H(0.273), -0.03, 0x397a47);
-    for (const x of [-0.26, 0.26]) bx(deck, null, 0.03, 0.11, 0.98, x, H(0.35), -0.03, 0x6e8d72);
-    for (const z of [-0.51, 0.44]) bx(deck, null, 0.55, 0.11, 0.035, 0, H(0.35), z, 0x6e8d72);
+  const body = V.body || 'basket';
+  if (body === 'flatbed') {
+    const deck = new Batch(), dy = H(0.275), x0 = 0.28, zf = -0.54, zb = 0.46, zm = (zf + zb) / 2, ry = dy + 0.1, c = [[-x0, zf], [x0, zf], [x0, zb], [-x0, zb]];
+    const tube = (p, q, r = 0.012) => seg(deck, null, p, q, r, plastic);
+    for (let i = 0; i < 4; i++) bx(deck, null, 0.132, 0.028, zb - zf - 0.02, -0.21 + i * 0.14, dy, zm, i % 2 ? 0xc9a675 : 0xb8935e); // planks
+    for (let i = 0; i < 4; i++) { const [ax, az] = c[i], [bx2, bz] = c[(i + 1) % 4]; tube([ax, dy - 0.012, az], [bx2, dy - 0.012, bz], 0.016); tube([ax, dy, az], [ax, ry, az], 0.011); }
+    tube([-x0, ry, zf], [x0, ry, zf]); for (const x of [-x0, x0]) { tube([x, ry, zf], [x, ry, zb]); tube([x, dy, zm], [x, ry, zm], 0.009); } // a low rail round three sides
+    bx(deck, null, 0.5, 0.05, 0.022, 0, dy + 0.004, zf - 0.022, 0x2a2a2e);
     const cargo = new T.Mesh(deck.geometry(), matV); cargo.castShadow = true; basket.add(cargo);
   } else {
     const P = {
@@ -70,7 +86,7 @@ export function makeTrolley(vkey) {
   }
   const plate = new T.Mesh(new T.PlaneGeometry(0.34, 0.12), lblMat(V.plate));
   const ph = t.y - 0.12, fz = b.zf + (t.zf - b.zf) * (ph - b.y) / (t.y - b.y) - 0.012; plate.position.set(0, H(ph), fz); plate.rotation.set(-Math.atan2(b.zf - t.zf, t.y - b.y), Math.PI, 0); basket.add(plate);
-  if (V.flatbed) { plate.scale.set(1, 0.75, 1); plate.position.set(0, H(0.35), -0.532); plate.rotation.set(0, Math.PI, 0); }
+  if (body === 'flatbed') { plate.scale.set(0.9, 0.62, 1); plate.position.set(0, H(0.33), -0.5805); plate.rotation.set(0, Math.PI, 0); }
   // ---- chassis ----
   const Ch = new Batch();
   const rail = H(0.19);
@@ -78,10 +94,16 @@ export function makeTrolley(vkey) {
   seg(Ch, null, [-0.17, rail, -0.44], [0.17, rail, -0.44], 0.013, metal); seg(Ch, null, [-0.25, rail, 0.38], [0.25, rail, 0.38], 0.013, metal);
   // lower tray wires
   const Tw = new Batch(); Tw.quad([-0.19, H(0.235), -0.32], [0.19, H(0.235), -0.32], [0.23, H(0.235), 0.3], [-0.23, H(0.235), 0.3], metal, [0, 0, 1, 1.6]);
-  if (!V.flatbed) { const tray = new T.Mesh(Tw.geometry(), wireMat(metal)); tray.castShadow = true; root.add(tray); }
+  if (body === 'flatbed') { // a crossbar, and a little wire tray under the handle for the list and the gloves
+    seg(Ch, null, [-0.262, H(0.6), 0.445], [0.262, H(0.6), 0.445], 0.011, metal);
+    const tw = new Batch(), y0 = H(0.76), y1 = H(0.86), q = (a, b2, c2, d) => tw.quad(a, b2, c2, d, metal, [0, 0, 1.2, 0.4]);
+    q([-0.2, y0, 0.3], [0.2, y0, 0.3], [0.2, y0, 0.47], [-0.2, y0, 0.47]); q([-0.2, y0, 0.3], [0.2, y0, 0.3], [0.2, y1, 0.3], [-0.2, y1, 0.3]);
+    for (const x of [-0.2, 0.2]) q([x, y0, 0.3], [x, y0, 0.47], [x, y1, 0.47], [x, y1, 0.3]);
+    const tray = new T.Mesh(tw.geometry(), wireMat(metal)); tray.castShadow = true; root.add(tray);
+  } else { const tray = new T.Mesh(Tw.geometry(), wireMat(metal)); tray.castShadow = true; root.add(tray); }
   for (const sx of [-1, 1]) {
     seg(Ch, null, [sx * 0.25, rail, 0.38], [sx * 0.27, H(0.97), 0.5], 0.014, metal); // rear upright to handle
-    const deckHeight = V.flatbed ? 0.29 : b.y;
+    const deckHeight = body === 'flatbed' ? 0.26 : b.y;
     seg(Ch, null, [sx * 0.21, rail, 0.0], [sx * 0.24, H(deckHeight), 0.1], 0.011, metal);
     seg(Ch, null, [sx * 0.19, rail, -0.3], [sx * 0.24, H(deckHeight), -0.3], 0.011, metal);
     seg(Ch, null, [sx * 0.23, H(0.235), 0.3], [sx * 0.25, rail, 0.38], 0.009, metal);
@@ -110,6 +132,19 @@ export function makeTrolley(vkey) {
     const fork = new T.Mesh(forkGeo, matV); fork.castShadow = true; pivot.add(fork);
     const wheel = new T.Mesh(wheelGeo, matV); wheel.castShadow = true; wheel.position.set(0, TD.r - TD.pivotH, TD.trail); pivot.add(wheel);
     wheels.push({ pivot, wheel, fork, spin: 0 });
+  }
+  if (body === 'kiddie') {
+    const kb = new Batch(), red = 0xd8322a, y0 = H(0.22), zc = -0.655;
+    bx(kb, null, 0.6, 0.25, 0.4, 0, y0 + 0.125, zc, red); bx(kb, null, 0.6, 0.09, 0.14, 0, y0 + 0.045, zc - 0.25, 0x2a2a2e); // body and bumper
+    bx(kb, null, 0.5, 0.012, 0.24, 0, y0 + 0.256, zc - 0.07, 0xb5241d); // bonnet
+    for (const x of [-0.2, 0.2]) { cy(kb, null, 0.05, 0.02, x, y0 + 0.16, zc - 0.205, 0xffe9a8, 12, Math.PI / 2); bx(kb, null, 0.1, 0.03, 0.01, x, y0 + 0.08, zc - 0.203, 0xf4f2ea); } // headlamps and a smile
+    bx(kb, null, 0.22, 0.03, 0.01, 0, y0 + 0.08, zc - 0.203, 0xf4f2ea);
+    for (const x of [-0.31, 0.31]) for (const z of [zc - 0.11, zc + 0.11]) cy(kb, null, 0.085, 0.045, x, y0 + 0.03, z, 0x1c1c1e, 12, 0, 0, Math.PI / 2); // pretend wheels
+    for (const x of [-0.275, 0.275]) { seg(kb, null, [x, y0 + 0.25, zc - 0.17], [x, H(0.945), zc - 0.12], 0.016, 0xf2c81f); seg(kb, null, [x, y0 + 0.25, zc + 0.16], [x, H(0.945), zc + 0.1], 0.016, 0xf2c81f); }
+    bx(kb, null, 0.62, 0.03, 0.34, 0, H(0.955), zc - 0.03, 0xf2c81f); // roof
+    cy(kb, null, 0.075, 0.016, 0, y0 + 0.36, zc - 0.03, 0x1c1c1e, 12, -0.9); seg(kb, null, [0, y0 + 0.25, zc - 0.09], [0, y0 + 0.36, zc - 0.03], 0.012, 0x1c1c1e); // steering wheel
+    bx(kb, null, 0.3, 0.2, 0.03, 0, y0 + 0.33, zc + 0.16, 0x2a6fc9); // seat back
+    const car = new T.Mesh(kb.geometry(), matV); car.castShadow = true; root.add(car);
   }
   if (vkey === 'tank') { const tb = new Batch(); for (const sx of [-1, 1]) seg(tb, null, [sx * 0.31, H(0.6), -0.52], [sx * 0.31, H(1.0), -0.52], 0.02, 0x2a2f2b); seg(tb, null, [-0.31, H(0.82), -0.53], [0.31, H(0.82), -0.53], 0.025, 0xffd21f); root.add(new T.Mesh(tb.geometry(), matV)); }
   if (vkey === 'green') { // a couple of plants in the basket and a tray of bedding on the bottom shelf

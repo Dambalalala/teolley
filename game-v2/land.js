@@ -1,8 +1,8 @@
-import { C } from './core.js?v=hillside';
-import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from './util.js?v=hillside';
-import { mats, sb, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=hillside';
-import { ctex } from './textures.js?v=hillside';
-import { makeCar } from './models.js?v=hillside';
+import { C } from './core.js?v=squeezebox';
+import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from './util.js?v=squeezebox';
+import { mats, sb, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=squeezebox';
+import { ctex } from './textures.js?v=squeezebox';
+import { makeCar } from './models.js?v=squeezebox';
 
 const T = C.T;
 const LEAF = [0x4c7a35, 0x5a8a3e, 0x3f6a2e, 0x6a9a48, 0x557f38];

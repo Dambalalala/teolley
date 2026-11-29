@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=hillside';
-import { TAU } from './util.js?v=hillside';
-import { ITEMS, makeItemMesh } from './models.js?v=hillside';
+import { C, G, ig, ALL } from './core.js?v=squeezebox';
+import { TAU } from './util.js?v=squeezebox';
+import { ITEMS, makeItemMesh } from './models.js?v=squeezebox';
 const T = C.T;
 
 // Floating pickups along the route, and the shopping that physically rattles about in the basket.
@@ -46,7 +46,7 @@ export class Shopping {
   }
   update(dt, active) {
     const tr = C.trolley; if (!tr) return;
-    const s = tr.s, mouth = tr.local(0, (tr.V.flatbed ? 0.10 : 0.42) * s, -0.05 * s, this.mouth);
+    const s = tr.s, mouth = tr.local(0, tr.B.mouth * s, -0.05 * s, this.mouth);
     for (const p of this.pickups) {
       if (p.taken) continue;
       p.ph += dt; p.m.rotation.y += dt * 1.6; p.m.position.y = Math.sin(p.ph * 2.2) * 0.08;

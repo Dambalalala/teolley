@@ -3,7 +3,7 @@ const light = { sun: 0.92, sunC: 0xffe4b3, hemi: 0.78, sky: 0xe1eed7, gnd: 0x667
 export const greenFingers = {
   id: 'greenfingers', name: 'Green Fingers Garden Centre', shop: 'Green Fingers', reward: 'green', starter: 'flatbed',
   requires: { level: 'grumbleton', goals: 4 },
-  preview: 'game-v2/greenfingers.webp?v=hillside', previewAlt: 'The decking ramp over the koi pond at Green Fingers, with Grumbleton down in the valley',
+  preview: 'game-v2/greenfingers.webp?v=squeezebox', previewAlt: 'The decking ramp over the koi pond at Green Fingers, with Grumbleton down in the valley',
   shopping: ['seed', 'potPlant', 'gnome', 'fishFood', 'mincePie'],
   goals: [
     { id: 'list', label: 'Complete the shopping list', short: 'SHOPPING LIST', pts: 1000 },
@@ -17,14 +17,14 @@ export const greenFingers = {
   ambience: 'garden', music: 'jig',
   previewStops(W) {
     const start = W.start;
-    return ['flatbed', 'dave', 'demon', 'tank', 'green', 'pensioner'].map((key, i) => {
-      const x = start.x - 2.5 + i * 1.15, z = start.z - 2 - i * 0.35, y = W.groundY(x, z);
+    return ['flatbed', 'dave', 'demon', 'tank', 'pensioner', 'green', 'kiddie', 'gold'].map((key, i) => {
+      const x = start.x - 4.4 + i * 0.8, z = start.z - 2 - (i % 4) * 0.4, y = W.groundY(x, z);
       return { key, area: 'garden', light, at: { x, y, z }, yaw: 2.42,
         cam: { x: x + 2.25, y: y + 1.2, z: z - 3.4 }, look: { x: x - 0.28, y: y + 0.36, z: z + 0.55 } };
     });
   },
   async load() {
-    const { buildGarden } = await import('./garden.js?v=hillside');
+    const { buildGarden } = await import('./garden.js?v=squeezebox');
     return { build: buildGarden };
   },
 };

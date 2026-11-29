@@ -1,10 +1,10 @@
-import { C } from './core.js?v=hillside';
-import { clamp, lerp, angDiff } from './util.js?v=hillside';
-import { ITEMS, VARIANTS } from './models.js?v=hillside';
-import { Trolley } from './trolley.js?v=hillside';
+import { C } from './core.js?v=squeezebox';
+import { clamp, lerp, angDiff } from './util.js?v=squeezebox';
+import { ITEMS, VARIANTS } from './models.js?v=squeezebox';
+import { Trolley } from './trolley.js?v=squeezebox';
 
-import { grumbleton } from './levels/grumbleton.js?v=hillside';
-import { greenFingers } from './levels/greenfingers.js?v=hillside';
+import { grumbleton } from './levels/grumbleton.js?v=squeezebox';
+import { greenFingers } from './levels/greenfingers.js?v=squeezebox';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton, greenFingers];
@@ -14,6 +14,17 @@ const SPIN_NAMES = ['', '180', '360', '540', '720', '900', '1080'];
 // the only messages the game prints, each at most once a run
 const QUIPS = { lost: 'UNEXPECTED ITEM IN BAGGING AREA' };
 const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });
+// How each trolley is earned. Dave is yours from the start, and a level's own starter is always there on that level.
+const goalsDone = (save, id) => Object.keys(save.levels[id]?.goals || {}).length;
+export const UNLOCKS = {
+  demon: { how: 'Return the trolley in Grumbleton', when: S => !!S.levels.grumbleton.goals.return },
+  tank: { how: 'Do all five Grumbleton goals', when: S => goalsDone(S, 'grumbleton') >= grumbleton.goals.length },
+  pensioner: { how: 'Finish ten runs', when: S => LEVELS.reduce((n, level) => n + S.levels[level.id].runs, 0) >= 10 },
+  flatbed: { how: 'Do three Green Fingers goals', when: S => goalsDone(S, 'greenfingers') >= 3 },
+  green: { how: 'Return the trolley at Green Fingers', when: S => !!S.levels.greenfingers.goals.return },
+  kiddie: { how: 'Do all six Green Fingers goals', when: S => goalsDone(S, 'greenfingers') >= greenFingers.goals.length },
+  gold: { how: 'Do every goal on every level', when: S => LEVELS.every(level => goalsDone(S, level.id) >= level.goals.length) },
+};
 
 export class Game {
   constructor() {
@@ -37,7 +48,7 @@ export class Game {
         }
         // The original save recorded the return challenge only through its trolley reward.
         if (!saved.levels && unlocked[grumbleton.reward]) levels[grumbleton.id].goals.return = true;
-        this.updateLevelUnlocks();
+        this.updateLevelUnlocks(); this.refreshUnlocks();
       }
     } catch (e) { /* Storage may be unavailable in embedded browsers. */ }
     this.msgs = []; this.pops = []; this.shake = 0; this.flash = 0;
@@ -54,12 +65,14 @@ export class Game {
       if (Object.keys(this.save.levels[other].goals).length >= goals) this.save.levels[level.id].unlocked = true;
     }
   }
-  canUseTrolley(key) { return key === this.level.starter || (key !== 'flatbed' && this.save.unlocked[key] === true); }
+  canUseTrolley(key) { return key === this.level.starter || this.save.unlocked[key] === true; }
+  // anything newly earned (returns the keys)
+  refreshUnlocks() { const fresh = []; for (const [key, u] of Object.entries(UNLOCKS)) if (!this.save.unlocked[key] && u.when(this.save)) { this.save.unlocked[key] = true; fresh.push(key); } return fresh; }
   get selectedTrolley() {
     const selected = this.progress.selected ?? this.level.starter ?? this.save.sel;
     return this.canUseTrolley(selected) ? selected : 'dave';
   }
-  hasTrolleyChoice() { return !!this.level.starter || Object.keys(this.save.unlocked).length > 1; }
+  hasTrolleyChoice() { return true; }
   resetRun() {
     this.run = { got: {}, done: {}, goalCounts: {}, cones: 0, score: 0, taskPts: 0, time: 0, dist: 0, maxSpeed: 0, maxMph: 0, items: {}, lost: 0, broken: 0, brokenBy: {}, peds: 0, nearMisses: 0, wheels: 0, bestCombo: 0, airMax: 0, tricks: 0, ducks: false, end: null, flags: {}, speedCam: false };
     this.combo = { list: [], base: 0, mult: 0, timer: 0, live: {} };
@@ -365,13 +378,9 @@ export class Game {
       + Math.round(R.dist * 2) + taskPoints + Math.round(Math.max(0, R.maxMph - 30) * 40);
     const progress = this.progress, newBest = total > progress.best;
     if (newBest) progress.best = total;
-    const unlocked = [];
-    const reward = this.level.reward;
-    if (reward && R.end === 'returned' && !this.save.unlocked[reward]) {
-      this.save.unlocked[reward] = true;
-      unlocked.push(VARIANTS[reward].name);
-    }
-    progress.runs++; this.persist();
+    progress.runs++;
+    const unlocked = this.refreshUnlocks().map(key => VARIANTS[key].name);
+    this.persist();
     C.ui.receipt({ R, total, newBest, best: progress.best, unlocked });
     C.ui.show('results');
   }

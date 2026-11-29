@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=hillside';
-import { buildTextures, TX } from './textures.js?v=hillside';
-import { flushStatics, mats } from './terrain.js?v=hillside';
-import { FX } from './fx.js?v=hillside';
-import { Props } from './props.js?v=hillside';
-import { Shopping } from './shopping.js?v=hillside';
-import { Audio } from './audio.js?v=hillside';
-import { Game, LEVELS } from './game.js?v=hillside';
-import { Input } from './input.js?v=hillside';
-import { Cam } from './camera.js?v=hillside';
-import { HUD } from './hud.js?v=hillside';
-import { UI } from './ui.js?v=hillside';
-import { Select } from './select.js?v=hillside';
-import { makeContactShadow } from './shadows.js?v=hillside';
+import { C } from './core.js?v=squeezebox';
+import { buildTextures, TX } from './textures.js?v=squeezebox';
+import { flushStatics, mats } from './terrain.js?v=squeezebox';
+import { FX } from './fx.js?v=squeezebox';
+import { Props } from './props.js?v=squeezebox';
+import { Shopping } from './shopping.js?v=squeezebox';
+import { Audio } from './audio.js?v=squeezebox';
+import { Game, LEVELS } from './game.js?v=squeezebox';
+import { Input } from './input.js?v=squeezebox';
+import { Cam } from './camera.js?v=squeezebox';
+import { HUD } from './hud.js?v=squeezebox';
+import { UI } from './ui.js?v=squeezebox';
+import { Select } from './select.js?v=squeezebox';
+import { makeContactShadow } from './shadows.js?v=squeezebox';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

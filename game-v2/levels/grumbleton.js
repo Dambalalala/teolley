@@ -7,12 +7,14 @@ const LIGHT = {
 function stops(W) {
   const B = (lx, lf, h = 0) => { const p = W.botToWorld(lx, lf); return { x: p.x, y: W.groundY(p.x, p.z) + h, z: p.z }; };
   const top = (x, z, h = 0) => ({ x, y: W.groundY(x, z) + h, z });
+  const spot = (key, lx, lf, yaw, light) => ({ key, area: 'bot', amb: 'carpark', light, at: B(lx, lf), yaw, cam: B(lx + 3.4, lf - 3.1, 1.2), look: B(lx - 0.8, lf + 1.0, 0.4) });
   return [
     { key: 'dave', area: 'top', amb: 'muzak', light: LIGHT.neutral, at: top(-8.4, 27.2), yaw: 2.35, cam: top(-5.5, 24.3, 1.25), look: top(-9.2, 28.2, 0.42) },
     { key: 'demon', area: 'bot', amb: 'carpark', light: LIGHT.bright, at: B(-2, 92), yaw: 2.6, cam: B(1.4, 88.9, 1.2), look: B(-2.8, 93.0, 0.4) },
-    { key: 'tank', area: 'bot', amb: 'carpark', light: LIGHT.neutral, at: B(24, 100), yaw: -2.3, cam: B(28, 96.5, 1.35), look: B(23, 101, 0.45) },
+    { key: 'tank', area: 'bot', amb: 'carpark', light: LIGHT.neutral, at: B(19.3, 99.75), yaw: 2.9, cam: B(15.5, 96.3, 1.35), look: B(20.2, 100.7, 0.5) }, // parked in a bay like it owns one
     { key: 'green', area: 'bot', amb: 'pond', light: LIGHT.soft, at: B(-16.5, 45), yaw: 0.8, cam: B(-21, 40.5, 1.25), look: B(-15.6, 46, 0.45) },
     { key: 'pensioner', area: 'bot', amb: 'pond', light: LIGHT.damp, at: B(-12.6, 33.0), yaw: 1.2, cam: B(-16.7, 29.7, 1.2), look: B(-11.7, 34.0, 0.32) },
+    spot('flatbed', 16.5, 76, 2.3, LIGHT.neutral), spot('kiddie', -15.5, 78, -2.5, LIGHT.bright), spot('gold', 4, 103, 2.7, LIGHT.bright),
   ];
 }
 export const grumbleton = {
@@ -30,7 +32,7 @@ export const grumbleton = {
   previewStops: stops,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=hillside'), import('../scenery.js?v=hillside'), import('../extras.js?v=hillside'),
+      import('../world.js?v=squeezebox'), import('../scenery.js?v=squeezebox'), import('../extras.js?v=squeezebox'),
     ]);
     return {
       build(scene) {

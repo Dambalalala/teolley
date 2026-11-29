@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=hillside">
+<link rel="modulepreload" href="game-v2/main.js?v=squeezebox">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -68,6 +68,8 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 #selName{font-family:var(--display);font-weight:400;font-size:24px;--fp:3px;text-transform:uppercase;align-self:flex-start;margin:4px 0 2px}
 #selBlurb{font-size:16px;line-height:1.5;color:var(--paper);text-shadow:2px 2px 0 rgba(0,0,0,.6)}
 .selStats{display:grid;gap:8px;margin:2px 0}
+.selLock{font:700 16px/1.25 var(--label);text-transform:uppercase;color:var(--yellow);text-shadow:2px 2px 0 rgba(0,0,0,.7)}
+.btn.off{background:#b9b5aa;color:#55555c}
 .sst{display:grid;grid-template-columns:minmax(104px, 136px) minmax(0, max-content);align-items:center;font-family:var(--label);font-size:16px;line-height:1;text-transform:uppercase;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
 .segs{display:grid;grid-template-columns:repeat(10,clamp(9px, 3.6vw, 16px));gap:3px}
 .segs i{height:12px;background:rgba(246,242,231,.22);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
@@ -240,6 +242,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
   <div class="selPanel">
     <h2 id="selName" class="metal"></h2>
     <p id="selBlurb"></p>
+    <p id="selLock" class="selLock hidden"></p>
     <div class="selStats" id="selStats"></div>
     <div class="selNav">
       <button id="selPrev" class="hb" aria-label="Previous trolley"><svg class="px" viewBox="0 0 5 9" width="10" height="18"><path d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM1 3h4v1h-4zM0 4h5v1h-5zM1 5h4v1h-4zM2 6h3v1h-3zM3 7h2v1h-2zM4 8h1v1h-1z"/></svg></button>
@@ -278,6 +281,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="loading" role="status"><span>FETCHING A <span class="loading-tail">TROLLEY<span class="dots" aria-hidden="true">...</span></span></span></div>
 <div id="err" class="hidden"></div>
 
-<script type="module" src="game-v2/main.js?v=hillside"></script>
+<script type="module" src="game-v2/main.js?v=squeezebox"></script>
 </body>
 </html>

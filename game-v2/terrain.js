@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=hillside';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=hillside';
-import { TX } from './textures.js?v=hillside';
+import { C, G, ig, ALL } from './core.js?v=squeezebox';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=squeezebox';
+import { TX } from './textures.js?v=squeezebox';
 
 const T = C.T;
 

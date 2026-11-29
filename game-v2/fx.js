@@ -1,5 +1,5 @@
-import { C } from './core.js?v=hillside';
-import { TAU, clamp } from './util.js?v=hillside';
+import { C } from './core.js?v=squeezebox';
+import { TAU, clamp } from './util.js?v=squeezebox';
 const T = C.T;
 
 // Point-sprite particles: sparks, dust, splashes, glass and rubbish.

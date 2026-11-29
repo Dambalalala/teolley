@@ -1,7 +1,8 @@
-import { C } from './core.js?v=hillside';
-import { clamp, lerp, sstep, fmt } from './util.js?v=hillside';
-import { makeTrolley, VARIANTS } from './models.js?v=hillside';
-import { trolleyStats } from './trolley.js?v=hillside';
+import { C } from './core.js?v=squeezebox';
+import { clamp, lerp, sstep, fmt } from './util.js?v=squeezebox';
+import { makeTrolley, VARIANTS } from './models.js?v=squeezebox';
+import { trolleyStats } from './trolley.js?v=squeezebox';
+import { UNLOCKS } from './game.js?v=squeezebox';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.
@@ -30,7 +31,8 @@ export class Select {
     sel.addEventListener('pointercancel', () => { swipe = null; });
   }
   build() {
-    this.S = C.game.level.previewStops(C.world).filter(st => C.game.canUseTrolley(st.key));
+    // every trolley has its place; the ones you haven't earned are there to look at, with what it takes to get them
+    this.S = C.game.level.previewStops(C.world); for (const st of this.S) st.locked = !C.game.canUseTrolley(st.key);
     this.models = this.S.map(st => {
       const preview = this.previews.get(st.key);
       if (preview) return preview;
@@ -58,13 +60,14 @@ export class Select {
     Object.assign(this.light, C.game.level.light); this.applyLight();
     C.audio.setAmbience(null);
     const G = C.game;
-    if (apply) { G.progress.selected = this.S[this.idx].key; G.persist(); }
+    if (apply && !this.S[this.idx].locked) { G.progress.selected = this.S[this.idx].key; G.persist(); }
     G.ensureTrolley(); C.trolley.vis.root.visible = true;
   }
   releaseLevel() { this.open = false; this.setFade(0); this.previews.clear(); this.models = []; this.S = []; this.tw = null; }
   confirm() {
     if (!this.open) return;
     C.audio.init();
+    if (this.S[this.idx].locked) { C.audio.sfx('bonk', 0.6); return; }
     C.audio.sfx('click'); this.close(true); C.game.startRun();
   }
   step(d) {
@@ -124,6 +127,8 @@ export class Select {
   panel() {
     const st = this.S[this.idx], V = VARIANTS[st.key], S = trolleyStats(st.key);
     $('selName').textContent = V.name; $('selBlurb').textContent = V.blurb;
+    $('selLock').textContent = st.locked ? `Locked: ${UNLOCKS[st.key].how.toLowerCase()}` : ''; $('selLock').classList.toggle('hidden', !st.locked);
+    $('bSelDone').textContent = st.locked ? 'Locked' : 'Start run'; $('bSelDone').classList.toggle('off', st.locked); $('bSelDone').setAttribute('aria-disabled', String(!!st.locked));
     $('selStats').innerHTML = [['Speed', S.speed], ['Stability', S.stability], ['Handling', S.handling]].map(([n, v]) =>
       `<div class="sst"><span>${n}</span><span class="segs" role="img" aria-label="${n} ${v} out of 10">${'<i class="on"></i>'.repeat(v)}${'<i></i>'.repeat(10 - v)}</span></div>`).join('');
     const best = C.game.progress.best; $('bestLine').textContent = best ? `BEST ${fmt(best)}` : '';

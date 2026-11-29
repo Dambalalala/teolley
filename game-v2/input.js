@@ -1,4 +1,4 @@
-import { C } from './core.js?v=hillside';
+import { C } from './core.js?v=squeezebox';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

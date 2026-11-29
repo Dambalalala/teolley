@@ -1,6 +1,6 @@
-import { C, G, ig } from './core.js?v=hillside';
-import { clamp } from './util.js?v=hillside';
-import { ctex } from './textures.js?v=hillside';
+import { C, G, ig } from './core.js?v=squeezebox';
+import { clamp } from './util.js?v=squeezebox';
+import { ctex } from './textures.js?v=squeezebox';
 
 const T = C.T;
 

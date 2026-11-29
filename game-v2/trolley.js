@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=hillside';
-import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=hillside';
-import { makeTrolley, TD, VARIANTS } from './models.js?v=hillside';
+import { C, G, ig, ALL } from './core.js?v=squeezebox';
+import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=squeezebox';
+import { makeTrolley, TD, VARIANTS, BODIES } from './models.js?v=squeezebox';
 const T = C.T;
 
 // Per-trolley handling. Push is self-propulsion (m/s^2) up to pushV; crr is rolling resistance, drag is air drag.
@@ -12,10 +12,13 @@ export const VPARAM = {
   tank: { mass: 72, push: 2.3, pushV: 7.4, crr: 0.011, drag: 0.0013, mu: 0.52, muC: 0.28, steer: 0.68, wobble: 0.7, cap: 16, brake: 0.3, hp: 2.2, level: 4.6, gripH: 0.32, inert: 1.3  },
   pensioner: { mass: 30, push: 3.5, pushV: 9.4, crr: 0.008, drag: 0.00112, mu: 0.47, muC: 0.34, steer: 0.9, wobble: 1.4, cap: 10, brake: 0.38, hp: 1.0, level: 3.2, gripH: 0.26, inert: 1, badWheel: 0, pull: 0.08  },
   green: { mass: 24, push: 3.3, pushV: 8.4, crr: 0.013, drag: 0.002, mu: 0.56, muC: 0.34, steer: 1.5, wobble: 0.6, cap: 12, brake: 0.46, hp: 1.0, level: 2.4, gripH: 0.2, inert: 0.95  },
+  flatbed: { mass: 34, push: 3.3, pushV: 8.8, crr: 0.011, drag: 0.00125, mu: 0.5, muC: 0.3, steer: 0.88, wobble: 0.8, cap: 8, brake: 0.44, hp: 1.3, level: 3.6, gripH: 0.3, inert: 1.05 },
+  kiddie: { mass: 44, push: 3.0, pushV: 8.0, crr: 0.012, drag: 0.0017, mu: 0.5, muC: 0.3, steer: 0.78, wobble: 0.8, cap: 12, brake: 0.4, hp: 1.7, level: 3.8, gripH: 0.28, inert: 1.2 },
+  gold: { mass: 26, push: 4.0, pushV: 9.8, crr: 0.009, drag: 0.0012, mu: 0.52, muC: 0.33, steer: 1.2, wobble: 0.8, cap: 12, brake: 0.46, hp: 1.3, level: 3.0, gripH: 0.24, inert: 1 },
 };
 // Stat bars (1-10) worked out from the numbers above, so what the select screen says is what the physics does.
 export function trolleyStats(key) {
-  const P = key === 'flatbed' ? VPARAM.dave : VPARAM[key], c = (v) => Math.max(1, Math.min(10, Math.round(v)));
+  const P = VPARAM[key], c = (v) => Math.max(1, Math.min(10, Math.round(v)));
   const vt = Math.sqrt(9.81 * (0.09 - P.crr) / P.drag); // free-rolling speed on a typical stretch of the hill
   const speed = 1 + 9 * (0.8 * (vt - 18) / 10 + 0.2 * (P.push - 2.0) / 2.4);
   const stab = 1 + 9 * (0.45 * (P.level - 1) / 3.6 + 0.3 * (P.gripH - 0.1) / 0.22 + 0.25 * Math.log(P.mass / 15) / Math.log(75 / 15) + 0.05);
@@ -26,17 +29,15 @@ export function trolleyStats(key) {
 const _q = new T.Quaternion(), _a = new T.Vector3();
 export class Trolley {
   constructor(vkey) {
-    this.key = vkey; this.V = VARIANTS[vkey]; this.P = this.V.flatbed ? VPARAM.dave : VPARAM[vkey]; this.s = this.V.scale;
-    this.cargoFloor = this.V.flatbed ? 0.295 : 0.56;
-    this.cargoTop = this.V.flatbed ? 0.405 : 0.98;
-    this.cargoMount = this.V.flatbed ? -0.025 : 0.32;
+    this.key = vkey; this.V = VARIANTS[vkey]; this.P = VPARAM[vkey]; this.s = this.V.scale; this.B = BODIES[this.V.body || 'basket'];
+    this.cargoFloor = this.B.floor; this.cargoTop = this.B.top; this.cargoMount = this.B.mount;
     const s = this.s, P = this.P;
     this.mass = P.mass;
     // inertia of a ~1m box-ish trolley (scaled); generous pitch/roll inertia keeps it from feeling twitchy
     const ik = P.inert || 1; this.I = { x: P.mass * 0.19 * s * s * ik, y: P.mass * 0.12 * s * s * ik, z: P.mass * 0.13 * s * s * ik };
     this.vis = makeTrolley(vkey); C.scene.add(this.vis.root);
     this.R = new Float64Array(9);
-    this.wheels = TD.wheels.map((w, i) => ({ i, lx: w.x * s, lz: w.z * s, front: w.front, phi: 0, stick: 0, stickA: 0, contact: false, wasContact: false, comp: 0, prevComp: 0, hitY: null, tt0: null, load: 0, hp: 1, gone: false, roll: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0, slip: 0, blocked: 0, kerbT: 0 }));
+    this.wheels = TD.wheels.map((w, i) => ({ i, lx: w.x * s, lz: w.z * s, front: w.front, phi: 0, stick: 0, stickA: 0, contact: false, wasContact: false, comp: 0, prevComp: 0, hitY: null, load: 0, hp: 1, gone: false, roll: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0, slip: 0, blocked: 0, kerbT: 0 }));
     this.attachY = (TD.pivotH + TD.GY) * s; this.Ln = TD.pivotH * s + 0.010; this.k = P.mass * 9.81 / (4 * 0.010); this.cd = 2 * 0.7 * Math.sqrt(this.k * P.mass / 4);
     this.hp = { basket: 1, handle: 1 };
     this.colliders = new Map();
@@ -68,17 +69,7 @@ export class Trolley {
         .setFriction(fr).setRestitution(0.04).setCollisionGroups(ig(G.TROLLEY, ALL)).setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS | R.ActiveEvents.COLLISION_EVENTS).setContactForceEventThreshold(250 * P.mass / 28);
       const c = C.phys.createCollider(d, this.body); this.colliders.set(c.handle, c); C.colInfo.set(c.handle, { kind: 'trolley', part }); return c;
     };
-    if (this.V.flatbed) {
-      add('floor', 0.275, 0.022, 0.49, 0, H(0.273), -0.03);
-      for (const x of [-0.26, 0.26]) add('basket', 0.015, 0.055, 0.49, x, H(0.35), -0.03);
-      add('front', 0.275, 0.055, 0.018, 0, H(0.35), -0.51);
-      add('basket', 0.275, 0.055, 0.018, 0, H(0.35), 0.44);
-    } else {
-      add('floor', 0.24, 0.015, 0.37, 0, H(0.56), 0);
-      add('basket', 0.015, 0.21, 0.44, -0.265, H(0.77), -0.05); add('basket', 0.015, 0.21, 0.44, 0.265, H(0.77), -0.05);
-      add('front', 0.27, 0.22, 0.015, 0, H(0.77), -0.44, -Math.atan2(0.12, 0.42));
-      add('basket', 0.27, 0.21, 0.015, 0, H(0.77), 0.385);
-    }
+    for (const [part, hx, hy, hz, x, h, z, tilt = 0, fr] of this.B.colliders) add(part, hx, hy, hz, x, H(h), z, tilt, fr);
     add('handle', 0.29, 0.03, 0.05, 0, H(1.0), 0.53);
     add('base', 0.21, 0.03, 0.44, 0, H(0.19), -0.02, 0, 0.12);
   }
@@ -86,7 +77,7 @@ export class Trolley {
   reset(at) {
     const s = this.s; this.body.setTranslation({ x: at.x, y: at.y + 0.5 * s + 0.01, z: at.z }, true); this.setYaw(at.yaw || 0);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    for (const w of this.wheels) Object.assign(w, { phi: 0, phiEff: 0, stick: 0, stickA: 0, contact: false, wasContact: false, comp: 0, prevComp: 0, hitY: null, tt0: null, hp: 1, gone: false, roll: 0, slip: 0, kerbT: -1, blocked: 0 });
+    for (const w of this.wheels) Object.assign(w, { phi: 0, phiEff: 0, stick: 0, stickA: 0, contact: false, wasContact: false, comp: 0, prevComp: 0, hitY: null, hp: 1, gone: false, roll: 0, slip: 0, kerbT: -1, blocked: 0 });
     this.hp.basket = 1; this.hp.handle = 1; this.airT = 0; this.air = null; this.submerged = false;
     this.safe = null; this.safeT = 0; this.landT = null; this.landOK = true; this.hopCD = 0; this.pushPh = 0; this.steerFlip = 0; this.steerFlipT = 2;
     this.nWheels = 4; this.touching = false; this.hullGround = false; this.up = 1;
@@ -137,16 +128,16 @@ export class Trolley {
       const ax = p.x + R[0] * W.lx + R[1] * this.attachY + R[2] * W.lz, ay = p.y + R[3] * W.lx + R[4] * this.attachY + R[5] * W.lz, az = p.z + R[6] * W.lx + R[7] * this.attachY + R[8] * W.lz;
       ray.origin.x = ax; ray.origin.y = ay; ray.origin.z = az;
       const hit = C.phys.castRayAndGetNormal(ray, this.Ln + 0.08, true, undefined, ig(G.TROLLEY, G.GROUND), undefined, b);
-      if (!hit) { W.hitY = null; W.tt0 = null; continue; }
+      if (!hit) { W.hitY = null; continue; }
       let tt = hit.timeOfImpact; const hx = ax - upx * tt, hz = az - upz * tt;
       // potholes: virtual dips
       let dip = 0; for (const ph of C.world.potholes) { const dx = hx - ph.x, dz = hz - ph.z, d2 = dx * dx + dz * dz; if (d2 < ph.r * ph.r) dip = Math.max(dip, ph.depth * (1 - d2 / (ph.r * ph.r))); }
       tt += dip / Math.max(0.3, upy);
       const gy = ay - upy * tt;
-      // a sudden step up (kerb) at this wheel: the ray gets shorter all at once. Measured along the ray, not in
-      // world height, so climbing a steep bank or a launch ramp at speed doesn't read as hitting kerbs.
-      if (W.hitY != null && W.tt0 != null && W.wasContact) {
-        const rise = (W.tt0 - tt) * Math.max(0.5, upy);
+      // a sudden step up (kerb) at this wheel: how far the ground has jumped above the plane it was in a moment ago.
+      // Measured against that plane, so neither a steep bank taken at speed nor a hard landing reads as a kerb.
+      if (W.hitY != null && W.wasContact) {
+        const rise = (ax - upx * tt - W.px) * W.nx + (gy - W.py) * W.ny + (az - upz * tt - W.pz) * W.nz;
         if (rise > 0.075 * s && rise < 0.5) {
           const rx2 = ax - p.x, ry2 = ay - p.y, rz2 = az - p.z, vx = v.x + w.y * rz2 - w.z * ry2, vz = v.z + w.x * ry2 - w.y * rx2, vh = Math.hypot(vx, vz);
           if (vh < 2.3 * Math.sqrt(s)) { // jammed against it
@@ -160,7 +151,7 @@ export class Trolley {
           }
         }
       }
-      W.hitY = ay - upy * tt; W.tt0 = tt;
+      W.hitY = ay - upy * tt;
       if (tt >= this.Ln) continue;
       W.contact = true; n++;
       W.px = ax - upx * tt; W.py = ay - upy * tt; W.pz = az - upz * tt; W.nx = hit.normal.x; W.ny = hit.normal.y; W.nz = hit.normal.z;
