@@ -1,6 +1,6 @@
-import { C } from './core.js';
-import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js';
-import { TX, labelTex, signTex } from './textures.js?v=green-fingers';
+import { C } from './core.js?v=hillside';
+import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=hillside';
+import { TX, labelTex, signTex } from './textures.js?v=hillside';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -119,6 +119,20 @@ export function makeTrolley(vkey) {
     const gm = new T.Mesh(gb.geometry(), matV); gm.castShadow = true; basket.add(gm); }
   if (vkey === 'demon') { const db = new Batch(); for (let i = 0; i < 3; i++) bx(db, null, 0.012, 0.05 + i * 0.03, 0.18, -t.x - 0.01, H(t.y) - 0.15, -0.3 + i * 0.12, [0xff3b1f, 0xffa21f, 0xffe21f][i]); root.add(new T.Mesh(db.geometry(), matV)); }
   return { root, basket, handle, wheels, plate };
+}
+
+// A parked trolley baked into static batches, so a row of them costs no draw calls of its own.
+// solid: a batch drawn with the plain vertex-colour material; wires: a batch drawn with the 'wire' material.
+const BAKED = new Map();
+export function bakeTrolley(vkey, matrix, solid, wires) {
+  let baked = BAKED.get(vkey);
+  if (!baked) {
+    const t = makeTrolley(vkey), S = new Batch(), Wr = new Batch(); t.root.updateMatrixWorld(true);
+    t.root.traverse(o => { if (!o.isMesh || o === t.plate) return; if (o.material === trolleyMaterial) S.add(o.geometry, o.matrixWorld, null); else Wr.add(o.geometry, o.matrixWorld, o.material.color); });
+    const seen = new Set(); t.root.traverse(o => { if (o.isMesh && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); } });
+    BAKED.set(vkey, baked = { solid: S.geometry(), wires: Wr.empty ? null : Wr.geometry() });
+  }
+  solid.add(baked.solid, matrix, null); if (baked.wires && wires) wires.add(baked.wires, matrix, null);
 }
 
 // ======================= SHOPPING =======================

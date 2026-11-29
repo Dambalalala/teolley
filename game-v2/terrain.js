@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js';
-import { TX } from './textures.js?v=green-fingers';
+import { C, G, ig, ALL } from './core.js?v=hillside';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=hillside';
+import { TX } from './textures.js?v=hillside';
 
 const T = C.T;
 
@@ -15,6 +15,7 @@ export function mats() {
     wood: L({ map: TX.wood }), hedge: L({ map: TX.hedge }), dirt: L({ map: TX.dirt }),
     gravel: L({ map: TX.gravel }), sand: L({ map: TX.sand }), deck: L({ map: TX.deck }), fairway: L({ map: TX.fairway }),
     meshFence: new T.MeshLambertMaterial({ map: TX.mesh, vertexColors: true, alphaTest: 0.4, side: T.DoubleSide }),
+    wire: new T.MeshLambertMaterial({ map: TX.wire, vertexColors: true, alphaTest: 0.45, side: T.DoubleSide }),
     glass: L({ map: TX.glass }), mark: L({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     decal: new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
   });
@@ -28,7 +29,7 @@ export const chunkOf = s => 'c' + Math.floor(clamp(s, -100, 999) / 90);
 export function flushStatics(scene) {
   const MM = mats();
   for (const { chunk, mat, B } of SB.values()) {
-    if (B.empty) continue; const m = new T.Mesh(B.geometry(), MM[mat] || MM.lam);
+    if (B.empty) continue; const m = new T.Mesh(B.geometry(), MM[mat] || MM.lam); m.name = chunk + '|' + mat;
     const background = chunk.startsWith('bg');
     m.userData.background = background;
     m.receiveShadow = !background; m.castShadow = !background && !FLAT.has(mat);

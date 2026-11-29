@@ -1,5 +1,5 @@
-import { C } from './core.js';
-import { rng } from './util.js';
+import { C } from './core.js?v=hillside';
+import { rng } from './util.js?v=hillside';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.

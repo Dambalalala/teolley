@@ -1,7 +1,8 @@
-import { C } from './core.js';
-import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from './util.js';
-import { mats, sb, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js';
-import { makeCar } from './models.js?v=green-fingers';
+import { C } from './core.js?v=hillside';
+import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from './util.js?v=hillside';
+import { mats, sb, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=hillside';
+import { ctex } from './textures.js?v=hillside';
+import { makeCar } from './models.js?v=hillside';
 
 const T = C.T;
 const LEAF = [0x4c7a35, 0x5a8a3e, 0x3f6a2e, 0x6a9a48, 0x557f38];
@@ -102,8 +103,10 @@ export function makeLand(route, height) {
 
 // ---------------- the ribbon of ground ----------------
 // ds: lateral node positions, left to right. surface(s, d, i, j) -> { m: material key, c: tint, u: metres per texture repeat } or null for a hole.
-export function buildRibbon(W, { ds, surface, name = 'land', rowsPerChunk = 32, friction = 0.8, skirt = 3.5, skirtColor = 0x6f8f50 }) {
-  const rows = W.rows, nR = rows.length, nD = ds.length, V = new Float32Array(nR * nD * 3);
+// detail(s): true where the ground does something and needs every row; elsewhere every other row is plenty.
+// Colliders are one per rowsPerChunk rows; the drawn meshes cover `group` of those each.
+export function buildRibbon(W, { ds, surface, name = 'land', rowsPerChunk = 32, group = 2, detail, friction = 0.8, skirt = 3.5, skirtColor = 0x6f8f50 }) {
+  const rows = W.rows.filter((r, i, a) => !detail || i % 2 === 0 || i === a.length - 1 || detail(r.s)), nR = rows.length, nD = ds.length, V = new Float32Array(nR * nD * 3);
   for (let i = 0; i < nR; i++) {
     const r = rows[i], cs = Math.cos(r.th), sn = Math.sin(r.th);
     for (let j = 0; j < nD; j++) {
@@ -113,7 +116,7 @@ export function buildRibbon(W, { ds, surface, name = 'land', rowsPerChunk = 32, 
   }
   const v = (i, j) => { const o = (i * nD + j) * 3; return [V[o], V[o + 1], V[o + 2]]; };
   for (let c0 = 0; c0 < nR - 1; c0 += rowsPerChunk) {
-    const chunk = name + Math.floor(c0 / rowsPerChunk), body = new Batch(), c1 = Math.min(nR - 1, c0 + rowsPerChunk);
+    const chunk = name + Math.floor(c0 / (rowsPerChunk * group)), body = new Batch(), c1 = Math.min(nR - 1, c0 + rowsPerChunk);
     for (let i = c0; i < c1; i++) {
       const s0 = rows[i].s, s1 = rows[i + 1].s, sm = (s0 + s1) / 2;
       for (let j = 0; j < nD - 1; j++) {
@@ -134,38 +137,55 @@ export function buildRibbon(W, { ds, surface, name = 'land', rowsPerChunk = 32, 
 }
 
 // ---------------- distant countryside (visual only) ----------------
-// scape(x, z) -> height of the wider landscape. The mesh passes just under the ribbon's outer edge and
-// eases into the landscape beyond it. Fields are a brick pattern of rectangles so hedgerows can follow them.
+// scape(x, z) -> height of the wider landscape. The mesh passes just under the ribbon's outer edge and eases
+// into the landscape beyond it. Fields are a brick pattern of rectangles, painted (hedges and all) into one
+// repeating texture, so the mesh itself can be coarse; real hedgerows stand along the same lines nearby.
 export const FIELD = { w: 150, d: 105 };
+const FPX = 8, FPZ = 8, wrap = (v, n) => ((v % n) + n) % n; // the pattern repeats every 8 fields by 8 rows
 export function fieldCell(x, z) { const fz = Math.floor(z / FIELD.d), fx = Math.floor((x + (fz & 1) * FIELD.w / 2) / FIELD.w); return [fx, fz]; }
+const fieldPick = (fx, fz, n) => { const a = wrap(fx, FPX), b = wrap(fz, FPZ); return (a * 5 + b * 3 + a * b * 7 + ((a ^ b) & 3)) % n; };
 const FIELD_COLS = [[0.47, 0.62, 0.3], [0.56, 0.66, 0.34], [0.72, 0.68, 0.4], [0.42, 0.55, 0.27], [0.62, 0.6, 0.36], [0.5, 0.6, 0.32], [0.66, 0.7, 0.42]];
-export function buildFar(scene, W, { scape, edge, size = 2600, N = 84, cx = 0, cz = 0, tint = 1, fields = FIELD_COLS }) {
-  const n1 = vnoise(77), loc = {}, pos = [], col = [], idx = [];
+const FIELD_TEX = new Map();
+function fieldTexture(cols) {
+  if (FIELD_TEX.has(cols)) return FIELD_TEX.get(cols);
+  const tex = ctex(1024, 512, (g, w, h) => {
+    const fw = w / FPX, fh = h / FPZ;
+    for (let fz = 0; fz < FPZ; fz++) for (let fx = -1; fx <= FPX; fx++) {
+      const c = cols[fieldPick(fx, fz, cols.length)], x0 = fx * fw - (fz & 1) * fw / 2, y0 = fz * fh, css = k => `rgb(${Math.round(c[0] * 255 * k)},${Math.round(c[1] * 255 * k)},${Math.round(c[2] * 255 * k)})`;
+      g.fillStyle = css(1); g.fillRect(x0, y0, fw + 1, fh + 1);
+      g.fillStyle = css(0.93); // tramlines, one way or the other
+      if (fieldPick(fx + 3, fz + 1, 2)) for (let x = 3; x < fw; x += 6) g.fillRect(x0 + x, y0, 1.6, fh); else for (let y = 3; y < fh; y += 6) g.fillRect(x0, y0 + y, fw, 1.6);
+    }
+    g.fillStyle = '#3f6a2f'; // hedges
+    for (let fz = 0; fz < FPZ; fz++) { g.fillRect(0, fz * fh - 1.2, w, 2.4); for (let fx = -1; fx <= FPX; fx++) g.fillRect(fx * fw - (fz & 1) * fw / 2 - 1.1, fz * fh, 2.2, fh); }
+    g.fillRect(0, h - 1.2, w, 1.2);
+  }, { aniso: 8 });
+  tex.flipY = false; FIELD_TEX.set(cols, tex); return tex;
+}
+// grid lines: `step` apart within `fine` of the centre, stretching out to `half`
+const farAxis = (c, fine, half, step) => { const o = []; let x = 0, st = step; while (x < half - 1) { x = Math.min(half, x + st); o.push(x); if (x > fine) st *= 1.42; } return [...o.slice().reverse().map(v => c - v), c, ...o.map(v => c + v)]; };
+export function buildFar(scene, W, { scape, edge, size = 2600, cx = 0, cz = 0, fineX = 140, fineZ = 380, step = 23, tint = 1, fields = FIELD_COLS }) {
+  const n1 = vnoise(77), loc = {}, pos = [], col = [], uv = [];
   const farH = (x, z) => {
     W.locate(x, z, loc);
     const s = clamp(loc.s, W.sMin, W.sMax), over = Math.max(0, W.sMin - loc.s, loc.s - W.sMax), d = clamp(loc.d, -edge, edge);
     const out = Math.max(0, Math.abs(loc.d) - edge) + over, under = W.h(s, d) - 1.6 - 5 * sstep(0, 26, edge - Math.abs(loc.d)) * (over ? 0 : 1);
     return lerp(under, scape(x, z), sstep(0, 240, out));
   };
-  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
-    const x = cx - size / 2 + size * j / N, z = cz - size / 2 + size * i / N;
-    pos.push(x, farH(x, z), z);
-    const [fx, fz] = fieldCell(x, z), c = fields[Math.abs(fx * 7 + fz * 13) % fields.length], sh = (0.92 + 0.12 * n1(x * 0.05, z * 0.05)) * tint;
-    col.push(c[0] * sh, c[1] * sh, c[2] * sh);
-  }
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + 1, c = a + N + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
-  const g2 = g.toNonIndexed(); g2.computeVertexNormals(); g.dispose();
-  const m = new T.Mesh(g2, new T.MeshLambertMaterial({ vertexColors: true })); m.userData.background = true; scene.add(m);
+  const xs = farAxis(cx, fineX, size / 2, step), zs = farAxis(cz, fineZ, size / 2, step), U = FPX * FIELD.w, Vv = FPZ * FIELD.d;
+  const put = (x, z) => { pos.push(x, farH(x, z), z); uv.push(x / U, z / Vv); const sh = (0.94 + 0.12 * n1(x * 0.05, z * 0.05)) * tint; col.push(sh, sh, sh); };
+  for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < xs.length - 1; j++) { put(xs[j], zs[i]); put(xs[j], zs[i + 1]); put(xs[j + 1], zs[i]); put(xs[j + 1], zs[i]); put(xs[j], zs[i + 1]); put(xs[j + 1], zs[i + 1]); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+  const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: fieldTexture(fields), vertexColors: true })); m.userData.background = true; m.name = 'far'; scene.add(m);
   W.farH = farH;
   return farH;
 }
-// hedgerows along the field boundaries, trees dotted along them
-export function hedgerows(W, { reach = 440, cx = 0, cz = 0, skip, seed = 5 }) {
+// real hedgerows along the field boundaries near the route, trees dotted along them
+export function hedgerows(W, { reach = 300, reachZ = reach, cx = 0, cz = 0, skip, seed = 5 }) {
   const r = rng(seed), H = W.farH, part = (x, z) => sb('bg-hedge' + (x > cx ? 1 : 0) + (z > cz ? 1 : 0), 'lam');
   const box = (x, z, yaw, len) => { part(x, z).add(GEO.box, M(x, H(x, z) + 0.8, z, 0, yaw, 0, 1.7, 2.6, len), pick(r, [0x3d6b2f, 0x44752f, 0x375f2a])); };
   const far = (x, z) => { const y = H(x, z), k = 1.6 + r() * 1.5, B = part(x, z); for (let i = 0; i < 2; i++) B.add(GEO.ico, M(x + (r() - 0.5) * 2 * k, y + (2.4 + i * 1.3) * k, z + (r() - 0.5) * 2 * k, r(), r() * 3, 0, 1.6 * k, 1.5 * k, 1.6 * k), pick(r, LEAF)); };
-  const z0 = Math.floor((cz - reach) / FIELD.d), z1 = Math.ceil((cz + reach) / FIELD.d), x0 = Math.floor((cx - reach) / FIELD.w) - 1, x1 = Math.ceil((cx + reach) / FIELD.w) + 1;
+  const z0 = Math.floor((cz - reachZ) / FIELD.d), z1 = Math.ceil((cz + reachZ) / FIELD.d), x0 = Math.floor((cx - reach) / FIELD.w) - 1, x1 = Math.ceil((cx + reach) / FIELD.w) + 1;
   for (let fz = z0; fz <= z1; fz++) {
     const z = fz * FIELD.d;
     for (let x = cx - reach; x < cx + reach; x += 21) { if (skip?.(x + 10.5, z)) continue; box(x + 10.5, z, Math.PI / 2, 21.5); if (r() < 0.22) far(x + 10.5, z); }
@@ -187,15 +207,15 @@ export function conifer(B, x, y, z, k = 1, color = 0x2f5a34) {
 }
 export function sheep(B, x, y, z, yaw, k = 1) {
   const F = frame(x, y, z, yaw);
-  B.add(GEO.ico1, FM(F, 0, 0.62 * k, 0, 0, 0, 0, 0.36 * k, 0.32 * k, 0.55 * k), 0xf2efe6);
+  B.add(GEO.ico, FM(F, 0, 0.62 * k, 0, 0.5, 0, 0, 0.4 * k, 0.36 * k, 0.6 * k), 0xf2efe6);
   B.add(GEO.box, FM(F, 0, 0.74 * k, -0.6 * k, 0.3, 0, 0, 0.2 * k, 0.24 * k, 0.3 * k), 0x2a2a2c);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.add(GEO.box, FM(F, sx * 0.17 * k, 0.17 * k, sz * 0.3 * k, 0, 0, 0, 0.07 * k, 0.34 * k, 0.07 * k), 0x2a2a2c);
 }
 export function pylon(B, x, y, z, yaw, h = 34) {
   const F = frame(x, y, z, yaw), c = 0x8a9096, w = h * 0.13;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) seg(B, F, [sx * w, 0, sz * w], [sx * w * 0.16, h, sz * w * 0.16], 0.16, c);
-  for (const [yy, arm] of [[h * 0.62, h * 0.3], [h * 0.78, h * 0.24], [h * 0.93, h * 0.17]]) { seg(B, F, [-arm, yy, 0], [arm, yy, 0], 0.14, c); for (const sx of [-1, 1]) seg(B, F, [sx * arm, yy, 0], [sx * w * 0.3, yy + h * 0.07, 0], 0.1, c); }
-  for (let k = 1; k < 5; k++) { const yy = h * k / 5, ww = w * (1 - 0.84 * k / 5); seg(B, F, [-ww, yy, -ww], [ww, yy, ww], 0.07, c); seg(B, F, [ww, yy, -ww], [-ww, yy, ww], 0.07, c); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) seg(B, F, [sx * w, 0, sz * w], [sx * w * 0.16, h, sz * w * 0.16], 0.16, c, 3);
+  for (const [yy, arm] of [[h * 0.62, h * 0.3], [h * 0.78, h * 0.24], [h * 0.93, h * 0.17]]) { seg(B, F, [-arm, yy, 0], [arm, yy, 0], 0.14, c, 3); for (const sx of [-1, 1]) seg(B, F, [sx * arm, yy, 0], [sx * w * 0.3, yy + h * 0.07, 0], 0.1, c, 3); }
+  for (let k = 1; k < 5; k++) { const yy = h * k / 5, ww = w * (1 - 0.84 * k / 5); seg(B, F, [-ww, yy, -ww], [ww, yy, ww], 0.07, c, 3); seg(B, F, [ww, yy, -ww], [-ww, yy, ww], 0.07, c, 3); }
 }
 // a low-detail cluster of houses for the middle distance
 export function hamlet(W, x, z, n, seed = 3, spread = 60) {
@@ -240,12 +260,12 @@ export function hedgeLine(W, chunk, pts, { h = 1.5, w = 0.9, color = 0xffffff, s
   });
 }
 // green weldmesh panels between posts
-export function fenceLine(W, chunk, pts, { h = 1.9, color = 0x2f6b45, solid = true, name = 'FENCE' } = {}) {
-  alongLine(W, pts, 2.6, q => {
+export function fenceLine(W, chunk, pts, { h = 1.9, color = 0x2f6b45, solid = true, name = 'FENCE', piece = 3.9 } = {}) {
+  alongLine(W, pts, piece, q => {
     const L = sb(chunk, 'lam'), l = q.len / 2, p = (x, y, z) => local(q.F, x, y, z).toArray();
     bx(L, q.F, 0.07, h + 0.1, 0.07, 0, h / 2, l, color);
     sb(chunk, 'meshFence').quad(p(0, 0.06, l), p(0, 0.06, -l), p(0, h, -l), p(0, h, l), color, [0, 0, q.len / 0.8, h / 0.8]);
-    bx(L, q.F, 0.04, 0.04, q.len, 0, h, 0, color);
+    const a = p(0, h - 0.04, l), b = p(0, h - 0.04, -l), c = p(0, h + 0.03, -l), d = p(0, h + 0.03, l); L.quad(a, b, c, d, color); L.quad(b, a, d, c, color); // top rail, both faces
     if (solid) staticBox(q.x, q.y + h / 2, q.z, 0.05, h / 2, l, q.yaw, { kind: 'wall', name }, q.pitch);
   });
 }
@@ -285,6 +305,41 @@ export function solid(B, F, w, h, d, x, y, z, color, name = 'DISPLAY', kind = 'w
   staticBox(p.x, p.y, p.z, w / 2, h / 2, d / 2, _eu.y, { kind, name }, _eu.x, _eu.z);
 }
 export const local = (F, x, y, z) => new T.Vector3(x, y, z).applyMatrix4(F);
+
+// ---------------- signs ----------------
+// Every sign and board in a level painted onto one sheet and drawn as one mesh (and their posts go in the
+// ordinary batches), instead of a texture and three draw calls each.
+export class SignSheet {
+  constructor(scene, w = 2048, h = 1024) {
+    this.canvas = document.createElement('canvas'); this.canvas.width = w; this.canvas.height = h; this.g = this.canvas.getContext('2d');
+    this.scene = scene; this.w = w; this.h = h; this.x = 0; this.y = 0; this.rowH = 0; this.B = new Batch();
+  }
+  // tex: a canvas texture from plainSign() or fascia(); it is copied onto the sheet and thrown away
+  slot(tex) {
+    const c = tex.userData.canvas, pad = 4; if (this.x + c.width > this.w) { this.x = 0; this.y += this.rowH + pad; this.rowH = 0; }
+    if (this.y + c.height > this.h) console.warn('sign sheet is full');
+    this.g.drawImage(c, this.x, this.y); const r = [this.x / this.w, 1 - (this.y + c.height) / this.h, (this.x + c.width) / this.w, 1 - this.y / this.h];
+    this.x += c.width + pad; this.rowH = Math.max(this.rowH, c.height); tex.dispose(); return r;
+  }
+  // a flat plate w by h centred on (x, y, z); yaw is the way its face points: (sin yaw, 0, cos yaw)
+  plate(tex, x, y, z, yaw, w, h) {
+    const cx = Math.cos(yaw) * w / 2, sz = -Math.sin(yaw) * w / 2;
+    this.B.quad([x - cx, y - h / 2, z - sz], [x + cx, y - h / 2, z + sz], [x + cx, y + h / 2, z + sz], [x - cx, y + h / 2, z - sz], 0xffffff, this.slot(tex));
+  }
+  // the same on a post standing on the ground at (x, y, z), with a grey back and something to hit
+  post(chunk, tex, x, y, z, yaw, w, h, postH = 1.45, name = 'SIGN') {
+    const L = sb(chunk, 'lam'), nx = Math.sin(yaw), nz = Math.cos(yaw), top = postH + h * 0.5;
+    cy(L, null, 0.04, top, x - nx * 0.035, y + top / 2, z - nz * 0.035, 0x8a8d92, 6);
+    this.plate(tex, x, y + postH + h / 2, z, yaw, w, h);
+    const cx = Math.cos(yaw) * w * 0.49, sz = -Math.sin(yaw) * w * 0.49, bx0 = x - nx * 0.012, bz0 = z - nz * 0.012, y0 = y + postH + h * 0.01, y1 = y + postH + h * 0.99;
+    L.quad([bx0 + cx, y0, bz0 + sz], [bx0 - cx, y0, bz0 - sz], [bx0 - cx, y1, bz0 - sz], [bx0 + cx, y1, bz0 + sz], 0x8a8d92);
+    staticCyl(x, y + postH / 2, z, 0.045, postH / 2, { kind: 'sign', name });
+  }
+  finish() {
+    const t = new T.CanvasTexture(this.canvas); t.anisotropy = 8;
+    const m = new T.Mesh(this.B.geometry(), new T.MeshBasicMaterial({ map: t })); m.name = 'signs'; this.scene.add(m); return m;
+  }
+}
 
 // ---------------- loop the loop ----------------
 // A teardrop loop (wide radius at the bottom, tight at the top) built as a strip wound round a horizontal

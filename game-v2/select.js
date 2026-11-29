@@ -1,7 +1,7 @@
-import { C } from './core.js';
-import { clamp, lerp, sstep, fmt } from './util.js';
-import { makeTrolley, VARIANTS } from './models.js?v=green-fingers';
-import { trolleyStats } from './trolley.js?v=green-fingers';
+import { C } from './core.js?v=hillside';
+import { clamp, lerp, sstep, fmt } from './util.js?v=hillside';
+import { makeTrolley, VARIANTS } from './models.js?v=hillside';
+import { trolleyStats } from './trolley.js?v=hillside';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.

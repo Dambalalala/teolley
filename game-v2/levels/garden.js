@@ -1,10 +1,10 @@
-import { C } from '../core.js';
-import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from '../util.js';
-import { buildSky, mats, sb, staticBox, staticCyl } from '../terrain.js';
-import { addRamp, signPost } from '../course.js';
-import { plainSign, fascia, TX } from '../textures.js?v=green-fingers';
-import { makeTrolley } from '../models.js?v=green-fingers';
-import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows, tree, conifer, sheep, pylon, hamlet, church, turbines, hedgeLine, fenceLine, railLine, lineSD, parkCar, solid, local } from '../land.js';
+import { C } from '../core.js?v=hillside';
+import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from '../util.js?v=hillside';
+import { buildSky, mats, sb, staticBox, staticCyl } from '../terrain.js?v=hillside';
+import { addRamp } from '../course.js?v=hillside';
+import { plainSign, fascia, TX } from '../textures.js?v=hillside';
+import { bakeTrolley } from '../models.js?v=hillside';
+import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows, tree, conifer, sheep, pylon, hamlet, church, turbines, hedgeLine, fenceLine, railLine, lineSD, parkCar, solid, local, SignSheet } from '../land.js?v=hillside';
 
 // GREEN FINGERS GARDEN CENTRE: a real hillside above Grumbleton. Car park and shop at the top, then the
 // outdoor plants, the rockery (rollers), the glasshouse, the big bank with the decking display (a ski jump
@@ -31,7 +31,7 @@ function height(s, d) {
   const ad = Math.abs(d);
   let y = ELEV(s);
   // the rockery: four rollers down the middle
-  if (s > Z.rock && s < rockEnd() && ad < 5.6) y += Q.rockA * (1 - Math.cos((s - Z.rock) * TAU / Z.rockL)) * (1 - sstep(3.5, 5.6, ad));
+  if (s > Z.rock && s < rockEnd() && ad < 5.6) y += Q.rockA * (1 - Math.cos((s - Z.rock) * TAU / Z.rockL)) * (1 - sstep(3.05, 5.6, ad));
   // the sledge run: a snow tabletop. Fast enough and you clear the top and land on the far slope; too slow and you just roll over it.
   if (ad < 7) { const t = table(s); if (t) y += t * (1 - sstep(4.4, 7, ad)); }
   // the decking display: a curved lip the full width of the boardwalk, at the foot of the bank
@@ -42,7 +42,9 @@ function height(s, d) {
   if (d > FENCE + 2) y -= 0.1 * (d - FENCE - 2); else if (d < -FENCE - 2) y += 0.08 * (-d - FENCE - 2);
   return y;
 }
-const DS = [-56, -44, -34, -27, -21, -16, -12, -9, -7, -5.6, -4.4, -3.5, -3.05, -2.85, -2.1, -1.4, -0.7, 0, 0.7, 1.4, 2.1, 2.85, 3.05, 3.5, 4.4, 5.6, 7, 9, 12, 16, 21, 27, 34, 44, 56];
+const DS = [-56, -34, -27, -21, -16, -12, -9, -7, -5.6, -4.4, -3.05, -2.85, 0, 2.85, 3.05, 4.4, 5.6, 7, 9, 12, 16, 21, 27, 34, 56];
+// where the ground has shape that needs every row of the mesh: the rollers, the bank and the jump, the sledge run
+const detail = s => (s > Z.rock - 3 && s < rockEnd() + 3) || (s > Z.bank - 5 && s < Z.land + 42) || (s > TAB.s - 3 && s < TAB.s + TAB.up + TAB.top + TAB.down + 3);
 const inPark = (s, d) => s > Z.top && s < Z.park + 0.5 && d > -27 && d < 11;
 const onSnow = (s, d) => s > Z.snow0 && s < Z.snow1 && Math.abs(d) < 17;
 const inRock = s => s > Z.rock - 4 && s < rockEnd() + 4;
@@ -64,29 +66,26 @@ function surface(s, d) {
   if (inRock(s) && ad < 7) return { m: 'gravel', c: ad < HALF ? 0xffffff : 0xb9b3a3, u: 2.4 };
   if (s > TAB.s - 1.5 && s < TAB.s + TAB.up + TAB.top + TAB.down + 1.5 && ad < 7) return { m: 'render', c: ad < HALF ? 0xffffff : 0xeef2f6, u: 2.2 }; // the sledge run
   if (ad < HALF) return { m: 'pave', c: 0xe8decc };
-  if (ad < 3.05) return { m: 'kerb', c: 0xd7d0bf };
+  if (ad < 3.05) return { m: 'pave', c: 0xc9c2b2 };
   if (onSnow(s, d)) return { m: 'render', c: 0xffffff, u: 2.2 };
   return { m: 'grass', c: Math.floor((d + 60) / 2.3) % 2 ? 0xa9cc80 : 0x9cc274 };
 }
 
 const xyz = ({ x, y, z }) => [x, y, z];
+let SIGNS = null; // every sign in the level on one sheet
 function parkSign(scene, p, lines, width = 1.9, color = '#245b3c', post = 1.45) {
-  const tex = plainSign(lines, { w: 256, h: 128, bg: color, fg: '#fff2ca', border: '#163b2a' });
-  return signPost(scene, p.x, p.y, p.z, Math.PI - p.th, tex, width, width / 2.25, post, { name: lines[0] });
+  SIGNS.post('gf-signs', plainSign(lines, { w: 256, h: 128, bg: color, fg: '#fff2ca', border: '#163b2a' }), p.x, p.y, p.z, -p.th, width, width / 2.25, post, lines[0]);
 }
 // a flat board in a local frame; ry 0 faces back up the hill (local +z), PI faces down it
 function board(scene, F, x, y, z, w, h, tex, ry = 0) {
-  const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex }));
-  m.position.copy(local(F, x, y, z)); m.rotation.y = Math.atan2(F.elements[8], F.elements[10]) + ry; scene.add(m); return m;
+  const p = local(F, x, y, z); SIGNS.plate(tex, p.x, p.y, p.z, Math.atan2(F.elements[8], F.elements[10]) + ry, w, h);
 }
 const pickup = (W, k, s, d = 0, y = 0.94, reach = 1.17) => W.pickups.push({ k, ...W.P(s, d, y), reach });
 function plants(B, F, x, y, z, tint, size = 0.8) {
-  cy(B, F, size * 0.36, size * 0.32, x, y + size * 0.16, z, 0xae613d, 8);
-  for (let j = 0; j < 3; j++) {
-    const a = j * TAU / 3 + x;
-    B.add(GEO.ico, FM(F, x + Math.sin(a) * size * 0.19, y + size * 0.49, z + Math.cos(a) * size * 0.19, 0, a, 0, size * 0.36, size * 0.46, size * 0.3), 0x508046);
-    B.add(GEO.ico, FM(F, x + Math.sin(a) * size * 0.23, y + size * 0.7, z + Math.cos(a) * size * 0.21, 0, 0, 0, size * 0.13, size * 0.12, size * 0.13), tint);
-  }
+  cy(B, F, size * 0.36, size * 0.32, x, y + size * 0.16, z, 0xae613d, 6);
+  B.add(GEO.ico, FM(F, x, y + size * 0.52, z, 0, x * 3, 0, size * 0.44, size * 0.4, size * 0.44), 0x508046);
+  B.add(GEO.ico, FM(F, x + size * 0.13, y + size * 0.76, z - size * 0.08, 0, 0, 0, size * 0.2, size * 0.17, size * 0.2), tint);
+  B.add(GEO.ico, FM(F, x - size * 0.17, y + size * 0.68, z + size * 0.13, 0, 0, 0, size * 0.15, size * 0.13, size * 0.15), tint);
 }
 const BLOOM = [0xe46a8a, 0xf2d04b, 0xe9eef2, 0xb57ad8, 0xef8b3c, 0xde5a4a];
 
@@ -99,14 +98,14 @@ function carPark(scene, W) {
   const bay = k => 1.75 + 2.7 * k;
   for (let k = 0; k <= 17; k++) { const s = 0.4 + 2.7 * k; line(s, 3.9, 8.8); line(s, -8.8, -3.9); line(s, -21.5, -16.6); }
   const kinds = ['hatch', 'hatch', 'estate', 'hatch', 'van', 'estate'];
-  const cars = [[1, 6.4, -1], [4, 6.4, -1], [7, 6.4, -1], [11, 6.4, -1], [14, 6.4, -1], [6, -6.4, 1], [9, -6.4, 1], [12, -6.4, 1], [16, -6.4, 1], [1, -19, 1], [5, -19, 1], [10, -19, 1], [15, -19, 1]];
+  const cars = [[1, 6.4, -1], [5, 6.4, -1], [10, 6.4, -1], [14, 6.4, -1], [6, -6.4, 1], [11, -6.4, 1], [16, -6.4, 1], [2, -19, 1], [8, -19, 1], [13, -19, 1]];
   for (const [k, d, turn] of cars) { const p = W.P(bay(k), d), kind = pick(r, kinds); parkCar(scene, W, kind, kind === 'van' ? 0xf2f2ee : null, Math.floor(r() * 1e6), p.x, p.z, -p.th + turn * Math.PI / 2 + (r() - 0.5) * 0.06, kind === 'van' ? 'WHITE VAN' : 'PARKED CAR'); }
   // trolley shelter with the flatbeds
   const sh = W.site(6.6, -6.3);
   for (const x of [-2.2, 2.2]) for (const z of [-2.4, 2.4]) solid(L, sh.F, 0.1, 2.1, 0.1, x, 1.05, z, 0x3a5040, 'TROLLEY SHELTER', 'pole');
   bx(L, sh.F, 4.9, 0.1, 5.4, 0, 2.15, 0, 0x35754b); bx(L, sh.F, 0.06, 0.5, 5.2, -2.24, 1.8, 0, 0x2c5f3e);
   board(scene, sh.F, 2.47, 1.82, 0, 2.4, 0.5, plainSign(['FLATBED TROLLEYS · £1'], { w: 256, h: 52, bg: '#245b3c', fg: '#fff2ca', border: '#163b2a' }), Math.PI / 2);
-  for (const [x, z] of [[-1.3, 0.9], [-0.2, 0.9], [-1.3, -1.0]]) { const t = makeTrolley('flatbed').root, p = local(sh.F, x, 0.5, z); t.position.copy(p); t.rotation.y = sh.yaw + Math.PI / 2; scene.add(t); }
+  for (const [x, z] of [[-1.3, 0.9], [-0.2, 0.9], [-1.3, -1.0]]) { const p = local(sh.F, x, 0.5, z); bakeTrolley('flatbed', frame(p.x, p.y, p.z, sh.yaw + Math.PI / 2), L, sb('gf-park', 'wire')); }
   // height barrier and the way in from the lane
   const inn = W.site(Z.top, 0);
   for (const x of [-4.2, 4.2]) solid(L, inn.F, 0.16, 2.5, 0.16, x, 1.25, 0, 0xf2c81f, 'HEIGHT BARRIER', 'pole');
@@ -166,7 +165,7 @@ function outdoor(scene, W) {
   for (const side of [-1, 1]) for (let i = 0; i < 5; i++) {
     const p = W.lie(s0 + 6 + i * 12.5, side * 7.6), B = sb('gf-plants' + Math.floor(i / 2), 'lam');
     solid(B, p.F, 2.3, 0.3, 7, 0, 0.15, 0, 0x7c6242, 'PLANT BED');
-    for (let j = 0; j < 8; j++) plants(B, p.F, j % 2 ? -0.55 : 0.5, 0.3, -2.6 + Math.floor(j / 2) * 1.7, pick(r, BLOOM), 1.0);
+    for (let j = 0; j < 6; j++) plants(B, p.F, j % 2 ? -0.55 : 0.5, 0.3, -2.4 + Math.floor(j / 2) * 2.4, pick(r, BLOOM), 1.1);
   }
   for (const s of [s0 + 20, s0 + 60]) {
     const p = W.site(s, 0), B = sb('gf-plants1', 'lam');
@@ -214,15 +213,15 @@ function glasshouse(scene, W) {
   const glass = new T.MeshLambertMaterial({ color: 0xbfe6d8, transparent: true, opacity: 0.34, side: T.DoubleSide, depthWrite: false }), GB = new Batch();
   const lp = (x, y, z) => local(F, x, y, z).toArray();
   for (let z = -len / 2; z <= len / 2 + 0.01; z += len / 10) {
-    for (const x of [-w, w]) { solid(st, F, 0.12, eave, 0.12, x, eave / 2, z, white, 'GLASSHOUSE FRAME', 'pole'); seg(st, F, [x, eave, z], [0, ridge, z], 0.05, white); }
+    for (const x of [-w, w]) { solid(st, F, 0.12, eave, 0.12, x, eave / 2, z, white, 'GLASSHOUSE FRAME', 'pole'); seg(st, F, [x, eave, z], [0, ridge, z], 0.05, white, 3); }
     if (z + len / 10 > len / 2 + 0.01) continue;
     const z1 = z + len / 10;
     for (const x of [-w, w]) {
       GB.quad(lp(x, 0.5, z), lp(x, 0.5, z1), lp(x, eave, z1), lp(x, eave, z), 0xffffff);
       GB.quad(lp(x, eave, z), lp(x, eave, z1), lp(0, ridge, z1), lp(0, ridge, z), 0xffffff);
-      bx(st, F, 0.1, 0.5, len / 10, x, 0.25, (z + z1) / 2, 0xb9b3a3); seg(st, F, [x, eave, z], [x, eave, z1], 0.05, white); seg(st, F, [x, 1.6, z], [x, 1.6, z1], 0.03, white);
+      bx(st, F, 0.1, 0.5, len / 10, x, 0.25, (z + z1) / 2, 0xb9b3a3); seg(st, F, [x, eave, z], [x, eave, z1], 0.05, white, 3); seg(st, F, [x, 1.6, z], [x, 1.6, z1], 0.03, white, 3);
     }
-    seg(st, F, [0, ridge, z], [0, ridge, z1], 0.06, white);
+    seg(st, F, [0, ridge, z], [0, ridge, z1], 0.06, white, 3);
   }
   for (const x of [-w, w]) staticBox(...lp(x, 0.25, 0), 0.06, 0.25, len / 2, mid.yaw, { kind: 'wall', name: 'GLASSHOUSE WALL' });
   // staging down both sides: tomatoes, cacti, things with labels
@@ -230,7 +229,7 @@ function glasshouse(scene, W) {
   for (const x of [-3.6, 3.6]) {
     bx(st, F, 1.3, 0.08, len - 3, x, 0.79, 0, 0x8a8f86); for (let z = -len / 2 + 2; z < len / 2 - 1.5; z += 3.5) for (const q of [-0.55, 0.55]) bx(st, F, 0.06, 0.75, 0.06, x + q, 0.375, z, 0x6c716a);
     staticBox(...lp(x, 0.415, 0), 0.65, 0.415, (len - 3) / 2, mid.yaw, { kind: 'wall', name: 'STAGING' });
-    for (let z = -len / 2 + 2.5; z < len / 2 - 2; z += 1.25) plants(st, F, x + (r() - 0.5) * 0.5, 0.83, z, pick(r, [0xd8482e, 0xf2d04b, 0x6a9a48, 0xe46a8a]), 0.5 + r() * 0.3);
+    for (let z = -len / 2 + 2.5; z < len / 2 - 2; z += 1.9) plants(st, F, x + (r() - 0.5) * 0.5, 0.83, z, pick(r, [0xd8482e, 0xf2d04b, 0x6a9a48, 0xe46a8a]), 0.5 + r() * 0.3);
   }
   // three walls of glass across the aisle, four panes each. Hold the middle and you take two at a time.
   for (const k of [0.36, 0.68, 1]) {
@@ -403,7 +402,7 @@ function cafe(scene, W) {
   for (const x of [-2.6, 2.6]) for (const z of [-2.2, 2.2]) solid(L, bay.F, 0.12, 2.3, 0.12, x, 1.15, z, 0x4b6252, 'RETURN BAY POST', 'pole');
   bx(L, bay.F, 5.4, 0.14, 4.7, 0, 2.39, 0, 0x397954); bx(sb('gf-cafe', 'mark'), bay.F, 4.9, 0.012, 4.5, 0, 0.02, 0, 0xe9cf4a);
   board(scene, bay.F, 0, 2.02, 2.36, 4.2, 0.55, plainSign(['TROLLEY RETURN'], { w: 256, h: 34, bg: '#245b3c', fg: '#fff2ca', border: '#163b2a' }));
-  for (const [x, z] of [[-1.9, -1.2], [1.9, -1.2]]) { const t = makeTrolley('flatbed').root; t.position.copy(local(bay.F, x, 0.5, z)); t.rotation.y = bay.yaw; scene.add(t); }
+  for (const [x, z] of [[-1.9, -1.2], [1.9, -1.2]]) { const p = local(bay.F, x, 0.5, z); bakeTrolley('flatbed', frame(p.x, p.y, p.z, bay.yaw), L, sb('gf-cafe', 'wire')); }
   W.finishes = [{ x: bay.x, y: bay.y, z: bay.z, hx: 2.5, hz: 2.2 }];
   parkSign(scene, W.P(Z.cafe + 4, 4.2), ['TROLLEY RETURN', 'CAFÉ & TILLS'], 2.5);
   // the way out
@@ -416,7 +415,7 @@ function cafe(scene, W) {
 function boundary(scene, W) {
   const side = (d, a, b) => { const pts = []; for (let s = a; s < b - 0.1; s += 6) pts.push(W.P(s, d)); pts.push(W.P(b, d)); return pts; };
   for (const d of [-FENCE, FENCE]) for (let a = Z.top; a < Z.end; a += 60) {
-    const b = Math.min(Z.end, a + 60), ch = 'gf-edge' + Math.floor((a + 20) / 120) + (d > 0 ? 'r' : 'l');
+    const b = Math.min(Z.end, a + 60), ch = 'gf-edge' + (a < 250 ? 0 : 1) + (d > 0 ? 'r' : 'l');
     fenceLine(W, ch, side(d, a, b)); hedgeLine(W, ch, side(d + Math.sign(d) * 1.3, a, b), { h: 2.7, w: 1.5, color: 0xb9d4a6, solid: false });
   }
   for (const sg of [-1, 1]) fenceLine(W, 'gf-ends', lineSD(W, [[Z.top, sg * FENCE], [Z.top, sg * 4.4]]));
@@ -425,15 +424,15 @@ function boundary(scene, W) {
   // the lane along the top, hedged both sides, with the brown sign everybody misses
   hedgeLine(W, 'gf-ends', lineSD(W, [[-40, -EDGE], [-40, EDGE]]), { h: 2.2, w: 1.6 });
   for (const sg of [-1, 1]) hedgeLine(W, 'gf-ends', lineSD(W, [[-24.5, sg * EDGE], [-24.5, sg * 7]]), { h: 1.6, w: 1.2 });
-  const b = W.P(-24, 8.5); signPost(scene, b.x, b.y, b.z, -b.th + Math.PI / 2, plainSign(['Green Fingers', '← Garden Centre'], { w: 256, h: 110, bg: '#6b4a2b', fg: '#ffffff', border: '#ffffff' }), 2.0, 0.86, 1.3, { name: 'BROWN SIGN' });
+  const b = W.P(-24, 8.5); SIGNS.post('gf-signs', plainSign(['Green Fingers', '← Garden Centre'], { w: 256, h: 110, bg: '#6b4a2b', fg: '#ffffff', border: '#ffffff' }), b.x, b.y, b.z, -b.th - Math.PI / 2, 2.0, 0.86, 1.3, 'BROWN SIGN');
   // trees: inside the fence, along the lane, and a wood up the hill to the left
   const r = rng(52), bg = sb('bg-gftrees', 'lam');
   for (let s = 60; s < Z.end; s += 17 + r() * 14) for (const sg of [-1, 1]) {
     const d = sg * (22 + r() * 6), k = 1 + r() * 0.5;
     if ((s > Z.bank - 6 && s < Z.land + 34) || (sg < 0 && s > Z.plants + 6 && s < Z.plants + 62)) continue;
-    const p = W.P(s, d); tree(sb('gf-edge' + Math.floor((s + 20) / 120) + (sg > 0 ? 'r' : 'l'), 'lam'), p.x, p.y, p.z, k, r); staticCyl(p.x, p.y + 1.5, p.z, 0.2, 1.5, { kind: 'pole', name: 'TREE' });
+    const p = W.P(s, d); tree(sb('gf-edge' + (s < 250 ? 0 : 1) + (sg > 0 ? 'r' : 'l'), 'lam'), p.x, p.y, p.z, k, r); staticCyl(p.x, p.y + 1.5, p.z, 0.2, 1.5, { kind: 'pole', name: 'TREE' });
   }
-  for (let i = 0; i < 70; i++) { const s = -20 + r() * 560, d = -(40 + r() * 15), p = W.P(s, d); if (r() < 0.75) tree(bg, p.x, p.y, p.z, 1.3 + r() * 1.1, r); else conifer(bg, p.x, p.y, p.z, 2 + r() * 1.5); }
+  for (let i = 0; i < 46; i++) { const s = -20 + r() * 560, d = -(40 + r() * 15), p = W.P(s, d); if (r() < 0.75) tree(bg, p.x, p.y, p.z, 1.3 + r() * 1.1, r); else conifer(bg, p.x, p.y, p.z, 2 + r() * 1.5); }
   for (let i = 0; i < 9; i++) { const p = W.P(-43 + (r() - 0.5) * 3, -52 + i * 12.5 + r() * 4); tree(bg, p.x, p.y, p.z, 1.4 + r() * 0.8, r); }
   for (const sg of [-1, 1]) for (let i = 0; i < 4; i++) { const p = W.P(-38 + i * 3.6 + r(), sg * (51 + r() * 4)); tree(bg, p.x, p.y, p.z, 1.5 + r() * 0.7, r); } // the lane disappears into trees
   // sheep in the field on the right
@@ -446,8 +445,8 @@ function countryside(scene, W) {
     const tilt = east > 0 ? -26 * sstep(0, 300, east) + 44 * sstep(420, 1000, east) : 22 * sstep(0, 280, -east) + 14 * sstep(300, 900, -east);
     return base + tilt + 16 * n1(x * 0.0026, z * 0.0026) + 5 * n2(x * 0.009, z * 0.009) + 26 * sstep(60, 360, z);
   };
-  buildFar(scene, W, { scape, edge: EDGE, cz: -250, cx: 0 });
-  const L = {}; hedgerows(W, { cz: -250, reach: 430, skip: (x, z) => W.locate(x, z, L).dist < EDGE + 16 });
+  buildFar(scene, W, { scape, edge: EDGE, cz: -240, cx: 0 });
+  const L = {}; hedgerows(W, { cz: -240, reach: 290, reachZ: 400, skip: (x, z) => W.locate(x, z, L).dist < EDGE + 16 });
   // Grumbleton down in the valley, the church, and the turbines on the far ridge
   hamlet(W, 330, -470, 30, 7, 110); hamlet(W, 250, -620, 22, 8, 90); church(W, 235, -500, 0.5);
   turbines(scene, W, [[-420, -1190, 0.4], [-330, -1240, 1.7], [-250, -1215, 2.6], [-150, -1260, 0.9]]);
@@ -495,10 +494,12 @@ export function buildGarden(scene) {
   Object.assign(W, { grinds: [], fountainNext: 0, tmpL: {}, sections: Z });
   buildSky(scene, W);
   W.sky.material.uniforms.top.value.setHex(0x7fa9d6); W.sky.material.uniforms.hor.value.setHex(0xe6ecd2);
-  buildRibbon(W, { ds: DS, surface, name: 'gf-land', rowsPerChunk: 30 });
+  SIGNS = new SignSheet(scene);
+  buildRibbon(W, { ds: DS, surface, name: 'gf-land', rowsPerChunk: 30, group: 2, detail });
   countryside(scene, W);
   carPark(scene, W); gateway(scene, W); outdoor(scene, W); rockery(scene, W); glasshouse(scene, W); megaDeck(scene, W); christmas(scene, W); cafe(scene, W); displays(scene, W);
   boundary(scene, W);
+  SIGNS.finish(); SIGNS = null;
   const q = {};
   W.surfaceDrag = (x, z) => { const L = W.locate(x, z, q), ad = Math.abs(L.d); if (pondR(L.s, L.d) < 0.95) return 0.55; if (onSnow(L.s, L.d)) return 0.03; if (ad < 3.05 || inPark(L.s, L.d) || onTerrace(L.s, L.d) || onPatio(L.s, L.d) || (L.s > Z.glass && L.s < Z.glassEnd && ad < 4.5)) return 0; return 0.045; };
   W.fellOff = (p, L) => p.y < W.h(L.s, L.d) - 3 || Math.abs(L.d) > EDGE - 3 || L.s < -44 || L.s > W.total + 20;

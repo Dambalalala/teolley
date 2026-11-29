@@ -1,4 +1,4 @@
-import { C } from './core.js';
+import { C } from './core.js?v=hillside';
 const T = C.T;
 
 export const TAU = Math.PI * 2;
@@ -25,6 +25,7 @@ export function FM(F, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 
 // ---------- shared unit geometries ----------
 export const GEO = {
   box: new T.BoxGeometry(1, 1, 1),
+  cyl3: new T.CylinderGeometry(1, 1, 1, 3, 1, true), // open-ended, for thin struts seen from a distance
   cyl6: new T.CylinderGeometry(1, 1, 1, 6),
   cyl8: new T.CylinderGeometry(1, 1, 1, 8),
   cyl12: new T.CylinderGeometry(1, 1, 1, 12),
@@ -113,7 +114,7 @@ export function seg(B, F, a, b, r, color, sides = 6) {
   _a.set(a[0], a[1], a[2]); _b.set(b[0], b[1], b[2]); _d.subVectors(_b, _a); const L = _d.length(); if (L < 1e-5) return;
   _qq.setFromUnitVectors(_up, _d.divideScalar(L)); _p.addVectors(_a, _b).multiplyScalar(0.5); _s.set(r, L, r);
   _mm.compose(_p, _qq, _s); if (F) _mm.premultiply(F);
-  B.add(sides === 8 ? GEO.cyl8 : GEO.cyl6, _mm, color);
+  B.add(sides === 8 ? GEO.cyl8 : sides <= 4 ? GEO.cyl3 : GEO.cyl6, _mm, color);
 }
 
 // simple flat material set (vertex coloured, gouraud lit for the PS2 look)

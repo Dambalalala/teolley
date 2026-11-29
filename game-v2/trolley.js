@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js';
-import { clamp, lerp, angDiff, TAU, sstep } from './util.js';
-import { makeTrolley, TD, VARIANTS } from './models.js?v=green-fingers';
+import { C, G, ig, ALL } from './core.js?v=hillside';
+import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=hillside';
+import { makeTrolley, TD, VARIANTS } from './models.js?v=hillside';
 const T = C.T;
 
 // Per-trolley handling. Push is self-propulsion (m/s^2) up to pushV; crr is rolling resistance, drag is air drag.

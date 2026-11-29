@@ -1,4 +1,4 @@
-import { C } from './core.js';
+import { C } from './core.js?v=hillside';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 
