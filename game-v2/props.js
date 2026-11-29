@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=squeezebox';
-import { clamp, TAU, angDiff } from './util.js?v=squeezebox';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=squeezebox';
+import { C, G, ig, ALL } from './core.js?v=fore';
+import { clamp, TAU, angDiff } from './util.js?v=fore';
+import { makeFlag, makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=fore';
 const T = C.T;
 
 const SPEC = {
@@ -14,6 +14,7 @@ const SPEC = {
   compost: { shape: ['cuboid', 0.28, 0.08, 0.43], mass: 12, name: 'COMPOST', pts: 60 },
   santa: { shape: ['cuboid', 0.65, 1.22, 0.55], mass: 2.2, name: 'INFLATABLE SANTA', pts: 350 },
   pane: { shape: ['cuboid', 0.95, 1.07, 0.03], far: 220,  mass: 5, name: 'GREENHOUSE GLASS', pts: 120, fixed: true },
+  flag: { shape: ['cylinder', 1.1, 0.04], far: 260, mass: 0.9, name: 'FLAGSTICK', pts: 250 },
 };
 export class Props {
   constructor() {
@@ -23,7 +24,7 @@ export class Props {
     this.instances = C.renderer.shadowMap.enabled ? null : new Map();
     this.frustum = new T.Frustum(); this.viewProjection = new T.Matrix4(); this.sphere = new T.Sphere();
     for (const d of C.world.dyn) this.create(d);
-    this.cones = this.list.filter(p => p.type === 'cone');
+    this.cones = this.list.filter(p => p.type === 'cone' || p.type === 'flag'); // things the trolley only has to brush past
     this.coneMinZ = Math.min(...this.cones.map(p => p.home.z)) - 3;
     this.coneMaxZ = Math.max(...this.cones.map(p => p.home.z)) + 3;
     if (this.instances) for (const batch of this.instances.values()) {
@@ -51,6 +52,7 @@ export class Props {
     else if (d.type === 'heras') mesh = makeHeras(); else if (d.type === 'pallet') mesh = makePallet(); else if (d.type === 'pot') mesh = makePot(); else if (d.type === 'compost') mesh = makeCompost();
     else if (d.type === 'pane') mesh = makePane(d.w || 1.9, 2.15);
     else if (d.type === 'santa') mesh = d.mesh;
+    else if (d.type === 'flag') mesh = makeFlag(d.color);
     const parts = lid ? [mesh.children[0], lid.children[0]] : [mesh];
     if (key && !batch) {
       const radius = new T.Box3().setFromObject(mesh).getBoundingSphere(this.sphere).radius;
@@ -63,7 +65,7 @@ export class Props {
     const body = C.phys.createRigidBody(bd);
     const sh = S.shape; let cd = sh[0] === 'cylinder' ? R.ColliderDesc.cylinder(sh[1], sh[2]) : R.ColliderDesc.cuboid(d.w ? d.w / 2 : sh[1], sh[2], sh[3]);
     // The trolley checks for grazes separately. Cones still collide with the world and other props.
-    const collidesWith = d.type === 'cone' ? ALL & ~G.TROLLEY : ALL;
+    const collidesWith = d.type === 'cone' || d.type === 'flag' ? ALL & ~G.TROLLEY : ALL;
     cd.setTranslation(0, S.off || 0, 0).setMass(S.mass).setFriction(0.6).setRestitution(0.2).setCollisionGroups(ig(G.PROP, collidesWith)).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS);
     if (d.type === 'pane') cd.setSensor(true);
     const col = C.phys.createCollider(cd, body);
@@ -96,6 +98,11 @@ export class Props {
       p.body.setGravityScale(0.78, true);
       p.body.setLinvel({ x: x * carry - z * 2.1, y: 5.8 + Math.min(relSpeed, 16) * 0.14, z: z * carry + x * 2.1 }, true);
       p.body.setAngvel({ x: -z * spin, y: 10, z: x * spin }, true);
+    }
+    if (p.type === 'flag' && first) { // off like a javelin, end over end
+      const h = Math.hypot(velocity.x, velocity.z) || 1, carry = clamp(4 + relSpeed * 0.45, 4, 14);
+      p.body.setLinvel({ x: velocity.x / h * carry, y: 7.5, z: velocity.z / h * carry }, true);
+      p.body.setAngvel({ x: -velocity.z / h * 9, y: 2, z: velocity.x / h * 9 }, true);
     }
     if (p.type === 'santa' && first) {
       p.body.setLinvel({ x: velocity.x * 0.55, y: 5.5, z: velocity.z * 0.55 }, true);

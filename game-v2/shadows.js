@@ -1,6 +1,6 @@
-import { C, G, ig } from './core.js?v=squeezebox';
-import { clamp } from './util.js?v=squeezebox';
-import { ctex } from './textures.js?v=squeezebox';
+import { C, G, ig } from './core.js?v=fore';
+import { clamp } from './util.js?v=fore';
+import { ctex } from './textures.js?v=fore';
 
 const T = C.T;
 

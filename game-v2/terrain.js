@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=squeezebox';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=squeezebox';
-import { TX } from './textures.js?v=squeezebox';
+import { C, G, ig, ALL } from './core.js?v=fore';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=fore';
+import { TX } from './textures.js?v=fore';
 
 const T = C.T;
 

@@ -1,6 +1,6 @@
-import { C } from './core.js?v=squeezebox';
-import { Batch, cy } from './util.js?v=squeezebox';
-import { mats, staticCyl, staticMeshCol } from './terrain.js?v=squeezebox';
+import { C } from './core.js?v=fore';
+import { Batch, cy } from './util.js?v=fore';
+import { mats, staticCyl, staticMeshCol } from './terrain.js?v=fore';
 
 const T = C.T;
 

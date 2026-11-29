@@ -1,6 +1,6 @@
-import { C } from './core.js?v=squeezebox';
-import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=squeezebox';
-import { TX, labelTex, signTex } from './textures.js?v=squeezebox';
+import { C } from './core.js?v=fore';
+import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=fore';
+import { TX, labelTex, signTex } from './textures.js?v=fore';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -21,6 +21,7 @@ export const VARIANTS = {
   flatbed: { name: 'Garden Flatbed', blurb: 'Long, low and hard to tip. Nothing much to keep your shopping on it.', body: 'flatbed', scale: 1, metal: 0x4a8f5a, plastic: 0x2f7a3a, plate: 'plateG' },
   green: { name: 'Green Fingers', blurb: 'Two-tier, extra shelf. Turns on a sixpence. Not quick.', scale: 0.95, metal: 0x4f7f56, plastic: 0x2f7a3a, plate: 'plateG' },
   kiddie: { name: 'The School Run', blurb: 'Seats one toddler, not supplied. Heavy at the front and built to be crashed.', body: 'kiddie', scale: 1, metal: 0xc5c9cf, plastic: 0x2a6fc9, plate: 'plateK' },
+  caddy: { name: 'The Caddy', blurb: 'Three wheels and a bag of somebody else’s clubs. Quick, light, and it does fall over.', body: 'bag', scale: 1, metal: 0xb9bec6, plastic: 0x1f2f55, plate: 'plateRG' },
   gold: { name: 'Golden Dave', blurb: 'For ticking every box. Handles like a dream, looks like a mid-life crisis.', scale: 1, metal: 0xe6bb4e, plastic: 0x8a5a14, plate: 'plateAu' },
 };
 // What each kind of body is like to carry things in, and what it is made of as far as the physics goes.
@@ -28,8 +29,14 @@ export const VARIANTS = {
 // (above the trolley's middle); mouth: where it reaches things from. colliders: [part, half x, half y, half z, x, height, z, tilt, friction]
 const BASKET = [['floor', 0.24, 0.015, 0.37, 0, 0.56, 0], ['basket', 0.015, 0.21, 0.44, -0.265, 0.77, -0.05], ['basket', 0.015, 0.21, 0.44, 0.265, 0.77, -0.05],
   ['front', 0.27, 0.22, 0.015, 0, 0.77, -0.44, -Math.atan2(0.12, 0.42)], ['basket', 0.27, 0.21, 0.015, 0, 0.77, 0.385]];
+// the golf bag leans back; LEAN and bagAt() place things along it (t up the bag, ox across, oz front-to-back)
+const LEAN = 0.28, bagAt = (t, ox = 0, oz = 0) => [ox, 0.2 + Math.cos(LEAN) * t - Math.sin(LEAN) * oz, -0.12 + Math.sin(LEAN) * t + Math.cos(LEAN) * oz];
+const bagWall = (part, hx, hy, hz, t, ox, oz) => { const [x, h, z] = bagAt(t, ox, oz); return [part, hx, hy, hz, x, h, z, LEAN]; };
 export const BODIES = {
   basket: { floor: 0.56, top: 0.98, mount: 0.32, mouth: 0.42, colliders: BASKET },
+  // everything goes in the top of the bag, in among the clubs
+  bag: { floor: 0.55, top: 1.03, mount: 0.3, mouth: 0.5, spread: [0.1, 0.1], cz: 0.05, colliders: [bagWall('floor', 0.14, 0.015, 0.14, 0.36, 0, 0), bagWall('basket', 0.015, 0.26, 0.14, 0.62, -0.15, 0), bagWall('basket', 0.015, 0.26, 0.14, 0.62, 0.15, 0),
+    bagWall('front', 0.15, 0.26, 0.015, 0.62, 0, -0.15), bagWall('basket', 0.15, 0.26, 0.015, 0.62, 0, 0.15), bagWall('front', 0.13, 0.17, 0.12, 0.17, 0, 0)] },
   flatbed: { floor: 0.295, top: 0.405, mount: -0.025, mouth: 0.1, colliders: [['floor', 0.28, 0.02, 0.5, 0, 0.275, -0.04], ['basket', 0.014, 0.06, 0.5, -0.28, 0.345, -0.04], ['basket', 0.014, 0.06, 0.5, 0.28, 0.345, -0.04],
     ['front', 0.28, 0.06, 0.016, 0, 0.345, -0.54], ['basket', 0.28, 0.06, 0.016, 0, 0.345, 0.46]] },
   kiddie: { floor: 0.56, top: 0.98, mount: 0.32, mouth: 0.42, colliders: [...BASKET, ['front', 0.3, 0.125, 0.2, 0, 0.345, -0.655, 0, 0.15], ['basket', 0.3, 0.02, 0.17, 0, 0.955, -0.69]] },
@@ -41,8 +48,56 @@ function wireMat(color) {
   return wireMats.get(color);
 }
 
+// A push golf trolley: one wheel at the front, two big ones at the back, and a tour bag strapped to it.
+function makeCaddy(V) {
+  const root = new T.Group(), H = h => h + TD.GY, matV = trolleyMaterial, metal = V.metal, navy = V.plastic, tan = 0xc9a675;
+  const at = (t, ox, oz) => { const [x, h, z] = bagAt(t, ox, oz); return [x, H(h), z]; };
+  // ---- the bag (its own group, so it can be crushed) ----
+  const basket = new T.Group(); root.add(basket);
+  const B = new Batch(), tube = (r, len, t, color, ox = 0, oz = 0) => B.add(GEO.cyl12, M(...at(t, ox, oz), LEAN, 0, 0, r, len, r), color), box = (w, h, d, t, ox, oz, color) => B.add(GEO.box, M(...at(t, ox, oz), LEAN, 0, 0, w, h, d), color);
+  tube(0.135, 0.8, 0.42, navy); tube(0.142, 0.06, 0.03, 0x1c1c1e); tube(0.146, 0.07, 0.835, tan); tube(0.12, 0.012, 0.872, 0x15151a);
+  box(0.2, 0.36, 0.08, 0.42, 0, -0.15, 0x2a4a8a); box(0.16, 0.15, 0.07, 0.13, 0, -0.145, 0x2a4a8a); box(0.21, 0.02, 0.085, 0.6, 0, -0.15, tan); // pockets and a flap
+  box(0.03, 0.5, 0.02, 0.5, -0.135, 0.02, tan); box(0.11, 0.2, 0.012, 0.66, 0.15, 0.02, 0xf4f2ea); // strap, towel
+  B.add(GEO.cyl6, M(...at(0.52, 0.168, 0.02), LEAN, 0, 0, 0.02, 0.86, 0.02), 0xd8322a); B.add(GEO.cyl6, M(...at(0.99, 0.168, 0.02), LEAN, 0, 0, 0.026, 0.1, 0.026), tan); // the umbrella nobody ever opens
+  // clubs: irons, a putter, and a driver with a woolly hat on
+  for (const [ox, oz, top, head] of [[-0.06, -0.04, 1.02, 0], [0.05, -0.05, 1.05, 0], [-0.02, 0.05, 1.0, 0], [0.07, 0.04, 0.98, 1], [-0.07, 0.03, 1.1, 2]]) {
+    seg(B, null, at(0.78, ox, oz), at(top, ox * 1.25, oz * 1.25), 0.007, 0xb9bec6, 4); const p = at(top, ox * 1.25, oz * 1.25);
+    if (head === 0) B.add(GEO.box, M(p[0], p[1] + 0.012, p[2] - 0.012, LEAN, ox * 6, 0.3, 0.07, 0.028, 0.018), 0x9da2aa);
+    else if (head === 1) B.add(GEO.box, M(p[0], p[1] + 0.01, p[2], 0, 0.4, 0, 0.1, 0.022, 0.03), 0x6a6e76);
+    else { B.add(GEO.ico, M(p[0], p[1] + 0.04, p[2], 0, 0, 0, 0.055, 0.07, 0.055), 0xd8322a); B.add(GEO.ico, M(p[0], p[1] + 0.03, p[2], 0, 0.6, 0, 0.057, 0.02, 0.057), 0xf4f2ea); B.add(GEO.ico, M(p[0], p[1] + 0.125, p[2], 0, 0, 0, 0.025, 0.025, 0.025), 0xf4f2ea); }
+  }
+  const bagMesh = new T.Mesh(B.geometry(), matV); bagMesh.castShadow = true; basket.add(bagMesh);
+  const plate = new T.Mesh(new T.PlaneGeometry(0.16, 0.06), lblMat(V.plate)); plate.position.set(...at(0.42, 0, -0.192)); plate.rotation.set(LEAN, Math.PI, 0, 'YXZ'); basket.add(plate);
+  // ---- frame ----
+  const Ch = new Batch(), t2 = (a, b, r = 0.014) => seg(Ch, null, a, b, r, metal);
+  t2([0, H(0.2), -0.42], [0, H(0.2), -0.02], 0.016); t2([0, H(0.2), -0.02], [0, H(0.62), 0.34], 0.016); t2([0, H(0.62), 0.34], [0, H(0.98), 0.55], 0.016); // the spine
+  t2([-0.31, H(0.14), 0.3], [0.31, H(0.14), 0.3], 0.012); for (const x of [-0.29, 0.29]) t2([x, H(0.14), 0.3], [0, H(0.52), 0.25], 0.011); // axle and struts
+  for (const x of [-0.03, 0.03]) t2([x, H(0.09), -0.42], [x, H(0.2), -0.42], 0.008);
+  bx(Ch, null, 0.24, 0.02, 0.16, 0, H(0.185), -0.13, 0x2a2a2e); bx(Ch, null, 0.24, 0.05, 0.02, 0, H(0.21), -0.21, 0x2a2a2e); // the cradle the bag stands in
+  for (const x of [-0.14, 0.14]) t2(at(0.64, x, 0.17), at(0.64, x, 0.02), 0.009); t2(at(0.64, -0.14, 0.17), at(0.64, 0.14, 0.17), 0.009);
+  const chassis = new T.Mesh(Ch.geometry(), matV); chassis.castShadow = true; root.add(chassis);
+  // ---- handle: a T-bar with a scorecard clipped to it ----
+  const handle = new T.Group(); handle.position.set(0, H(0.97), 0.5); root.add(handle);
+  const Hb = new Batch(); seg(Hb, null, [-0.15, 0.04, 0.06], [0.15, 0.04, 0.06], 0.014, metal);
+  for (const x of [-0.12, 0.12]) cy(Hb, null, 0.02, 0.08, x, 0.04, 0.06, 0x1c1c1e, 8, 0, 0, Math.PI / 2);
+  bx(Hb, null, 0.13, 0.014, 0.1, 0, 0.065, 0.0, 0x2a2a2e, -0.5); bx(Hb, null, 0.09, 0.006, 0.07, 0, 0.076, -0.004, 0xf7f3e2, -0.5); bx(Hb, null, 0.008, 0.008, 0.07, 0.055, 0.08, -0.004, 0xf2c81f, -0.5);
+  const handleMesh = new T.Mesh(Hb.geometry(), matV); handleMesh.castShadow = true; handle.add(handleMesh);
+  // ---- wheels: the physics still thinks there are four. The second front one is a ghost. ----
+  const wheelOf = (r, w) => { const b = new Batch(); cy(b, null, r, w, 0, 0, 0, 0x26262b, 12, 0, 0, Math.PI / 2); cy(b, null, r * 0.72, w * 1.08, 0, 0, 0, 0xd9dade, 12, 0, 0, Math.PI / 2); for (let i = 0; i < 3; i++) bx(b, null, w * 1.14, r * 1.5, 0.022, 0, 0, 0, 0x8a9096, i * Math.PI / 3); return b.geometry(); };
+  const small = wheelOf(0.09, 0.04), big = wheelOf(0.14, 0.05), wheels = [];
+  TD.wheels.forEach((w, i) => {
+    const pivot = new T.Group(); root.add(pivot); let wheel;
+    if (i === 1) wheel = new T.Object3D();
+    else if (i === 0) { pivot.position.set(0, H(TD.pivotH), -0.42); wheel = new T.Mesh(small, matV); wheel.position.set(0, 0.09 - TD.pivotH, 0); }
+    else { pivot.position.set(Math.sign(w.x) * 0.335, H(TD.pivotH), 0.3); wheel = new T.Mesh(big, matV); wheel.position.set(0, 0.14 - TD.pivotH, 0); }
+    wheel.castShadow = true; pivot.add(wheel); wheels.push({ pivot, wheel, fork: null, spin: 0 });
+  });
+  return { root, basket, handle, wheels, plate };
+}
+
 export function makeTrolley(vkey) {
   const V = VARIANTS[vkey] || VARIANTS.dave, s = V.scale, GY = TD.GY;
+  if (V.body === 'bag') return makeCaddy(V);
   const root = new T.Group(); root.scale.setScalar(s);
   const metal = V.metal, plastic = V.plastic;
   const matV = trolleyMaterial;
@@ -182,6 +237,11 @@ export const ITEMS = {
   fishFood: { name: 'KOI FOOD', pts: 300, mass: 0.4, shape: ['cuboid', 0.07, 0.10, 0.05] },
   mincePie: { name: 'MINCE PIE', pts: 350, mass: 0.3, shape: ['cylinder', 0.045, 0.08] },
   gnome: { name: 'CLEARANCE GNOME', pts: 750, mass: 1.5, shape: ['cuboid', 0.07, 0.14, 0.07], bargain: true },
+  balls: { name: 'GOLF BALLS', show: 4.4, pts: 200, mass: 0.3, shape: ['cuboid', 0.075, 0.03, 0.03] },
+  sarnie: { name: 'CLUB SANDWICH', show: 4.6, pts: 400, mass: 0.3, shape: ['cuboid', 0.065, 0.05, 0.05] },
+  cap: { name: 'FLAT CAP', show: 3.6, pts: 300, mass: 0.2, shape: ['cylinder', 0.03, 0.09] },
+  flask: { name: 'HIP FLASK', show: 4.6, pts: 500, mass: 0.4, shape: ['cuboid', 0.045, 0.065, 0.02] },
+  pint: { name: 'PINT OF BITTER', show: 4.4, pts: 600, mass: 0.6, shape: ['cylinder', 0.07, 0.042] },
 };
 
 const labelMats = {};
@@ -221,6 +281,14 @@ export function makeItemMesh(k) {
     for (let j = 0; j < 4; j++) B.add(GEO.box, M(0, 0.041, 0, 0, j * Math.PI / 4, 0, 0.018, 0.012, 0.09), 0xf3dcab);
   }
   else if (k === 'gnome') { B.add(GEO.cyl8, M(0, -0.06, 0, 0, 0, 0, 0.055, 0.08, 0.05), 0x2f62b8); B.add(GEO.cyl8, M(0, 0.02, 0, 0, 0, 0, 0.05, 0.08, 0.045), 0xc8402f); B.add(GEO.sph, M(0, 0.08, 0, 0, 0, 0, 0.04, 0.04, 0.04), 0xf0c8a0); B.add(GEO.cone8, M(0, 0.06, 0.015, 0, 0, 0, 0.04, 0.05, 0.03), 0xf4f4f4); B.add(GEO.cone8, M(0, 0.15, 0, 0, 0, 0, 0.042, 0.1, 0.042), 0xd21f26); }
+  else if (k === 'balls') { B.add(GEO.box, M(0, -0.012, 0, 0, 0, 0, 0.16, 0.036, 0.06), 0x1f5a36); for (const x of [-0.05, 0, 0.05]) B.add(GEO.ico1, M(x, 0.018, 0, 0, x * 9, 0, 0.026, 0.026, 0.026), 0xf8f8f4); B.add(GEO.box, M(0, -0.012, -0.031, 0, 0, 0, 0.12, 0.02, 0.004), 0xf2c81f); }
+  else if (k === 'sarnie') {
+    for (const [y, h, c, w] of [[-0.04, 0.02, 0xd9b77a, 0.13], [-0.022, 0.012, 0x6a9a48, 0.14], [-0.008, 0.014, 0xd8482e, 0.125], [0.006, 0.012, 0xf2e6b0, 0.13], [0.022, 0.02, 0xd9b77a, 0.13], [0.036, 0.01, 0xe9c88a, 0.128]]) B.add(GEO.prism, M(0, y - h / 2 + 0.01, 0, Math.PI / 2, 0, 0, w, 0.1, h), c);
+    B.add(GEO.cyl6, M(0, 0.06, -0.01, 0, 0, 0, 0.004, 0.09, 0.004), 0xc9a675); B.add(GEO.ico, M(0, 0.105, -0.01, 0, 0, 0, 0.013, 0.013, 0.013), 0x4c7a35);
+  }
+  else if (k === 'cap') { B.add(GEO.sph, M(0, -0.005, 0.01, 0, 0, 0, 0.088, 0.034, 0.1), 0x7a6a4a); B.add(GEO.box, M(0, -0.022, -0.085, 0.12, 0, 0, 0.12, 0.012, 0.07), 0x6a5a3e); B.add(GEO.ico, M(0, 0.03, 0.01, 0, 0, 0, 0.012, 0.008, 0.012), 0x5a4a32); for (const x of [-0.04, 0.04]) B.add(GEO.box, M(x, 0.012, 0.01, 0, 0, 0, 0.006, 0.03, 0.17), 0x9a8a62); }
+  else if (k === 'flask') { B.add(GEO.cyl12, M(0, -0.008, 0, 0, 0, 0, 0.046, 0.11, 0.021), 0xc5c9cf); B.add(GEO.cyl8, M(0.012, 0.058, 0, 0, 0, 0, 0.014, 0.022, 0.014), 0x8a8d92); B.add(GEO.box, M(0, -0.01, -0.0215, 0, 0, 0, 0.05, 0.05, 0.002), 0x7a2f24); }
+  else if (k === 'pint') { B.add(GEO.cyl12, M(0, -0.012, 0, 0, 0, 0, 0.04, 0.115, 0.04), 0xa8611c); B.add(GEO.cyl12, M(0, 0.056, 0, 0, 0, 0, 0.043, 0.022, 0.043), 0xf7f0dc); B.add(GEO.cyl12, M(0, 0.02, 0, 0, 0, 0, 0.0435, 0.012, 0.0435), 0xc98a3a); }
   if (!B.empty) { const m = new T.Mesh(B.geometry(), mv); g.add(m); }
   if (ITEMS[k].bargain) { const st = new T.Mesh(new T.PlaneGeometry(0.12, 0.06), new T.MeshBasicMaterial({ map: labelTex('reduced'), transparent: true, alphaTest: 0.3, side: T.DoubleSide })); st.position.set(0, 0.02, 0.08); g.add(st); }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -241,6 +309,12 @@ export function makeBin(lidColor) {
   const lidG = new T.Group(); lidG.position.set(0, 0.5, 0.36); g.add(lidG);
   const LB = new Batch(); LB.add(GEO.box, M(0, 0.02, -0.37, 0, 0, 0, 0.62, 0.05, 0.76), lidColor); const lid = new T.Mesh(LB.geometry(), lam()); lid.castShadow = true; lidG.add(lid);
   return { group: g, lid: lidG };
+}
+export function makeFlag(color = 0xd8322a) {
+  const B = new Batch();
+  B.add(GEO.cyl6, M(0, 0, 0, 0, 0, 0, 0.014, 2.2, 0.014), 0xf4f2ea); for (let i = 0; i < 3; i++) B.add(GEO.cyl6, M(0, -0.9 + i * 0.5, 0, 0, 0, 0, 0.0155, 0.12, 0.0155), 0x1c1c1e);
+  B.add(GEO.box, M(0.2, 0.93, 0, 0, 0, 0, 0.4, 0.26, 0.012), color); B.add(GEO.box, M(0.2, 0.93, 0, 0, 0, 0, 0.14, 0.1, 0.014), 0xf4f2ea);
+  const m = new T.Mesh(B.geometry(), lam()); m.castShadow = true; return m;
 }
 export function makeCone() {
   const B = new Batch();

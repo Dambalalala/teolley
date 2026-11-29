@@ -1,8 +1,8 @@
-import { C } from './core.js?v=squeezebox';
-import { clamp, lerp, sstep, fmt } from './util.js?v=squeezebox';
-import { makeTrolley, VARIANTS } from './models.js?v=squeezebox';
-import { trolleyStats } from './trolley.js?v=squeezebox';
-import { UNLOCKS } from './game.js?v=squeezebox';
+import { C } from './core.js?v=fore';
+import { clamp, lerp, sstep, fmt } from './util.js?v=fore';
+import { makeTrolley, VARIANTS } from './models.js?v=fore';
+import { trolleyStats } from './trolley.js?v=fore';
+import { UNLOCKS } from './game.js?v=fore';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.

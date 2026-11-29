@@ -1,6 +1,6 @@
-import { C } from './core.js?v=squeezebox';
-import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=squeezebox';
-import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=squeezebox';
+import { C } from './core.js?v=fore';
+import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=fore';
+import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=fore';
 const T = C.T;
 
 // ---------------- speed bump in the Spendwells car park ----------------

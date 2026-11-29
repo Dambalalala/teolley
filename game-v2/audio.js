@@ -1,5 +1,5 @@
-import { C } from './core.js?v=squeezebox';
-import { clamp } from './util.js?v=squeezebox';
+import { C } from './core.js?v=fore';
+import { clamp } from './util.js?v=fore';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -202,6 +202,13 @@ const JIG = {
   A: { ch: 'DAGADGAD', tune: [[69, 74, 74, 78, 76, 74], [76, 73, 69, 69, 71, 73], [74, 71, 67, 67, 69, 71], [73, 76, 73, 69, 0, 0], [69, 74, 74, 78, 76, 74], [79, 78, 76, 74, 71, 67], [69, 73, 76, 79, 78, 76], [74, 0, 74, 74, 0, 0]] },
   B: { ch: 'DGDADGAD', tune: [[78, 81, 78, 74, 78, 81], [83, 79, 83, 81, 0, 78], [81, 78, 74, 78, 76, 74], [76, 73, 76, 69, 0, 0], [78, 81, 78, 74, 78, 81], [83, 79, 76, 74, 71, 67], [69, 73, 76, 81, 79, 76], [74, 0, 78, 74, 0, 0]] },
 };
+// ---- Royal Grumbleton: light music for an afternoon's televised golf. Swung, so twelve steps to the bar. ----
+const LINKS = {
+  chords: { F: [65, 69, 72], Dm: [62, 65, 69], Gm: [62, 67, 70], C: [64, 67, 70], Bb: [62, 65, 70] },
+  bars: [['F', [53, 57, 60, 57]], ['Dm', [50, 53, 57, 53]], ['Gm', [55, 58, 62, 58]], ['C', [48, 52, 55, 58]], ['F', [53, 57, 60, 57]], ['Bb', [58, 62, 65, 62]], ['Gm', [55, 58, 48, 52]], ['F', [53, 60, 53, 0]]],
+  tune: [[72, 0, 69, 72, 0, 77, 76, 0, 74, 72, 0, 0], [74, 0, 0, 69, 0, 74, 77, 0, 0, 76, 0, 74], [70, 0, 74, 79, 0, 0, 77, 0, 74, 70, 0, 0], [72, 0, 0, 76, 0, 79, 82, 0, 0, 81, 0, 79],
+    [81, 0, 77, 72, 0, 69, 72, 0, 0, 77, 0, 0], [74, 0, 70, 74, 0, 77, 79, 0, 0, 77, 0, 74], [79, 0, 0, 70, 0, 0, 76, 0, 0, 72, 0, 74], [77, 0, 0, 0, 0, 0, 72, 0, 0, 65, 0, 0]],
+};
 export const TUNES = {
   muzak: {
     bpm: 116, div: 4, len: 64,
@@ -214,6 +221,21 @@ export const TUNES = {
       if (s % 2 === 0 || I > 0.65) a.drum('hat', t, L[2], s % 4 === 2 ? 1 : 0.6);
       if (s % 2 === 0) { const m = ch[(s / 2) % 4] + 12 + (s % 8 === 6 ? 12 : 0); a.note(mtof(m), t, spb * 1.6, 'lead', L[3], 0.05); } // arpeggio up the chord
       if (s === 2 || s === 7 || s === 11) for (const m of ch.slice(0, 3)) a.note(mtof(m + 12), t, spb * 0.9, 'stab', L[4], 0.04);
+    },
+  },
+  // plucked bass and strings, a clarinet with the tune, brushes, a glockenspiel, and brass when it gets going
+  links: {
+    bpm: I => 108 + 18 * I, div: 3, len: 96,
+    levels: I => [0.95 - I * 0.3, 0.42 + clamp(I * 3, 0, 1) * 0.48, clamp((I - 0.2) * 3, 0, 1) * 0.9, clamp((I - 0.45) * 3, 0, 1) * 0.75, clamp((I - 0.72) * 4, 0, 1) * 0.75],
+    play(a, st, t, I, spb, L) {
+      const bar = Math.floor(st / 12), q = st % 12, [name, bass] = LINKS.bars[bar], ch = LINKS.chords[name], notes = LINKS.tune[bar];
+      if (q % 3 === 0 && bass[q / 3]) a.voice('pluck', mtof(bass[q / 3]), t, spb * 2.6, L[0], 0.1);
+      if (q === 3 || q === 9) for (const m of ch) a.voice('pluck', mtof(m + 12), t, spb * 1.2, L[0], 0.024);
+      const m = notes[q];
+      if (m) { let n = 1; while (q + n < 12 && !notes[q + n]) n++; a.voice('clarinet', mtof(m), t, spb * Math.min(n, 5) * 0.9, L[1], 0.024); if (q % 6 === 0) a.voice('glock', mtof(m + 12), t, spb * 3, L[3], 0.03); }
+      if (q % 3 === 0 || q % 3 === 2) a.drum('brush', t, L[2], q % 6 === 3 ? 1.5 : 0.8); if (q === 0 || q === 6) a.drum('kick', t, L[2], 0.45);
+      if (q === 5 || q === 11) for (const c of ch) a.note(mtof(c + 12), t, spb * 0.8, 'stab', L[4], 0.03);
+      if (q % 3 === 0) a.drum('hat', t, L[4], 0.7);
     },
   },
   // 6/8, two eight-bar parts each played twice; it speeds up as you do

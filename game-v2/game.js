@@ -1,15 +1,17 @@
-import { C } from './core.js?v=squeezebox';
-import { clamp, lerp, angDiff } from './util.js?v=squeezebox';
-import { ITEMS, VARIANTS } from './models.js?v=squeezebox';
-import { Trolley } from './trolley.js?v=squeezebox';
+import { C } from './core.js?v=fore';
+import { clamp, lerp, angDiff } from './util.js?v=fore';
+import { ITEMS, VARIANTS } from './models.js?v=fore';
+import { Trolley } from './trolley.js?v=fore';
 
-import { grumbleton } from './levels/grumbleton.js?v=squeezebox';
-import { greenFingers } from './levels/greenfingers.js?v=squeezebox';
+import { grumbleton } from './levels/grumbleton.js?v=fore';
+import { greenFingers } from './levels/greenfingers.js?v=fore';
+import { royal } from './levels/royal.js?v=fore';
 
 const SAVE_KEY = 'trolley-save-v1';
-export const LEVELS = [grumbleton, greenFingers];
+export const LEVELS = [grumbleton, greenFingers, royal];
 export const LIST_NAMES = { pineapple: 'Pineapple', sausage: 'Sausage roll', milk: 'Milk', tampons: 'Tampons', loo: 'Loo roll',
-  seed: 'Seed packet', potPlant: 'Bedding plant', gnome: 'Garden gnome', fishFood: 'Koi food', mincePie: 'Mince pie' };
+  seed: 'Seed packet', potPlant: 'Bedding plant', gnome: 'Garden gnome', fishFood: 'Koi food', mincePie: 'Mince pie',
+  balls: 'Golf balls', sarnie: 'Club sandwich', cap: 'Flat cap', flask: 'Hip flask', pint: 'Pint of bitter' };
 const SPIN_NAMES = ['', '180', '360', '540', '720', '900', '1080'];
 // the only messages the game prints, each at most once a run
 const QUIPS = { lost: 'UNEXPECTED ITEM IN BAGGING AREA' };
@@ -23,6 +25,7 @@ export const UNLOCKS = {
   flatbed: { how: 'Do three Green Fingers goals', when: S => goalsDone(S, 'greenfingers') >= 3 },
   green: { how: 'Return the trolley at Green Fingers', when: S => !!S.levels.greenfingers.goals.return },
   kiddie: { how: 'Do all six Green Fingers goals', when: S => goalsDone(S, 'greenfingers') >= greenFingers.goals.length },
+  caddy: { how: 'Do three Royal Grumbleton goals', when: S => goalsDone(S, 'golf') >= 3 },
   gold: { how: 'Do every goal on every level', when: S => LEVELS.every(level => goalsDone(S, level.id) >= level.goals.length) },
 };
 
@@ -51,6 +54,9 @@ export class Game {
         this.updateLevelUnlocks(); this.refreshUnlocks();
       }
     } catch (e) { /* Storage may be unavailable in embedded browsers. */ }
+    // ?all on the address opens every level and trolley for this visit only (for trying things out); nothing extra is saved
+    this.open = new URLSearchParams(window.location.search).has('all');
+    if (this.open) for (const level of LEVELS) levels[level.id].unlocked = true;
     this.msgs = []; this.pops = []; this.shake = 0; this.flash = 0;
     this.roadPosition = {}; this.lastPos = {}; this.scrapePoint = {};
     this.onContactForce = this.onContactForce.bind(this);
@@ -65,7 +71,7 @@ export class Game {
       if (Object.keys(this.save.levels[other].goals).length >= goals) this.save.levels[level.id].unlocked = true;
     }
   }
-  canUseTrolley(key) { return key === this.level.starter || this.save.unlocked[key] === true; }
+  canUseTrolley(key) { return this.open || key === this.level.starter || this.save.unlocked[key] === true; }
   // anything newly earned (returns the keys)
   refreshUnlocks() { const fresh = []; for (const [key, u] of Object.entries(UNLOCKS)) if (!this.save.unlocked[key] && u.when(this.save)) { this.save.unlocked[key] = true; fresh.push(key); } return fresh; }
   get selectedTrolley() {
@@ -196,7 +202,7 @@ export class Game {
       if (props.knock(cone, speed, velocity)) this.broke(cone, speed);
     }
   }
-  sfxFor(type, sp) { const k = clamp(sp / 8, 0.3, 1.2); if (type === 'bin') C.audio.sfx('bonk', k); else if (type === 'cone') C.audio.sfx('thwop', k); else if (type === 'pane') C.audio.sfx('glass'); else C.audio.sfx('thud', k * 0.7); }
+  sfxFor(type, sp) { const k = clamp(sp / 8, 0.3, 1.2); if (type === 'bin') C.audio.sfx('bonk', k); else if (type === 'cone' || type === 'flag') C.audio.sfx('thwop', k); else if (type === 'pane') C.audio.sfx('glass'); else C.audio.sfx('thud', k * 0.7); }
   broke(p, sp, chain) {
     const R = this.run; R.broken++; R.brokenBy[p.S.name] = (R.brokenBy[p.S.name] || 0) + 1;
     this.sfxFor(p.type, sp);
@@ -207,6 +213,7 @@ export class Game {
       if (p.type === 'pot') this.goalCount('pots');
       if (p.type === 'pane') this.goalCount('glass');
       if (p.type === 'santa') this.task('santa');
+      if (p.type === 'flag') this.goalCount('flags');
       if (this.chain.n >= 3) this.countCombo('chain', 'CHAIN REACTION ×' + this.chain.n, 60);
     }
   }
@@ -315,6 +322,7 @@ export class Game {
     if (ang > 2.5) this.addCombo('FAKIE', 300, { trick: true }); else if (ang < 0.6 && (tricks || a.t > 0.9)) this.addCombo('CLEAN LANDING', 150 + tricks * 150);
     C.audio.sfx('land', clamp(a.t / 1.5, 0.3, 1.2)); this.shake = Math.max(this.shake, Math.min(0.6, a.t * 0.25));
     const q = tr.pos(); C.fx.emit('dust', q.x, q.y - 0.4 * tr.s, q.z, 0, 0.3, 0, 8, 1.2);
+    if (C.world.onLand) C.world.onLand(a, dist, p); // a level may have opinions about a jump
   }
   nearMisses(p, sp, t) {
     const W = C.world, tr = C.trolley, r0 = 0.42 * tr.s;

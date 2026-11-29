@@ -1,5 +1,5 @@
-import { C } from './core.js?v=squeezebox';
-import { rng } from './util.js?v=squeezebox';
+import { C } from './core.js?v=fore';
+import { rng } from './util.js?v=fore';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -165,6 +165,7 @@ export function labelTex(kind) {
     else if (kind === 'plateG') { fill(g, w, h, '#2f7a3a'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'GREEN FINGERS', 64, 34, 118, 26, DISP, '400'); }
     else if (kind === 'plateK') { fill(g, w, h, '#f2c81f'); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'K1D 5', 64, 34, 118, 32, DISP, '400'); }
     else if (kind === 'plateAu') { fill(g, w, h, '#111'); g.fillStyle = '#e6bb4e'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, '24 CARAT', 64, 34, 118, 26, DISP, '400'); }
+    else if (kind === 'plateRG') { fill(g, w, h, '#f4f2ea'); g.fillStyle = '#1f2f55'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'R·G·G·C', 64, 34, 118, 28, DISP, '400'); }
     else if (kind === 'plateP') { fill(g, w, h, '#7a2f24'); g.fillStyle = '#efe2c2'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'EST. 1987', 64, 34, 118, 26, DISP, '400'); }
   });
 }

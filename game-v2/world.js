@@ -1,8 +1,8 @@
-import { C } from './core.js?v=squeezebox';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=squeezebox';
-import { TX, ctex } from './textures.js?v=squeezebox';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=squeezebox';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=squeezebox';
+import { C } from './core.js?v=fore';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=fore';
+import { TX, ctex } from './textures.js?v=fore';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=fore';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=fore';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============

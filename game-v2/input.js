@@ -1,4 +1,4 @@
-import { C } from './core.js?v=squeezebox';
+import { C } from './core.js?v=fore';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

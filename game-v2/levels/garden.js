@@ -1,10 +1,10 @@
-import { C } from '../core.js?v=squeezebox';
-import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from '../util.js?v=squeezebox';
-import { buildSky, mats, sb, staticBox, staticCyl } from '../terrain.js?v=squeezebox';
-import { addRamp } from '../course.js?v=squeezebox';
-import { plainSign, fascia, TX } from '../textures.js?v=squeezebox';
-import { bakeTrolley } from '../models.js?v=squeezebox';
-import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows, tree, conifer, sheep, pylon, hamlet, church, turbines, hedgeLine, fenceLine, railLine, lineSD, parkCar, solid, local, SignSheet } from '../land.js?v=squeezebox';
+import { C } from '../core.js?v=fore';
+import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from '../util.js?v=fore';
+import { buildSky, mats, sb, staticBox, staticCyl } from '../terrain.js?v=fore';
+import { addRamp } from '../course.js?v=fore';
+import { plainSign, fascia, TX } from '../textures.js?v=fore';
+import { bakeTrolley } from '../models.js?v=fore';
+import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows, tree, conifer, sheep, pylon, hamlet, church, turbines, hedgeLine, fenceLine, railLine, lineSD, parkCar, solid, local, SignSheet } from '../land.js?v=fore';
 
 // GREEN FINGERS GARDEN CENTRE: a real hillside above Grumbleton. Car park and shop at the top, then the
 // outdoor plants, the rockery (rollers), the glasshouse, the big bank with the decking display (a ski jump
