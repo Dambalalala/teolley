@@ -1,11 +1,11 @@
-import { C } from './core.js?v=chad';
-import { clamp, lerp, angDiff } from './util.js?v=chad';
-import { ITEMS, VARIANTS } from './models.js?v=chad';
-import { Trolley } from './trolley.js?v=chad';
+import { C } from './core.js?v=skid';
+import { clamp, lerp, angDiff } from './util.js?v=skid';
+import { ITEMS, VARIANTS } from './models.js?v=skid';
+import { Trolley } from './trolley.js?v=skid';
 
-import { grumbleton } from './levels/grumbleton.js?v=chad';
-import { greenFingers } from './levels/greenfingers.js?v=chad';
-import { royal } from './levels/royal.js?v=chad';
+import { grumbleton } from './levels/grumbleton.js?v=skid';
+import { greenFingers } from './levels/greenfingers.js?v=skid';
+import { royal } from './levels/royal.js?v=skid';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton, greenFingers, royal];
@@ -278,11 +278,11 @@ export class Game {
     // two wheels, scraping
     const nw = tr.nWheels; if (nw === 2 && !air && sp > 3) { this.twoT += dt; if (this.twoT > 0.35) this.liveCombo('two', 'TWO-WHEELER', 140, dt); } else { this.twoT = 0; this.endLive('two'); }
     if (tr.touching && tr.hullGround && sp > 4 && nw < 4) { this.scrapeT += dt; if (this.scrapeT > 0.3) { this.liveCombo('scrape', 'SPARKY SCRAPE', 120, dt); const q = tr.local(0, -0.3 * tr.s, 0, this.scrapePoint); if (Math.random() < 0.6) C.fx.emit('spark', q.x, q.y, q.z, -v.x * 0.2, 1, -v.z * 0.2, 2, 1.5); } } else { this.scrapeT = 0; this.endLive('scrape'); }
-    // powerslide: worth more a second the longer it is held; sparks off the back wheels
+    // powerslide (the trolley says when it is skidding sideways): worth more a second the longer it lasts; sparks off the back wheels
     const sl = tr.slide;
-    if (sl && sl.t > 0.3 && Math.abs(sl.beta) > 0.35) {
+    if (sl && sl.t > 0.3) {
       this.liveCombo('slide', 'POWERSLIDE', 60 + 90 * sl.t, dt); this.combo.live.slide.name = `POWERSLIDE ${Math.round(sl.dist)} M`;
-      R.slideMax = Math.max(R.slideMax || 0, sl.dist); if (sl.dist >= 20) this.task('slide');
+      R.slideMax = Math.max(R.slideMax || 0, sl.dist); if (sl.dist >= 15) this.task('slide');
       for (const w of tr.wheels) if (!w.front && w.contact && Math.random() < 0.55) C.fx.emit('spark', w.px, w.py + 0.03, w.pz, -v.x * 0.15, 1.2, -v.z * 0.15, 2, 1.6);
       if (Math.random() < 0.25) C.fx.emit('dust', p.x, p.y - 0.4 * tr.s, p.z, 0, 0.4, 0, 1, 1);
     } else if (this.combo.live.slide) { const e = this.combo.live.slide; this.endLive('slide'); if (e.pts >= 100) { this.pop(e.name, { trick: true }); C.audio.sfx('trick'); } }

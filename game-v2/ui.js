@@ -1,6 +1,6 @@
-import { C } from './core.js?v=chad';
-import { fmt } from './util.js?v=chad';
-import { LEVELS, LIST_NAMES } from './game.js?v=chad';
+import { C } from './core.js?v=skid';
+import { fmt } from './util.js?v=skid';
+import { LEVELS, LIST_NAMES } from './game.js?v=skid';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -81,7 +81,7 @@ export class UI {
   // what the buttons do beyond the obvious, where someone who has stopped to look will find it
   tricksHTML() {
     const [push, stop, steer] = C.touch ? ['PUSH', 'STOP', 'the arrows'] : ['W', 'S', 'A and D'];
-    return `<section class="tricks"><h3>Tricks</h3><p>Powerslide: steer hard at speed and hold it. The longer it lasts, the more it pays.</p><p>In the air: hold ${push} to flip forwards, ${stop} to flip back. ${steer[0].toUpperCase() + steer.slice(1)} spin.</p></section>`;
+    return `<section class="tricks"><h3>Tricks</h3><p>Powerslide: ${stop} and steer together at speed, and it skids round sideways. The longer the skid, the more it pays.</p><p>In the air: hold ${push} to flip forwards, ${stop} to flip back. ${steer[0].toUpperCase() + steer.slice(1)} spin.</p></section>`;
   }
   pause() { const G = C.game; if (!(G.state === 'run' || G.state === 'push') || G.paused) return; G.paused = true; C.input.release(); C.audio.alarm(false); $('pauseList').innerHTML = this.listHTML(G.run) + this.tricksHTML(); this.show('pause'); }
   resume() {

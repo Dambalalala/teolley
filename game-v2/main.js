@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=chad';
-import { buildTextures, TX } from './textures.js?v=chad';
-import { flushStatics, mats } from './terrain.js?v=chad';
-import { FX } from './fx.js?v=chad';
-import { Props } from './props.js?v=chad';
-import { Shopping } from './shopping.js?v=chad';
-import { Audio } from './audio.js?v=chad';
-import { Game, LEVELS } from './game.js?v=chad';
-import { Input } from './input.js?v=chad';
-import { Cam } from './camera.js?v=chad';
-import { HUD } from './hud.js?v=chad';
-import { UI } from './ui.js?v=chad';
-import { Select } from './select.js?v=chad';
-import { makeContactShadow } from './shadows.js?v=chad';
+import { C } from './core.js?v=skid';
+import { buildTextures, TX } from './textures.js?v=skid';
+import { flushStatics, mats } from './terrain.js?v=skid';
+import { FX } from './fx.js?v=skid';
+import { Props } from './props.js?v=skid';
+import { Shopping } from './shopping.js?v=skid';
+import { Audio } from './audio.js?v=skid';
+import { Game, LEVELS } from './game.js?v=skid';
+import { Input } from './input.js?v=skid';
+import { Cam } from './camera.js?v=skid';
+import { HUD } from './hud.js?v=skid';
+import { UI } from './ui.js?v=skid';
+import { Select } from './select.js?v=skid';
+import { makeContactShadow } from './shadows.js?v=skid';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -151,6 +151,9 @@ async function boot() {
   const bufferSize = new T.Vector2(), roadPosition = {}, road = {}, audioState = {}, sparkPoint = {};
   function resize() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
+    // on a phone the thumb pads sit where thumbs are: well up from the bottom edge when it is held upright, a little in landscape
+    const lift = C.touch ? Math.round(h > w ? Math.min(120, Math.max(56, h * 0.13)) : h * 0.05) : 0;
+    if (lift !== C.padLift) { C.padLift = lift; document.documentElement.style.setProperty('--lift', lift + 'px'); dirty = true; }
     const maxRatio = Math.min(devicePixelRatio || 1, 1.25, Math.sqrt((touchy ? 550000 : 1600000) / (w * h)));
     const ratio = maxRatio * quality;
     if (w === width && h === height && ratio === pixelRatio) return;
@@ -174,9 +177,14 @@ async function boot() {
   canvas.addEventListener('webglcontextrestored', () => {
     contextLost = false; dirty = true; last = 0; $('err').classList.add('hidden');
   });
+  // One frame. The next one is booked before anything else happens, so whatever goes wrong in this one, the game goes on.
   function loop(now) {
+    requestAnimationFrame(loop);
+    try { frame(now); troubles = 0; } catch (e) { trouble(e); }
+  }
+  function frame(now) {
     const elapsed = last ? (now - last) / 1000 : 0; last = now;
-    if (contextLost || document.hidden) { requestAnimationFrame(loop); return; }
+    if (contextLost || document.hidden) return;
     if (resizePending) { resizePending = false; resize(); }
     const dt = Math.min(MAX_STEPS * DT, elapsed);
     step(dt);
@@ -200,8 +208,56 @@ async function boot() {
       }
     }
     if (C.trolley) updateAudio(dt);
-    requestAnimationFrame(loop);
+    heartbeat(elapsed);
   }
+  // ---- when things go wrong ----
+  // A frame that throws says so in a line at the top of the screen and is remembered for the next visit; if it goes
+  // on throwing, the trolley is stood back up where it last was, and after that the run is started again.
+  const store = { get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }, set(key, value) { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (e) {} } };
+  const ALIVE = 'trolley-alive', TRIPPED = 'trolley-tripped';
+  let troubles = 0, noteTimer = 0, beat = 0, alive = false;
+  function whereNow() {
+    try {
+      const g = C.game, tr = C.trolley, p = tr.pos(), L = C.world.locate(p.x, p.z, {});
+      return `${g.level.name}, ${Math.round(L.s)} m, ${Math.round(tr.speed() * 2.237)} mph${tr.nWheels === 0 ? ', in the air' : ''}${tr.slide ? ', skidding' : ''}${tr.submerged ? ', in the water' : ''}, ${new Date().toTimeString().slice(0, 5)}`;
+    } catch (e) { return C.game?.state || 'starting'; }
+  }
+  function note(text, ms = 7000) { const el = $('note'); el.textContent = text; el.classList.remove('hidden'); clearTimeout(noteTimer); noteTimer = setTimeout(() => el.classList.add('hidden'), ms); }
+  function trouble(e) {
+    const message = String(e && e.message || e).slice(0, 140);
+    if (troubles++ === 0) { console.error(e); note('Something tripped: ' + message); store.set(TRIPPED, `${message} (${whereNow()})`); }
+    if (troubles === 90) { try { C.trolley?.recover(); } catch (x) {} }
+    if (troubles === 300) { troubles = 1; try { C.game.startRun(); } catch (x) {} }
+  }
+  // While a run is on, a note of where it has got to is kept and thrown away again whenever the page goes away in the
+  // ordinary way. If it is still there at the next visit, the last one ended without warning, and the title says where.
+  function heartbeat(elapsed) {
+    const g = C.game, on = (g.state === 'run' || g.state === 'push') && !g.paused && !!C.trolley;
+    if (!on) { if (alive) calm(); return; }
+    if ((beat -= elapsed) > 0) return;
+    beat = 2; alive = true; store.set(ALIVE, whereNow());
+  }
+  function calm() { alive = false; beat = 0; store.set(ALIVE, null); }
+  addEventListener('pagehide', calm);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) calm(); });
+  { const stopped = store.get(ALIVE), tripped = store.get(TRIPPED); store.set(ALIVE, null); store.set(TRIPPED, null);
+    const words = [stopped && 'Last time it stopped without warning: ' + stopped, tripped && 'Last error: ' + tripped].filter(Boolean).join(' · ');
+    if (words) { const el = $('lastWords'); el.textContent = words; el.classList.remove('hidden'); } }
+  // ---- the phone's back gesture ----
+  // A thumb sliding in from the side of the screen is "back" to the phone, and that used to throw the player out of
+  // the game in the middle of a run. While a run is on there is now a spare page of history for it to use up, and
+  // going back pauses the game instead. (From a menu it leaves as it always did.)
+  let spare = false;
+  const bookSpare = () => {
+    const s = C.game.state;
+    if (!spare && (s === 'select' || s === 'push' || s === 'run')) { try { history.pushState({ trolley: 1 }, ''); spare = true; } catch (e) {} }
+  };
+  for (const event of ['pointerup', 'click', 'keyup']) addEventListener(event, bookSpare, true);
+  addEventListener('popstate', () => {
+    if (!spare) return; spare = false;
+    const s = C.game.state;
+    if (s === 'push' || s === 'run') C.ui.pause(); else history.back();
+  });
   function step(dtR) {
     const game = C.game;
     if (!scene || game.paused || game.state === 'loading' || game.state === 'results' || game.state === 'title' || game.state === 'levels') return;
@@ -302,7 +358,7 @@ async function boot() {
       audioState.fountain = active && (W.waterSound?.(p) || 0);
       audioState.surface = surface;
       audioState.squeak = (tr.key === 'pensioner' ? 0.6 : 0) + (tr.wheels.some(wheelSticks) ? 1 : 0);
-      audioState.slide = active && tr.slide ? Math.min(1, Math.abs(tr.slide.beta) / 0.7) : 0;
+      audioState.slide = active && tr.slide ? Math.min(1, tr.slide.side / 0.7) : 0;
       C.audio.update(audioAcc, audioState);
       audioAcc = 0;
     }

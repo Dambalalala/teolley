@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=chad';
-import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=chad';
-import { makeTrolley, TD, VARIANTS, BODIES } from './models.js?v=chad';
+import { C, G, ig, ALL } from './core.js?v=skid';
+import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=skid';
+import { makeTrolley, TD, VARIANTS, BODIES } from './models.js?v=skid';
 const T = C.T;
 
 // Per-trolley handling. Push is self-propulsion (m/s^2) up to pushV; crr is rolling resistance, drag is air drag.
@@ -54,7 +54,7 @@ export class Trolley {
     this.wheelRay = new C.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
     this.airT = 0; this.air = null; this.groundT = 0; this.hopCD = 0; this.pushPh = 0; this.steerFlip = 0; this.steerFlipT = 2;
     this.tilt = 0; this.touching = false; this.submerged = false; this.scrape = 0;
-    this.slide = null; this.slideOut = 0; this.steerT = 0; this.steerWas = 0; this.flipped = false; this.flipA = 0; this.landIn = 9; this.landCk = 0;
+    this.slide = null; this.flipped = false; this.flipA = 0; this.landIn = 9; this.landCk = 0;
     this.makeBody(C.world.start);
     this.capturePose(true);
   }
@@ -83,7 +83,7 @@ export class Trolley {
     this.hp.basket = 1; this.hp.handle = 1; this.airT = 0; this.air = null; this.submerged = false;
     this.safe = null; this.safeT = 0; this.landT = null; this.landOK = true; this.hopCD = 0; this.pushPh = 0; this.steerFlip = 0; this.steerFlipT = 2;
     this.nWheels = 4; this.touching = false; this.hullGround = false; this.up = 1; this.rail = null; this.film = null;
-    this.slide = null; this.slideOut = 0; this.steerT = 0; this.steerWas = 0; this.flipped = false; this.flipA = 0; this.landIn = 9; this.landCk = 0;
+    this.slide = null; this.flipped = false; this.flipA = 0; this.landIn = 9; this.landCk = 0;
     this.capturePose(true);
     for (const w of this.vis.wheels) { w.pivot.visible = true; w.wheel.rotation.x = 0; }
     this.vis.basket.scale.set(1, 1, 1); this.vis.basket.rotation.set(0, 0, 0); this.vis.handle.rotation.set(0, 0, 0);
@@ -118,7 +118,7 @@ export class Trolley {
   //         len, sigma, v, vmin, yaw (for the camera), done(rail), and optionally where it was caught: off, offY, q0,
   //         ease [from, to] }. Speed is whatever gravity makes of it.
   railStep(dt) {
-    this.slide = null; this.slideOut = 0;
+    this.slide = null;
     const r = this.rail, o = this.railPoint || (this.railPoint = { p: new T.Vector3(), t: new T.Vector3(), n: new T.Vector3() }), b = this.body;
     r.at(r.sigma, o);
     r.v = Math.max(r.vmin, r.v - 9.81 * (o.t.y + 0.012) * dt);
@@ -170,13 +170,10 @@ export class Trolley {
             const J = Math.min(vh, 2) * this.mass * 0.35; this.imp(-vx / (vh || 1) * J, 0, -vz / (vh || 1) * J, rx2, ry2, rz2); W.blocked = 0.08; W.kerbT = t;
             tt = ay - W.hitY; // keep the wheel down below the step
           } else if (t - W.kerbT > 0.12) {
-            // (in a powerslide the kerb is taken through the middle of the trolley: a thump and up it goes, rather than
-            // a wheel tripped sideways at speed, which would have it over every time)
-            const arm = this.slide ? 0 : 1;
-            const J = this.mass * (0.25 + vh * 0.03) * Math.min(1, rise / 0.13); this.imp(upx * J * 0.7, upy * J * 0.7, upz * J * 0.7, 0, 0, 0); this.imp(upx * J * 0.3, upy * J * 0.3, upz * J * 0.3, rx2 * 0.5 * arm, ry2 * 0.5 * arm, rz2 * 0.5 * arm);
-            const Jb = this.mass / 4 * vh * 0.05; this.imp(-vx / (vh || 1) * Jb, 0, -vz / (vh || 1) * Jb, rx2 * arm, ry2 * arm, rz2 * arm);
+            const J = this.mass * (0.25 + vh * 0.03) * Math.min(1, rise / 0.13); this.imp(upx * J * 0.7, upy * J * 0.7, upz * J * 0.7, 0, 0, 0); this.imp(upx * J * 0.3, upy * J * 0.3, upz * J * 0.3, rx2 * 0.5, ry2 * 0.5, rz2 * 0.5);
+            const Jb = this.mass / 4 * vh * 0.05; this.imp(-vx / (vh || 1) * Jb, 0, -vz / (vh || 1) * Jb, rx2, ry2, rz2);
             W.kerbT = t; C.game && C.game.ev('kerb', { wheel: W.i, v: vh, rise });
-            this.hurtWheel(W, (vh - 2.5) * 0.03 * (rise / 0.13) * (this.slide ? 0.5 : 1));
+            this.hurtWheel(W, (vh - 2.5) * 0.03 * (rise / 0.13));
           }
         }
       }
@@ -227,21 +224,20 @@ export class Trolley {
       const shimmy = wob * (0.015 + 0.06 * sstep(3, 15, vp)) * Math.sin(t * TAU * (4 + vp * 0.45) + W.i * 1.7) * (W.hp < 0.6 ? 2.5 : 1);
       W.phiEff = W.phi + shimmy + (W.stick > 0 ? W.stickA : 0);
     }
-    // ---- powerslide: steer hard at speed and the back comes round ----
-    // Hold the steering over for a moment while going quickly and it starts to drift, and goes on drifting until the
-    // steering is let go. The tyres hardly grip sideways; instead the whole trolley scrubs along the way it is going,
-    // nose held round to the side it is steered, and the path bends that way (see the driver inputs below).
-    const steerNow = ((ctl.right ? 1 : 0) - (ctl.left ? 1 : 0)) * (this.hp.handle < 0.5 && this.steerFlip > 0 ? -1 : 1), hsp = Math.hypot(v.x, v.z);
-    this.steerT = steerNow && steerNow === this.steerWas ? this.steerT + (n >= 2 ? dt : 0) : 0; this.steerWas = steerNow;
+    // ---- skids ----
+    // Nothing here steers the trolley. It only notices when it is going along sideways (braking into a turn does it,
+    // and so does a hard turn at real speed), so that the game can score the slide and so that a skid, once it has
+    // properly begun, runs on a bit further than the tyres alone would let it.
+    const hsp = Math.hypot(v.x, v.z), beta = hsp > 1.5 ? Math.atan2(v.z * fwx - v.x * fwz, v.x * fwx + v.z * fwz) : 0;
+    const side = Math.min(Math.abs(beta), Math.PI - Math.abs(beta)); // how far off straight it is, rolling forwards or backwards
+    const skid = n >= 2 && !this.submerged ? sstep(0.3, 0.7, side) * sstep(2.5, 5, hsp) : 0; // 0 until it is a good 20 degrees off straight
     let sl = this.slide;
-    if (!sl && this.steerT > 0.35 && n >= 3 && hsp > 9 && vfwd > 5 && !this.submerged) sl = this.slide = { dir: steerNow, t: 0, dist: 0, beta: 0, air: 0 };
+    if (!sl && side > 0.4 && n >= 3 && hsp > 4 && !this.submerged) sl = this.slide = { t: 0, dist: 0, side, out: 0 };
     if (sl) {
-      sl.air = n < 2 ? sl.air + dt : 0; // a bump mid-slide doesn't end it, nor a short flight off a kerb
-      if (steerNow !== sl.dir || sl.air > 0.8 || hsp < 4 || this.submerged) { this.slide = sl = null; this.slideOut = 0.3; }
-      else { sl.t += dt; sl.dist += hsp * dt; }
+      sl.out = side < 0.25 || n < 2 ? sl.out + dt : 0; // a bump mid-skid doesn't end it, nor a moment pointing straight
+      if (sl.out > 0.3 || hsp < 2.5 || this.submerged) this.slide = sl = null;
+      else { sl.t += dt; sl.dist += hsp * dt; sl.side = side; }
     }
-    if (this.slideOut > 0 && n >= 2) this.slideOut -= dt; // (the nose is brought back round on the ground, not in the air)
-    const grip = sl ? 0.12 : this.slideOut > 0 ? 1 - 0.7 * this.slideOut / 0.3 : 1; // and it comes back over a moment afterwards
     // ---- tyre friction: rolling/braking along each wheel, sideways grip at the axle ----
     const braking = ctl.brake && vfwd > 0.8;
     for (let it = 0; it < 2; it++) for (const W of this.wheels) {
@@ -259,14 +255,14 @@ export class Trolley {
       const lvx = v.x + w.y * lrz - w.z * lry, lvy = v.y + w.z * lrx - w.x * lrz, lvz = v.z + w.x * lry - w.y * lrx;
       const vq = lvx * qx + lvy * qy + lvz * qz;
       const Fdt = W.load * dt / 2;
-      const mu = (W.front ? P.muC : P.mu) * (W.hp < 0.3 ? 0.7 : 1) * (0.3 + 0.7 * landK) * grip;
+      const mu = (W.front ? P.muC : P.mu) * (W.hp < 0.3 ? 0.7 : 1) * (0.3 + 0.7 * landK) * (1 - 0.35 * skid);
       let jq = -vq * this.effM(qx, qy, qz, lrx, lry, lrz) * 0.9; const lim = mu * Fdt; if (Math.abs(jq) > lim) jq = Math.sign(jq) * lim;
       W.slip = Math.abs(vq) > 0.6 ? Math.abs(vq) : 0;
       this.imp(qx * jq, qy * jq, qz * jq, lrx, lry, lrz);
       // a bent front wheel drags the nose to the right (a small steady sideways shove at that wheel)
       if (it === 0 && P.pull && P.badWheel === W.i) { const jp = -P.pull * W.load * dt * sstep(0.4, 3, Math.abs(vl)); this.imp(qx * jp, qy * jp, qz * jp, lrx, lry, lrz); }
       let crr = P.crr + (W.hp < 0.6 ? 0.09 * (0.6 - W.hp) / 0.6 : 0) + (C.world.surfaceDrag ? C.world.surfaceDrag(W.px, W.pz) : 0);
-      if (braking) crr += P.brake;
+      if (braking) crr += P.brake * (1 - 0.45 * skid);
       const jlMax = crr * Fdt; let jl = -vl * this.effM(fx, fy, fz, rx, ry, rz); if (Math.abs(jl) > jlMax) jl = Math.sign(jl) * jlMax;
       this.imp(fx * jl, fy * jl, fz * jl, rx, ry, rz);
       if (it === 1) W.roll = vl;
@@ -281,29 +277,7 @@ export class Trolley {
       const navx = nax / n, navy = nay / n, navz = naz / n, wy = w.x * navx + w.y * navy + w.z * navz;
       // steering yaws the trolley about its fixed rear axle (like swinging the handle), so the back wheels don't scrub against it;
       // let go and it straightens up gently
-      const sliding = sl || this.slideOut > 0;
-      if (sliding) {
-        // slip angle: how far round the nose is from the way it is going (about the ground; + is anticlockwise from above)
-        const vn = v.x * navx + v.y * navy + v.z * navz, vhx = v.x - navx * vn, vhy = v.y - navy * vn, vhz = v.z - navz * vn;
-        const fn = fwx * navx + fwy * navy + fwz * navz, fhx = fwx - navx * fn, fhy = fwy - navy * fn, fhz = fwz - navz * fn;
-        const beta = Math.atan2(navx * (vhy * fhz - vhz * fhy) + navy * (vhz * fhx - vhx * fhz) + navz * (vhx * fhy - vhy * fhx), vhx * fhx + vhy * fhy + vhz * fhz);
-        // The nose comes round over the first half second and back again as it runs out of speed; the path bends about
-        // as fast as hard steering at speed ever turned it (the tyres were letting go by then anyway).
-        const turn = sl ? -sl.dir * Math.min(2.6, 7.5 / (spd + 0.6)) * P.steer * handleK * 0.6 : 0;
-        const want = sl ? -sl.dir * 0.9 * Math.min(1, sl.t / 0.45) * clamp((spd - 4) / 3, 0, 1) : 0;
-        const ds = clamp((want - beta) * 9, -6.5, 6.5) + turn - wy, dws = clamp(ds * 30 * dt, -50 * dt, 50 * dt);
-        w.x += navx * dws; w.y += navy * dws; w.z += navz * dws;
-        if (sl) {
-          sl.beta = beta;
-          // scrubbing: friction straight against the way it is going...
-          const vh = Math.hypot(vhx, vhy, vhz) || 1, dv = Math.min(vh, (P.slide || 0.17) * 9.81 * dt) / vh;
-          v.x -= vhx * dv; v.y -= vhy * dv; v.z -= vhz * dv;
-          // ...and the path bends towards the nose
-          const a = turn * dt * (1 - dv);
-          v.x += (navy * vhz - navz * vhy) * a; v.y += (navz * vhx - navx * vhz) * a; v.z += (navx * vhy - navy * vhx) * a;
-        }
-      }
-      const dw = sliding ? 0 : steerIn !== 0 ? clamp((wt - wy) * 24 * dt, -30 * dt, 30 * dt) : clamp(-wy * 2.2 * dt, -3 * dt, 3 * dt);
+      const dw = steerIn !== 0 ? clamp((wt - wy) * 24 * dt, -30 * dt, 30 * dt) : clamp(-wy * 2.2 * dt, -3 * dt, 3 * dt);
       if (dw !== 0) {
         w.x += navx * dw; w.y += navy * dw; w.z += navz * dw;
         const ry0 = -0.5 * s, rz0 = TD.wheels[2].z * s, rrx = R[1] * ry0 + R[2] * rz0, rry = R[4] * ry0 + R[5] * rz0, rrz = R[7] * ry0 + R[8] * rz0;
@@ -320,14 +294,12 @@ export class Trolley {
       const lk = P.level / 2.5;
       if (Math.abs(tr) < 0.55 + Math.max(0, lk - 1) * 0.15) { const wr = w.x * fwx + w.y * fwy + w.z * fwz, tq = (tr * this.mass * P.level - wr * this.mass * 0.25 * lk) * dt; this.invI(fwx * tq, fwy * tq, fwz * tq, _a); w.x += _a.x; w.y += _a.y; w.z += _a.z; }
     }
-    const settle = Math.max(landK < 1 ? (1 - landK) * 0.3 : 0, (sl || this.slideOut > 0) && n > 0 ? 0.25 : 0);
-    if (settle > 0) {
-      // settling after a landing, and all through a powerslide (which would otherwise trip over the first kerb it met
-      // sideways): steer pitch and roll rates towards lying flat on the ground, at a capped rate
+    if (landK < 1) {
+      // settling after a landing: steer pitch and roll rates towards lying flat on the ground, at a capped rate
       let gx, gy, gz;
       if (n > 0) { const nl = Math.hypot(nax, nay, naz) || 1; gx = nax / nl; gy = nay / nl; gz = naz / nl; }
       else { const e = 0.8, W2 = C.world, hx2 = W2.groundY(p.x + e, p.z) - W2.groundY(p.x - e, p.z), hz2 = W2.groundY(p.x, p.z + e) - W2.groundY(p.x, p.z - e), gl = Math.hypot(hx2, 2 * e, hz2); gx = -hx2 / gl; gy = 2 * e / gl; gz = -hz2 / gl; }
-      const a = settle;
+      const a = (1 - landK) * 0.3;
       const lx = w.x * rtx + w.y * rty + w.z * rtz, lz = -(w.x * fwx + w.y * fwy + w.z * fwz);
       const ex = -(fwx * gx + fwy * gy + fwz * gz), ez = -(rtx * gx + rty * gy + rtz * gz);
       const dx = (clamp(ex * 7, -4.5, 4.5) - lx) * a, dz = (clamp(ez * 7, -4.5, 4.5) - lz) * a;

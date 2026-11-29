@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=chad">
+<link rel="modulepreload" href="game-v2/main.js?v=skid">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -33,6 +33,8 @@
   --label:"Silkscreen",ui-monospace,monospace;
   --body:"Tiny5","Silkscreen",ui-monospace,monospace;
   --pad:clamp(48px, 15vw, 64px);
+  --edge:28px;
+  --lift:0px;
   --safe-t:env(safe-area-inset-top, 0px);
   --safe-r:env(safe-area-inset-right, 0px);
   --safe-b:env(safe-area-inset-bottom, 0px);
@@ -154,17 +156,20 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .pad.on{background:rgba(242,106,27,.9);color:var(--ink);border-color:var(--ink)}
 .pad.flip{border-color:#ffd21f;color:#ffd21f;font-size:clamp(10px,3.4vw,14px);letter-spacing:0}
 .pad.flip.on{color:var(--ink);border-color:var(--ink)}
-#tL{left:calc(12px + var(--safe-l));bottom:calc(12px + var(--safe-b))}
-#tR{left:calc(20px + var(--pad) + var(--safe-l));bottom:calc(12px + var(--safe-b))}
-#tG{right:calc(12px + var(--safe-r));bottom:calc(20px + var(--pad) + var(--safe-b))}
-#tB{right:calc(20px + var(--pad) + var(--safe-r));bottom:calc(12px + var(--safe-b))}
-#tH{right:calc(12px + var(--safe-r));bottom:calc(12px + var(--safe-b))}
+/* the pads keep clear of the screen edges (--edge: the phone's own back gesture starts there) and of the bottom (--lift, set from the screen's shape) */
+#tL{left:calc(var(--edge) + var(--safe-l));bottom:calc(12px + var(--lift) + var(--safe-b))}
+#tR{left:calc(var(--edge) + 8px + var(--pad) + var(--safe-l));bottom:calc(12px + var(--lift) + var(--safe-b))}
+#tG{right:calc(var(--edge) + var(--safe-r));bottom:calc(20px + var(--pad) + var(--lift) + var(--safe-b))}
+#tB{right:calc(var(--edge) + 8px + var(--pad) + var(--safe-r));bottom:calc(12px + var(--lift) + var(--safe-b))}
+#tH{right:calc(var(--edge) + var(--safe-r));bottom:calc(12px + var(--lift) + var(--safe-b))}
 #loading .loading-tail{white-space:nowrap}
 #loading .dots{display:inline-block;animation:loading-dots 1.2s steps(3,jump-start) infinite}
 @keyframes loading-dots{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0% 0 0)}}
 @media (prefers-reduced-motion:reduce){#loading .dots{animation:none}}
 #loading,#err{position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;padding:24px;background:#8fa6b8;color:var(--ink);font-family:var(--display);font-size:16px;line-height:1.5}
 #err{font-family:var(--body);background:#2a2a30;color:var(--paper)}
+#note{position:fixed;left:50%;top:calc(60px + var(--safe-t));transform:translateX(-50%);z-index:8;max-width:min(92vw,560px);padding:6px 10px;background:rgba(22,22,26,.9);color:var(--paper);font-family:var(--body);font-size:13px;line-height:1.35;text-align:center;pointer-events:none}
+#lastWords{position:absolute;left:16px;right:16px;bottom:calc(12px + var(--safe-b));margin:0;font-family:var(--body);font-size:12px;line-height:1.35;text-align:center;color:var(--paper);opacity:.8}
 
 @media (min-width:560px){:root{--pad:clamp(56px, 16vh, 76px)}}
 @media (min-width:760px) and (min-height:560px){
@@ -221,6 +226,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="title" class="screen hidden" aria-labelledby="titleName">
   <h1 id="titleName" class="metal">TROLLEY</h1>
   <button id="bPlay" class="btn">Play</button>
+  <p id="lastWords" class="hidden"></p>
 </div>
 <div id="levels" class="screen hidden" role="dialog" aria-labelledby="levelHeading">
   <div class="levelMenu">
@@ -241,7 +247,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
     <span><kbd>Space</kbd> hop</span>
     <span><kbd>R</kbd> restart run</span>
     <span>in the air: hold <kbd>W</kbd><kbd>S</kbd> to flip, <kbd>A</kbd><kbd>D</kbd> spin</span>
-    <span>hold <kbd>A</kbd> or <kbd>D</kbd> at speed: powerslide</span>
+    <span><kbd>S</kbd> with <kbd>A</kbd> or <kbd>D</kbd> at speed: powerslide</span>
   </div>
   <div class="selPanel">
     <h2 id="selName" class="metal"></h2>
@@ -284,7 +290,8 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 </div>
 <div id="loading" role="status"><span>FETCHING A <span class="loading-tail">TROLLEY<span class="dots" aria-hidden="true">...</span></span></span></div>
 <div id="err" class="hidden"></div>
+<div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=chad"></script>
+<script type="module" src="game-v2/main.js?v=skid"></script>
 </body>
 </html>
