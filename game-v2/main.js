@@ -114,6 +114,7 @@ async function boot() {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       disposeLevel();
       game.level = level; assemble(level, builder);
+      C.audio.setTune(level.music);
       acc = gameAcc = 0;
       game.toMenu('select'); renderer.compile(scene, camera); dirty = true;
     } catch (e) {

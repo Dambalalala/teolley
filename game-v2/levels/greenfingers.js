@@ -14,7 +14,7 @@ export const greenFingers = {
     { id: 'return', label: 'Return the trolley at the café', short: 'TROLLEY RETURNED', pts: 5000 },
   ],
   light,
-  ambience: 'garden',
+  ambience: 'garden', music: 'jig',
   previewStops(W) {
     const start = W.start;
     return ['flatbed', 'dave', 'demon', 'tank', 'green', 'pensioner'].map((key, i) => {

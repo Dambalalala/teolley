@@ -119,39 +119,26 @@ export class Audio {
     this.intensity = st.active ? clamp((sp - 2.5) / 15, 0, 1) : 0.05; this.int += (this.intensity - this.int) * Math.min(1, dt * 1.2);
   }
   // ---------- music ----------
+  // One sequencer and a tune per level. A tune says how fast it goes, how loud each of its five layers is
+  // for a given intensity (how fast the trolley is going) and what to play on each step.
   startMusic() {
-    const A = this.ctx; this.bpm = 116; this.step = 0; this.next = A.currentTime + 0.1;
-    this.layers = {}; for (const k of ['keys', 'bass', 'drums', 'lead', 'stab']) { const g = A.createGain(); g.gain.value = 0; g.connect(this.musBus); this.layers[k] = g; }
+    const A = this.ctx; this.step = 0; this.next = A.currentTime + 0.1;
+    this.layers = []; for (let k = 0; k < 5; k++) { const g = A.createGain(); g.gain.value = 0; g.connect(this.musBus); this.layers.push(g); }
+    this.tune = TUNES[this.tuneName] || TUNES.muzak;
     this.timer = setInterval(() => this.schedule(), 40);
+  }
+  setTune(name) {
+    name = TUNES[name] ? name : 'muzak'; if (name === this.tuneName) return;
+    this.tuneName = name; this.tune = TUNES[name];
+    if (this.ok) { this.step = 0; this.next = this.ctx.currentTime + 0.35; }
   }
   schedule() {
     if (!this.ok || this.muted || document.hidden || this.ctx.state !== 'running') return;
-    const A = this.ctx, I = this.int, L = this.layers, t0 = A.currentTime;
-    const lv = (k, v) => L[k].gain.setTargetAtTime(v, t0, 0.4);
-    lv('keys', 0.9 - I * 0.35); lv('bass', clamp((I - 0.12) * 3, 0, 1) * 0.9); lv('drums', clamp((I - 0.3) * 3, 0, 1)); lv('lead', clamp((I - 0.6) * 3, 0, 1) * 0.6); lv('stab', clamp((I - 0.82) * 5, 0, 1) * 0.6);
-    const spb = 60 / this.bpm / 4;
-    if (this.next < t0) {
-      const missed = Math.ceil((t0 - this.next) / spb);
-      this.step += missed; this.next += missed * spb;
-    }
-    // I-vi-ii-V in C: chords per bar
-    const CH = [[60, 64, 67, 71], [57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65]];
-    const BASS = [36, 33, 38, 31];
-    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-    while (this.next < A.currentTime + 0.12) {
-      const st = this.step % 64, bar = Math.floor(st / 16), s = st % 16, t = this.next, ch = CH[bar];
-      // keys: bossa comping
-      if (s === 0 || s === 6 || s === 10) for (const m of ch) this.note(mtof(m), t, spb * (s === 0 ? 5 : 3), 'ep', L.keys, 0.05);
-      // bass: root and fifth
-      if (s % 4 === 0 || (I > 0.5 && s % 2 === 0)) { const m = BASS[bar] + (s === 8 ? 7 : (s === 12 && I > 0.4 ? 12 : 0)); this.note(mtof(m), t, spb * 1.8, 'bass', L.bass, 0.13); }
-      // drums
-      if (s % 8 === 0 || (I > 0.7 && s === 10)) this.drum('kick', t, L.drums); if (s === 4 || s === 12) this.drum('snare', t, L.drums);
-      if (s % 2 === 0 || I > 0.65) this.drum('hat', t, L.drums, s % 4 === 2 ? 1 : 0.6);
-      // lead: arpeggio up the chord
-      if (s % 2 === 0) { const m = ch[(s / 2) % 4] + 12 + (s % 8 === 6 ? 12 : 0); this.note(mtof(m), t, spb * 1.6, 'lead', L.lead, 0.05); }
-      if (s === 2 || s === 7 || s === 11) for (const m of ch.slice(0, 3)) this.note(mtof(m + 12), t, spb * 0.9, 'stab', L.stab, 0.04);
-      this.step++; this.next += spb;
-    }
+    const A = this.ctx, I = this.int, L = this.layers, t0 = A.currentTime, tune = this.tune, lv = tune.levels(I);
+    for (let k = 0; k < 5; k++) L[k].gain.setTargetAtTime(lv[k], t0, 0.4);
+    const spb = 60 / (typeof tune.bpm === 'function' ? tune.bpm(I) : tune.bpm) / tune.div;
+    if (this.next < t0) { const missed = Math.ceil((t0 - this.next) / spb); this.step += missed; this.next += missed * spb; }
+    while (this.next < A.currentTime + 0.12) { tune.play(this, this.step % tune.len, this.next, I, spb, L); this.step++; this.next += spb; }
   }
   note(f, t, dur, kind, bus, vol) {
     const A = this.ctx, o = A.createOscillator(), g = A.createGain();
@@ -163,10 +150,89 @@ export class Audio {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     out.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
   }
+  // the band: tin whistle, fiddle, squeezebox, tuba, clarinet, plucked strings, glockenspiel
+  voice(kind, f, t, dur, bus, vol, cut) {
+    const A = this.ctx, g = A.createGain(), o = A.createOscillator(); let out = o, att = 0.012, rel = 0.05, hold = true;
+    const lowpass = (hz, q = 0.7) => { const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = hz; lp.Q.value = q; return lp; };
+    o.frequency.setValueAtTime(f, t);
+    if (kind === 'whistle') {
+      o.type = 'sine'; if (cut) { o.frequency.setValueAtTime(f * 1.122, t); o.frequency.setValueAtTime(f, t + 0.03); }
+      if (dur > 0.24) this.vibrato(o, f * 0.011, 5.6, t + 0.1, t + dur);
+      // a puff of breath at the front of each note
+      const s = A.createBufferSource(), bp = A.createBiquadFilter(), ng = A.createGain(); s.buffer = this.noise; bp.type = 'bandpass'; bp.frequency.value = f * 2; bp.Q.value = 2; ng.gain.setValueAtTime(vol * 1.1, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); s.connect(bp); bp.connect(ng); ng.connect(bus); s.start(t, Math.random()); s.stop(t + 0.07);
+    } else if (kind === 'fiddle') { o.type = 'sawtooth'; this.vibrato(o, f * 0.007, 6.2, t + 0.05, t + dur); out = lowpass(2600, 1.2); o.connect(out); att = 0.03; }
+    else if (kind === 'box') { o.type = 'square'; o.frequency.setValueAtTime(f * 1.004, t); const o2 = A.createOscillator(); o2.type = 'square'; o2.frequency.setValueAtTime(f * 0.996, t); out = lowpass(1700); o.connect(out); o2.connect(out); o2.start(t); o2.stop(t + dur + 0.08); att = 0.016; rel = 0.06; }
+    else if (kind === 'tuba') { o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.93, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.045); out = lowpass(640, 1.1); o.connect(out); att = 0.02; rel = 0.08; }
+    else if (kind === 'clarinet') { o.type = 'square'; if (dur > 0.3) this.vibrato(o, f * 0.006, 5.2, t + 0.15, t + dur); out = lowpass(Math.min(3200, f * 3.2), 0.9); o.connect(out); att = 0.03; rel = 0.07; }
+    else if (kind === 'pluck') { o.type = 'triangle'; out = lowpass(Math.min(4200, f * 5)); o.connect(out); att = 0.004; hold = false; }
+    else { o.type = 'sine'; const o2 = A.createOscillator(), g2 = A.createGain(); o2.frequency.setValueAtTime(f * 4, t); g2.gain.setValueAtTime(0.25, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.08); const mix = A.createGain(); o.connect(mix); o2.connect(g2); g2.connect(mix); o2.start(t); o2.stop(t + 0.1); out = mix; att = 0.003; hold = false; } // glock
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att);
+    if (hold && dur - rel > att) g.gain.setValueAtTime(vol, t + dur - rel);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    out.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+  }
+  vibrato(o, depth, rate, t0, t1) { const A = this.ctx, v = A.createOscillator(), vg = A.createGain(); v.frequency.value = rate; vg.gain.setValueAtTime(0, t0); vg.gain.linearRampToValueAtTime(depth, t0 + 0.12); v.connect(vg); vg.connect(o.frequency); v.start(t0); v.stop(t1 + 0.06); }
+  // jaw harp: a buzzing drone with a mouth opening and closing over it. Boing.
+  harp(f, t, dur, bus, vol) {
+    const A = this.ctx, o = A.createOscillator(), bp = A.createBiquadFilter(), g = A.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t);
+    bp.type = 'bandpass'; bp.Q.value = 9; bp.frequency.setValueAtTime(420, t); bp.frequency.exponentialRampToValueAtTime(2300, t + dur * 0.22); bp.frequency.exponentialRampToValueAtTime(520, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(bp); bp.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+  }
+  // morris bells: a shake of little high partials
+  bells(t, bus, k = 1) { const w = t - this.ctx.currentTime; for (let i = 0; i < 3; i++) this.tone(3100 + Math.random() * 3600, 0.1 + Math.random() * 0.12, 'sine', 0.012 * k, 0, Math.max(0, w + i * 0.012 + Math.random() * 0.01), bus); }
   drum(kind, t, bus, k = 1) {
     const A = this.ctx;
-    if (kind === 'kick') { const o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.25); }
-    else { const s = A.createBufferSource(); s.buffer = this.noise; const f = A.createBiquadFilter(); f.type = kind === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'hat' ? 7000 : 1800; const g = A.createGain(); const d = kind === 'hat' ? 0.04 : 0.16; g.gain.setValueAtTime((kind === 'hat' ? 0.05 : 0.16) * k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random()); s.stop(t + d + 0.02); }
+    if (kind === 'kick' || kind === 'tom') { const tom = kind === 'tom', o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(tom ? 128 : 140, t); o.frequency.exponentialRampToValueAtTime(tom ? 72 : 42, t + (tom ? 0.09 : 0.12)); g.gain.setValueAtTime((tom ? 0.3 : 0.35) * k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (tom ? 0.17 : 0.22)); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.25); }
+    else {
+      const [type, hz, q, d, vol] = { hat: ['highpass', 7000, 1, 0.04, 0.05], snare: ['bandpass', 1800, 1, 0.16, 0.16], spoon: ['bandpass', 3400, 4, 0.022, 0.09], brush: ['bandpass', 5200, 0.8, 0.09, 0.04] }[kind];
+      const s = A.createBufferSource(); s.buffer = this.noise; const f = A.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q; const g = A.createGain();
+      g.gain.setValueAtTime(vol * k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random()); s.stop(t + d + 0.02);
+    }
   }
-
 }
+
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+// ---- Grumbleton: supermarket bossa that turns into chase music (I-vi-ii-V in C) ----
+const BOSSA = { chords: [[60, 64, 67, 71], [57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65]], bass: [36, 33, 38, 31] };
+// ---- Green Fingers: a jig for whistle, squeezebox, tuba, jaw harp, spoons and morris bells. 0 holds the note before. ----
+const JIG = {
+  chords: { D: { bass: [38, 45], notes: [62, 66, 69] }, G: { bass: [43, 38], notes: [59, 62, 67] }, A: { bass: [45, 40], notes: [61, 64, 69] } },
+  A: { ch: 'DAGADGAD', tune: [[69, 74, 74, 78, 76, 74], [76, 73, 69, 69, 71, 73], [74, 71, 67, 67, 69, 71], [73, 76, 73, 69, 0, 0], [69, 74, 74, 78, 76, 74], [79, 78, 76, 74, 71, 67], [69, 73, 76, 79, 78, 76], [74, 0, 74, 74, 0, 0]] },
+  B: { ch: 'DGDADGAD', tune: [[78, 81, 78, 74, 78, 81], [83, 79, 83, 81, 0, 78], [81, 78, 74, 78, 76, 74], [76, 73, 76, 69, 0, 0], [78, 81, 78, 74, 78, 81], [83, 79, 76, 74, 71, 67], [69, 73, 76, 81, 79, 76], [74, 0, 78, 74, 0, 0]] },
+};
+export const TUNES = {
+  muzak: {
+    bpm: 116, div: 4, len: 64,
+    levels: I => [0.9 - I * 0.35, clamp((I - 0.12) * 3, 0, 1) * 0.9, clamp((I - 0.3) * 3, 0, 1), clamp((I - 0.6) * 3, 0, 1) * 0.6, clamp((I - 0.82) * 5, 0, 1) * 0.6],
+    play(a, st, t, I, spb, L) {
+      const bar = Math.floor(st / 16), s = st % 16, ch = BOSSA.chords[bar];
+      if (s === 0 || s === 6 || s === 10) for (const m of ch) a.note(mtof(m), t, spb * (s === 0 ? 5 : 3), 'ep', L[0], 0.05); // keys: bossa comping
+      if (s % 4 === 0 || (I > 0.5 && s % 2 === 0)) { const m = BOSSA.bass[bar] + (s === 8 ? 7 : (s === 12 && I > 0.4 ? 12 : 0)); a.note(mtof(m), t, spb * 1.8, 'bass', L[1], 0.13); } // root and fifth
+      if (s % 8 === 0 || (I > 0.7 && s === 10)) a.drum('kick', t, L[2]); if (s === 4 || s === 12) a.drum('snare', t, L[2]);
+      if (s % 2 === 0 || I > 0.65) a.drum('hat', t, L[2], s % 4 === 2 ? 1 : 0.6);
+      if (s % 2 === 0) { const m = ch[(s / 2) % 4] + 12 + (s % 8 === 6 ? 12 : 0); a.note(mtof(m), t, spb * 1.6, 'lead', L[3], 0.05); } // arpeggio up the chord
+      if (s === 2 || s === 7 || s === 11) for (const m of ch.slice(0, 3)) a.note(mtof(m + 12), t, spb * 0.9, 'stab', L[4], 0.04);
+    },
+  },
+  // 6/8, two eight-bar parts each played twice; it speeds up as you do
+  jig: {
+    bpm: I => 104 + 26 * I, div: 3, len: 192,
+    levels: I => [0.85 - I * 0.3, clamp((I - 0.08) * 4, 0, 1) * 0.9, clamp((I - 0.3) * 3, 0, 1) * 0.9, clamp((I - 0.5) * 3, 0, 1) * 0.8, clamp((I - 0.72) * 4, 0, 1) * 0.8],
+    play(a, st, t, I, spb, L) {
+      const bar = Math.floor(st / 6), q = st % 6, part = bar < 16 ? JIG.A : JIG.B, notes = part.tune[bar % 8], ch = JIG.chords[part.ch[bar % 8]];
+      // squeezebox and tuba: oom on the beat, pah after it
+      if (q === 0 || q === 3) a.voice('tuba', mtof(ch.bass[q ? 1 : 0] + 12), t, spb * 1.7, L[0], 0.046);
+      if (q === 2 || q === 5) for (const m of ch.notes) a.voice('box', mtof(m), t, spb * 0.85, L[0], 0.017);
+      if (q === 0 || (q === 3 && I > 0.45)) a.harp(mtof(ch.bass[0] + 12), t, spb * 2.6, L[0], 0.15);
+      // the tune: whistle up top, fiddle underneath, piccolo over the lot when it gets silly
+      const m = notes[q];
+      if (m) { let n = 1; while (q + n < 6 && !notes[q + n]) n++; a.voice('whistle', mtof(m + 12), t, spb * n * 0.92, L[1], 0.021, q % 3 === 0); a.voice('fiddle', mtof(m), t, spb * n * 0.95, L[3], 0.034); if (q % 3 === 0) a.voice('whistle', mtof(m + 24), t, spb * 0.8, L[4], 0.007); }
+      // bodhran, spoons, bells
+      if (q === 0 || q === 3) a.drum('tom', t, L[2], q ? 0.7 : 1); else if (I > 0.55 || q === 2 || q === 5) a.drum('tom', t, L[2], 0.28);
+      a.drum('spoon', t, L[2], q % 3 === 0 ? 1 : 0.5); if (q % 3 === 0) a.drum('spoon', t + spb * 0.5, L[2], 0.35);
+      if (q === 0 || q === 3) a.bells(t, L[4], q ? 0.6 : 0.85);
+    },
+  },
+};
