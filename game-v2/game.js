@@ -1,11 +1,11 @@
-import { C } from './core.js?v=bagforlife';
-import { clamp, lerp, angDiff } from './util.js?v=bagforlife';
-import { ITEMS, VARIANTS } from './models.js?v=bagforlife';
-import { Trolley } from './trolley.js?v=bagforlife';
+import { C } from './core.js?v=powerslide';
+import { clamp, lerp, angDiff } from './util.js?v=powerslide';
+import { ITEMS, VARIANTS } from './models.js?v=powerslide';
+import { Trolley } from './trolley.js?v=powerslide';
 
-import { grumbleton } from './levels/grumbleton.js?v=bagforlife';
-import { greenFingers } from './levels/greenfingers.js?v=bagforlife';
-import { royal } from './levels/royal.js?v=bagforlife';
+import { grumbleton } from './levels/grumbleton.js?v=powerslide';
+import { greenFingers } from './levels/greenfingers.js?v=powerslide';
+import { royal } from './levels/royal.js?v=powerslide';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton, greenFingers, royal];
@@ -278,6 +278,14 @@ export class Game {
     // two wheels, scraping
     const nw = tr.nWheels; if (nw === 2 && !air && sp > 3) { this.twoT += dt; if (this.twoT > 0.35) this.liveCombo('two', 'TWO-WHEELER', 140, dt); } else { this.twoT = 0; this.endLive('two'); }
     if (tr.touching && tr.hullGround && sp > 4 && nw < 4) { this.scrapeT += dt; if (this.scrapeT > 0.3) { this.liveCombo('scrape', 'SPARKY SCRAPE', 120, dt); const q = tr.local(0, -0.3 * tr.s, 0, this.scrapePoint); if (Math.random() < 0.6) C.fx.emit('spark', q.x, q.y, q.z, -v.x * 0.2, 1, -v.z * 0.2, 2, 1.5); } } else { this.scrapeT = 0; this.endLive('scrape'); }
+    // powerslide: worth more a second the longer it is held; sparks off the back wheels
+    const sl = tr.slide;
+    if (sl && sl.t > 0.3 && Math.abs(sl.beta) > 0.35) {
+      this.liveCombo('slide', 'POWERSLIDE', 60 + 90 * sl.t, dt); this.combo.live.slide.name = `POWERSLIDE ${Math.round(sl.dist)} M`;
+      R.slideMax = Math.max(R.slideMax || 0, sl.dist);
+      for (const w of tr.wheels) if (!w.front && w.contact && Math.random() < 0.55) C.fx.emit('spark', w.px, w.py + 0.03, w.pz, -v.x * 0.15, 1.2, -v.z * 0.15, 2, 1.6);
+      if (Math.random() < 0.25) C.fx.emit('dust', p.x, p.y - 0.4 * tr.s, p.z, 0, 0.4, 0, 1, 1);
+    } else if (this.combo.live.slide) { const e = this.combo.live.slide; this.endLive('slide'); if (e.pts >= 100) { this.pop(e.name, { trick: true }); C.audio.sfx('trick'); } }
     // near misses with parked cars, posts, the bus
     this.nearMisses(p, sp, t);
     // combo timer
@@ -373,7 +381,7 @@ export class Game {
     if (this.state !== 'run' && this.state !== 'push') return;
     const R = this.run; R.end = why; this.state = 'over'; this.overT = why === 'returned' ? 2.2 : 2.6;
     R.basketPts = C.shopping.inBasket().reduce((pts, it) => pts + ITEMS[it.k].pts, 0);
-    this.endLive('speed'); this.endLive('two'); this.endLive('scrape');
+    this.endLive('speed'); this.endLive('two'); this.endLive('scrape'); this.endLive('slide');
     this.msgs = [];
     if (why === 'crash' || why === 'void') { this.loseCombo(); C.audio.sfx('crash'); this.slowmo = 1.4; this.say(QUIPS.lost, { dur: 2.6, now: true }); }
     else { this.bank(why !== 'returned'); }

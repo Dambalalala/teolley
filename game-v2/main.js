@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=bagforlife';
-import { buildTextures, TX } from './textures.js?v=bagforlife';
-import { flushStatics, mats } from './terrain.js?v=bagforlife';
-import { FX } from './fx.js?v=bagforlife';
-import { Props } from './props.js?v=bagforlife';
-import { Shopping } from './shopping.js?v=bagforlife';
-import { Audio } from './audio.js?v=bagforlife';
-import { Game, LEVELS } from './game.js?v=bagforlife';
-import { Input } from './input.js?v=bagforlife';
-import { Cam } from './camera.js?v=bagforlife';
-import { HUD } from './hud.js?v=bagforlife';
-import { UI } from './ui.js?v=bagforlife';
-import { Select } from './select.js?v=bagforlife';
-import { makeContactShadow } from './shadows.js?v=bagforlife';
+import { C } from './core.js?v=powerslide';
+import { buildTextures, TX } from './textures.js?v=powerslide';
+import { flushStatics, mats } from './terrain.js?v=powerslide';
+import { FX } from './fx.js?v=powerslide';
+import { Props } from './props.js?v=powerslide';
+import { Shopping } from './shopping.js?v=powerslide';
+import { Audio } from './audio.js?v=powerslide';
+import { Game, LEVELS } from './game.js?v=powerslide';
+import { Input } from './input.js?v=powerslide';
+import { Cam } from './camera.js?v=powerslide';
+import { HUD } from './hud.js?v=powerslide';
+import { UI } from './ui.js?v=powerslide';
+import { Select } from './select.js?v=powerslide';
+import { makeContactShadow } from './shadows.js?v=powerslide';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -281,6 +281,7 @@ async function boot() {
     for (const t of W.turbines) t.rotation.z += drawDt * 0.9;
     renderer.render(scene, camera);
     C.hud.draw(dtR);
+    { const tr = C.trolley, g = C.game; C.ui.flipPads(!!tr && g.state === 'run' && !g.paused && tr.airT > 0.1 && (tr.flip !== 0 || tr.landIn > 0.62)); }
   }
   function updateAudio(dt) {
     if (!C.audio.ok || !C.trolley) return;
@@ -301,6 +302,7 @@ async function boot() {
       audioState.fountain = active && (W.waterSound?.(p) || 0);
       audioState.surface = surface;
       audioState.squeak = (tr.key === 'pensioner' ? 0.6 : 0) + (tr.wheels.some(wheelSticks) ? 1 : 0);
+      audioState.slide = active && tr.slide ? Math.min(1, Math.abs(tr.slide.beta) / 0.7) : 0;
       C.audio.update(audioAcc, audioState);
       audioAcc = 0;
     }

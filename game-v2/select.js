@@ -1,8 +1,8 @@
-import { C } from './core.js?v=bagforlife';
-import { clamp, lerp, sstep, fmt } from './util.js?v=bagforlife';
-import { makeTrolley, VARIANTS } from './models.js?v=bagforlife';
-import { trolleyStats } from './trolley.js?v=bagforlife';
-import { UNLOCKS } from './game.js?v=bagforlife';
+import { C } from './core.js?v=powerslide';
+import { clamp, lerp, sstep, fmt } from './util.js?v=powerslide';
+import { makeTrolley, VARIANTS } from './models.js?v=powerslide';
+import { trolleyStats } from './trolley.js?v=powerslide';
+import { UNLOCKS } from './game.js?v=powerslide';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.

@@ -1,8 +1,8 @@
-import { C } from './core.js?v=bagforlife';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=bagforlife';
-import { TX, ctex } from './textures.js?v=bagforlife';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=bagforlife';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=bagforlife';
+import { C } from './core.js?v=powerslide';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=powerslide';
+import { TX, ctex } from './textures.js?v=powerslide';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=powerslide';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=powerslide';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============

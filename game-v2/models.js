@@ -1,6 +1,6 @@
-import { C } from './core.js?v=bagforlife';
-import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=bagforlife';
-import { TX, labelTex, signTex } from './textures.js?v=bagforlife';
+import { C } from './core.js?v=powerslide';
+import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=powerslide';
+import { TX, labelTex, signTex } from './textures.js?v=powerslide';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================

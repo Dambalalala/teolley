@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=bagforlife">
+<link rel="modulepreload" href="game-v2/main.js?v=powerslide">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -142,6 +142,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .plist ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
 .plist section+section{border-top:2px solid rgba(22,22,26,.22);margin-top:8px;padding-top:8px}
 .plist li{display:flex;align-items:center;gap:8px}
+.plist .tricks p{font-size:14px;line-height:1.35;margin:0 0 4px;max-width:34em}
 .plist li::before{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2316161a' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7z'/%3E%3C/svg%3E") 0 0/100% 100%}
 .plist li.done{color:#4a4a52}
 .plist li.done::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2316161a' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7z'/%3E%3Cpath fill='%231f8a3a' d='M6 2h1v1H6zM5 3h2v1H5zM1 4h1v1H1zM4 4h2v1H4zM1 5h4v1H1zM2 6h2v1H2z'/%3E%3C/svg%3E")}
@@ -151,6 +152,8 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 #touch{position:fixed;inset:0;z-index:3;pointer-events:none}
 .pad{position:absolute;pointer-events:auto;display:grid;place-items:center;width:var(--pad);height:var(--pad);background:rgba(22,22,26,.45);border:4px solid rgba(246,242,231,.75);color:var(--paper);font-family:var(--label);font-weight:700;font-size:16px;line-height:1;touch-action:none;text-align:center}
 .pad.on{background:rgba(242,106,27,.9);color:var(--ink);border-color:var(--ink)}
+.pad.flip{border-color:#ffd21f;color:#ffd21f;font-size:clamp(10px,3.4vw,14px);letter-spacing:0}
+.pad.flip.on{color:var(--ink);border-color:var(--ink)}
 #tL{left:calc(12px + var(--safe-l));bottom:calc(12px + var(--safe-b))}
 #tR{left:calc(20px + var(--pad) + var(--safe-l));bottom:calc(12px + var(--safe-b))}
 #tG{right:calc(12px + var(--safe-r));bottom:calc(20px + var(--pad) + var(--safe-b))}
@@ -238,6 +241,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
     <span><kbd>Space</kbd> hop</span>
     <span><kbd>R</kbd> restart run</span>
     <span>in the air: <kbd>W</kbd><kbd>S</kbd> flip <kbd>A</kbd><kbd>D</kbd> spin</span>
+    <span><kbd>S</kbd> + <kbd>A</kbd><kbd>D</kbd> powerslide</span>
   </div>
   <div class="selPanel">
     <h2 id="selName" class="metal"></h2>
@@ -281,6 +285,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="loading" role="status"><span>FETCHING A <span class="loading-tail">TROLLEY<span class="dots" aria-hidden="true">...</span></span></span></div>
 <div id="err" class="hidden"></div>
 
-<script type="module" src="game-v2/main.js?v=bagforlife"></script>
+<script type="module" src="game-v2/main.js?v=powerslide"></script>
 </body>
 </html>

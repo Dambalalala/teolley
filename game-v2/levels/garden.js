@@ -1,10 +1,10 @@
-import { C } from '../core.js?v=bagforlife';
-import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from '../util.js?v=bagforlife';
-import { buildSky, mats, sb, staticBox, staticCyl } from '../terrain.js?v=bagforlife';
-import { addRamp } from '../course.js?v=bagforlife';
-import { plainSign, fascia, TX } from '../textures.js?v=bagforlife';
-import { bakeTrolley } from '../models.js?v=bagforlife';
-import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows, tree, conifer, sheep, pylon, hamlet, church, turbines, hedgeLine, fenceLine, railLine, lineSD, parkCar, solid, local, SignSheet } from '../land.js?v=bagforlife';
+import { C } from '../core.js?v=powerslide';
+import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from '../util.js?v=powerslide';
+import { buildSky, mats, sb, staticBox, staticCyl } from '../terrain.js?v=powerslide';
+import { addRamp } from '../course.js?v=powerslide';
+import { plainSign, fascia, TX } from '../textures.js?v=powerslide';
+import { bakeTrolley } from '../models.js?v=powerslide';
+import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows, tree, conifer, sheep, pylon, hamlet, church, turbines, hedgeLine, fenceLine, railLine, lineSD, parkCar, solid, local, SignSheet } from '../land.js?v=powerslide';
 
 // GREEN FINGERS GARDEN CENTRE: a real hillside above Grumbleton. Car park and shop at the top, then the
 // outdoor plants, the rockery (rollers), the glasshouse, the big bank with the decking display (a ski jump

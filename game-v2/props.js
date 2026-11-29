@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=bagforlife';
-import { clamp, TAU, angDiff } from './util.js?v=bagforlife';
-import { makeFlag, makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=bagforlife';
+import { C, G, ig, ALL } from './core.js?v=powerslide';
+import { clamp, TAU, angDiff } from './util.js?v=powerslide';
+import { makeFlag, makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=powerslide';
 const T = C.T;
 
 const SPEC = {

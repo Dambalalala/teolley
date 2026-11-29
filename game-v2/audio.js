@@ -1,5 +1,5 @@
-import { C } from './core.js?v=bagforlife';
-import { clamp } from './util.js?v=bagforlife';
+import { C } from './core.js?v=powerslide';
+import { clamp } from './util.js?v=powerslide';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -22,7 +22,7 @@ export class Audio {
       const n = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n;
       const loop = (type, f, q) => { const s = A.createBufferSource(); s.buffer = n; s.loop = true; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = A.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.sfxBus); s.start(0, Math.random()); return { f: fl, g }; };
       this.wind = loop('lowpass', 400, 0.5); this.rumble = loop('bandpass', 260, 0.9); this.rattle = loop('highpass', 2600, 0.7);
-      this.water = loop('lowpass', 600, 0.7);
+      this.water = loop('lowpass', 600, 0.7); this.skid = loop('bandpass', 1500, 3);
       // squeak and alarm oscillators
       const sq = A.createOscillator(); sq.type = 'sine'; sq.frequency.value = 2100; const sqg = A.createGain(); sqg.gain.value = 0; const vib = A.createOscillator(); vib.frequency.value = 17; const vg = A.createGain(); vg.gain.value = 160; vib.connect(vg); vg.connect(sq.frequency); sq.connect(sqg); sqg.connect(this.sfxBus); sq.start(); vib.start(); this.squeak = { o: sq, g: sqg };
       const al = A.createOscillator(); al.type = 'square'; al.frequency.value = 1200; const alf = A.createBiquadFilter(); alf.type = 'lowpass'; alf.frequency.value = 2400; const alg = A.createGain(); alg.gain.value = 0; al.connect(alf); alf.connect(alg); alg.connect(this.sfxBus); al.start(); this.alarmO = { o: al, g: alg };
@@ -94,7 +94,7 @@ export class Audio {
     this.wind.g.gain.setTargetAtTime(lv[0] * on, t, 0.6); this.wind.f.frequency.setTargetAtTime(k === 'pond' ? 560 : 360, t, 0.6);
     this.rumble.g.gain.setTargetAtTime(lv[1] * on, t, 0.6); this.rumble.f.frequency.setTargetAtTime(130, t, 0.6);
     this.water.g.gain.setTargetAtTime(lv[2] * on, t, 0.6);
-    this.rattle.g.gain.setTargetAtTime(0, t, 0.1); this.squeak.g.gain.setTargetAtTime(0, t, 0.1);
+    this.rattle.g.gain.setTargetAtTime(0, t, 0.1); this.squeak.g.gain.setTargetAtTime(0, t, 0.1); this.skid.g.gain.setTargetAtTime(0, t, 0.1);
     // the shop's muzak, heard through the window at Spendwells; nothing elsewhere
     this.musLP.frequency.setTargetAtTime(k === 'muzak' ? 650 : 20000, t, 0.3); this.musBus.gain.setTargetAtTime(k === 'muzak' ? 0.55 : 0, t, 0.5);
     this.intensity = 0; this.int += (0 - this.int) * Math.min(1, dt);
@@ -114,31 +114,41 @@ export class Audio {
     const ground = st.wheels > 0 ? 1 : 0;
     this.rumble.g.gain.setTargetAtTime(on ? ground * Math.min(0.12, sp * 0.007) * (st.surface === 'pave' ? 1.4 : 1) : 0, t, 0.06); this.rumble.f.frequency.setTargetAtTime(180 + sp * 14, t, 0.1);
     const rat = on ? ground * Math.min(0.07, sp * 0.003 + st.bump * 0.05) * (0.6 + 0.8 * Math.random()) : 0; this.rattle.g.gain.setTargetAtTime(rat, t, 0.02);
-    const sq = on ? (st.squeak || 0) : 0; this.squeak.g.gain.setTargetAtTime(sq * 0.02, t, 0.05); this.squeak.o.frequency.setTargetAtTime(1900 + Math.sin(t * 3) * 300, t, 0.1);
+    // a powerslide: castors scraping sideways, and squealing about it
+    const sk = on ? ground * (st.slide || 0) : 0; this.skid.g.gain.setTargetAtTime(sk * 0.16, t, 0.04); this.skid.f.frequency.setTargetAtTime(1100 + sp * 70, t, 0.08);
+    const sq = on ? (st.squeak || 0) + sk * 1.4 : 0; this.squeak.g.gain.setTargetAtTime(sq * 0.02, t, 0.05); this.squeak.o.frequency.setTargetAtTime(1900 + Math.sin(t * 3) * 300, t, 0.1);
     this.water.g.gain.setTargetAtTime(on ? (st.wet ? 0.09 : (st.fountain || 0) * 0.045) : 0, t, 0.1);
     this.intensity = st.active ? clamp((sp - 2.5) / 15, 0, 1) : 0.05; this.int += (this.intensity - this.int) * Math.min(1, dt * 1.2);
   }
   // ---------- music ----------
-  // One sequencer and a tune per level. A tune says how fast it goes, how loud each of its five layers is
-  // for a given intensity (how fast the trolley is going) and what to play on each step.
+  // One sequencer and a running order. A tune says how fast it goes, how loud each of its five layers is for a
+  // given intensity (how fast the trolley is going), what to play on each step and how many times round it goes
+  // before the next one comes on. The music never jumps: going to another level only puts that level's tune on next.
   startMusic() {
     const A = this.ctx; this.step = 0; this.next = A.currentTime + 0.1;
     this.layers = []; for (let k = 0; k < 5; k++) { const g = A.createGain(); g.gain.value = 0; g.connect(this.musBus); this.layers.push(g); }
-    this.tune = TUNES[this.tuneName] || TUNES.muzak;
+    this.tuneName = TUNES[this.tuneName] ? this.tuneName : 'muzak'; this.tune = TUNES[this.tuneName];
     this.timer = setInterval(() => this.schedule(), 40);
   }
   setTune(name) {
-    name = TUNES[name] ? name : 'muzak'; if (name === this.tuneName) return;
-    this.tuneName = name; this.tune = TUNES[name];
-    if (this.ok) { this.step = 0; this.next = this.ctx.currentTime + 0.35; }
+    name = TUNES[name] ? name : 'muzak';
+    if (!this.ok) this.tuneName = name; // nothing is playing yet: this is where it will start
+    else this.queued = name === this.tuneName ? null : name; // otherwise it is up next, when this one has run its course
+  }
+  nextTune() {
+    const name = this.queued || PLAYLIST[(PLAYLIST.indexOf(this.tuneName) + 1) % PLAYLIST.length];
+    this.queued = null; this.tuneName = name; this.tune = TUNES[name]; this.step = 0; this.next += 0.7; // and a breath between them
   }
   schedule() {
     if (!this.ok || this.muted || document.hidden || this.ctx.state !== 'running') return;
-    const A = this.ctx, I = this.int, L = this.layers, t0 = A.currentTime, tune = this.tune, lv = tune.levels(I);
-    for (let k = 0; k < 5; k++) L[k].gain.setTargetAtTime(lv[k], t0, 0.4);
-    const spb = 60 / (typeof tune.bpm === 'function' ? tune.bpm(I) : tune.bpm) / tune.div;
+    const A = this.ctx, I = this.int, L = this.layers, t0 = A.currentTime, beat = tune => 60 / (typeof tune.bpm === 'function' ? tune.bpm(I) : tune.bpm) / tune.div;
+    let tune = this.tune, spb = beat(tune);
     if (this.next < t0) { const missed = Math.ceil((t0 - this.next) / spb); this.step += missed; this.next += missed * spb; }
-    while (this.next < A.currentTime + 0.12) { tune.play(this, this.step % tune.len, this.next, I, spb, L); this.step++; this.next += spb; }
+    while (this.next < A.currentTime + 0.12) {
+      if (this.step >= tune.len * tune.reps) { this.nextTune(); tune = this.tune; spb = beat(tune); continue; }
+      tune.play(this, this.step % tune.len, this.next, I, spb, L); this.step++; this.next += spb;
+    }
+    const lv = tune.levels(I); for (let k = 0; k < 5; k++) L[k].gain.setTargetAtTime(lv[k], t0, 0.4);
   }
   note(f, t, dur, kind, bus, vol) {
     const A = this.ctx, o = A.createOscillator(), g = A.createGain();
@@ -209,9 +219,11 @@ const LINKS = {
   tune: [[72, 0, 69, 72, 0, 77, 76, 0, 74, 72, 0, 0], [74, 0, 0, 69, 0, 74, 77, 0, 0, 76, 0, 74], [70, 0, 74, 79, 0, 0, 77, 0, 74, 70, 0, 0], [72, 0, 0, 76, 0, 79, 82, 0, 0, 81, 0, 79],
     [81, 0, 77, 72, 0, 69, 72, 0, 0, 77, 0, 0], [74, 0, 70, 74, 0, 77, 79, 0, 0, 77, 0, 74], [79, 0, 0, 70, 0, 0, 76, 0, 0, 72, 0, 74], [77, 0, 0, 0, 0, 0, 72, 0, 0, 65, 0, 0]],
 };
+// the running order; each goes round `reps` times, about a minute, before the next
+const PLAYLIST = ['muzak', 'jig', 'links'];
 export const TUNES = {
   muzak: {
-    bpm: 116, div: 4, len: 64,
+    bpm: 116, div: 4, len: 64, reps: 7,
     levels: I => [0.9 - I * 0.35, clamp((I - 0.12) * 3, 0, 1) * 0.9, clamp((I - 0.3) * 3, 0, 1), clamp((I - 0.6) * 3, 0, 1) * 0.6, clamp((I - 0.82) * 5, 0, 1) * 0.6],
     play(a, st, t, I, spb, L) {
       const bar = Math.floor(st / 16), s = st % 16, ch = BOSSA.chords[bar];
@@ -225,7 +237,7 @@ export const TUNES = {
   },
   // plucked bass and strings, a clarinet with the tune, brushes, a glockenspiel, and brass when it gets going
   links: {
-    bpm: I => 108 + 18 * I, div: 3, len: 96,
+    bpm: I => 108 + 18 * I, div: 3, len: 96, reps: 4,
     levels: I => [0.95 - I * 0.3, 0.42 + clamp(I * 3, 0, 1) * 0.48, clamp((I - 0.2) * 3, 0, 1) * 0.9, clamp((I - 0.45) * 3, 0, 1) * 0.75, clamp((I - 0.72) * 4, 0, 1) * 0.75],
     play(a, st, t, I, spb, L) {
       const bar = Math.floor(st / 12), q = st % 12, [name, bass] = LINKS.bars[bar], ch = LINKS.chords[name], notes = LINKS.tune[bar];
@@ -240,7 +252,7 @@ export const TUNES = {
   },
   // 6/8, two eight-bar parts each played twice; it speeds up as you do
   jig: {
-    bpm: I => 104 + 26 * I, div: 3, len: 192,
+    bpm: I => 104 + 26 * I, div: 3, len: 192, reps: 2,
     levels: I => [0.85 - I * 0.3, clamp((I - 0.08) * 4, 0, 1) * 0.9, clamp((I - 0.3) * 3, 0, 1) * 0.9, clamp((I - 0.5) * 3, 0, 1) * 0.8, clamp((I - 0.72) * 4, 0, 1) * 0.8],
     play(a, st, t, I, spb, L) {
       const bar = Math.floor(st / 6), q = st % 6, part = bar < 16 ? JIG.A : JIG.B, notes = part.tune[bar % 8], ch = JIG.chords[part.ch[bar % 8]];

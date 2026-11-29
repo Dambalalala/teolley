@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=bagforlife';
-import { TAU } from './util.js?v=bagforlife';
-import { ITEMS, makeItemMesh } from './models.js?v=bagforlife';
+import { C, G, ig, ALL } from './core.js?v=powerslide';
+import { TAU } from './util.js?v=powerslide';
+import { ITEMS, makeItemMesh } from './models.js?v=powerslide';
 const T = C.T;
 
 // Floating pickups along the route, and the shopping that physically rattles about in the basket.

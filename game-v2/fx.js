@@ -1,5 +1,5 @@
-import { C } from './core.js?v=bagforlife';
-import { TAU, clamp } from './util.js?v=bagforlife';
+import { C } from './core.js?v=powerslide';
+import { TAU, clamp } from './util.js?v=powerslide';
 const T = C.T;
 
 // Point-sprite particles: sparks, dust, splashes, glass and rubbish.

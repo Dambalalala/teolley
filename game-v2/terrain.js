@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=bagforlife';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=bagforlife';
-import { TX } from './textures.js?v=bagforlife';
+import { C, G, ig, ALL } from './core.js?v=powerslide';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=powerslide';
+import { TX } from './textures.js?v=powerslide';
 
 const T = C.T;
 

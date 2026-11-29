@@ -1,4 +1,4 @@
-import { C } from './core.js?v=bagforlife';
+import { C } from './core.js?v=powerslide';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

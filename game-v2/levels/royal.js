@@ -3,7 +3,7 @@ const light = { sun: 0.96, sunC: 0xfff2d6, hemi: 0.8, sky: 0xdcebf5, gnd: 0x6f88
 export const royal = {
   id: 'golf', name: 'Royal Grumbleton Golf Club', shop: 'Royal Grumbleton', starter: 'caddy',
   requires: { level: 'greenfingers', goals: 3 },
-  preview: 'game-v2/golf.webp?v=bagforlife', previewAlt: 'A golf trolley in mid-air over the lake on the 1st at Royal Grumbleton, the course running down to the sea',
+  preview: 'game-v2/golf.webp?v=powerslide', previewAlt: 'A golf trolley in mid-air over the lake on the 1st at Royal Grumbleton, the course running down to the sea',
   shopping: ['balls', 'sarnie', 'cap', 'flask', 'pint'],
   goals: [
     { id: 'list', label: 'Complete the shopping list', short: 'SHOPPING LIST', pts: 1000 },
@@ -24,7 +24,7 @@ export const royal = {
     });
   },
   async load() {
-    const { buildLinks } = await import('./links.js?v=bagforlife');
+    const { buildLinks } = await import('./links.js?v=powerslide');
     return { build: buildLinks };
   },
 };
