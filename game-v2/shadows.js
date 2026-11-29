@@ -1,6 +1,6 @@
-import { C, G, ig } from './core.js?v=runin';
-import { clamp } from './util.js?v=runin';
-import { ctex } from './textures.js?v=runin';
+import { C, G, ig } from './core.js?v=bagforlife';
+import { clamp } from './util.js?v=bagforlife';
+import { ctex } from './textures.js?v=bagforlife';
 
 const T = C.T;
 

@@ -1,9 +1,9 @@
-import { C } from '../core.js?v=runin';
-import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from '../util.js?v=runin';
-import { buildSky, mats, sb, staticBox, staticCyl } from '../terrain.js?v=runin';
-import { plainSign, fascia, TX } from '../textures.js?v=runin';
-import { bakeTrolley } from '../models.js?v=runin';
-import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows, tree, hamlet, church, turbines, hedgeLine, lineSD, parkCar, solid, local, SignSheet, loopTrack, rideLoop } from '../land.js?v=runin';
+import { C } from '../core.js?v=bagforlife';
+import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from '../util.js?v=bagforlife';
+import { buildSky, mats, sb, staticBox, staticCyl } from '../terrain.js?v=bagforlife';
+import { plainSign, fascia, TX } from '../textures.js?v=bagforlife';
+import { bakeTrolley } from '../models.js?v=bagforlife';
+import { pchip, tracePath, makeRoute, makeLand, buildRibbon, buildFar, hedgerows, tree, hamlet, church, turbines, hedgeLine, lineSD, parkCar, solid, local, SignSheet, loopTrack, rideLoop } from '../land.js?v=bagforlife';
 
 // ROYAL GRUMBLETON GOLF CLUB. Golfers call them trolleys too. From the clubhouse on top of the hill:
 // the 1st (a cliff of a fairway, and a lake to clear at the bottom of it), the 2nd (a gully that steers you

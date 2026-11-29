@@ -1,11 +1,11 @@
-import { C } from './core.js?v=runin';
-import { clamp, lerp, angDiff } from './util.js?v=runin';
-import { ITEMS, VARIANTS } from './models.js?v=runin';
-import { Trolley } from './trolley.js?v=runin';
+import { C } from './core.js?v=bagforlife';
+import { clamp, lerp, angDiff } from './util.js?v=bagforlife';
+import { ITEMS, VARIANTS } from './models.js?v=bagforlife';
+import { Trolley } from './trolley.js?v=bagforlife';
 
-import { grumbleton } from './levels/grumbleton.js?v=runin';
-import { greenFingers } from './levels/greenfingers.js?v=runin';
-import { royal } from './levels/royal.js?v=runin';
+import { grumbleton } from './levels/grumbleton.js?v=bagforlife';
+import { greenFingers } from './levels/greenfingers.js?v=bagforlife';
+import { royal } from './levels/royal.js?v=bagforlife';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton, greenFingers, royal];

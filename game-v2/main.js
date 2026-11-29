@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=runin';
-import { buildTextures, TX } from './textures.js?v=runin';
-import { flushStatics, mats } from './terrain.js?v=runin';
-import { FX } from './fx.js?v=runin';
-import { Props } from './props.js?v=runin';
-import { Shopping } from './shopping.js?v=runin';
-import { Audio } from './audio.js?v=runin';
-import { Game, LEVELS } from './game.js?v=runin';
-import { Input } from './input.js?v=runin';
-import { Cam } from './camera.js?v=runin';
-import { HUD } from './hud.js?v=runin';
-import { UI } from './ui.js?v=runin';
-import { Select } from './select.js?v=runin';
-import { makeContactShadow } from './shadows.js?v=runin';
+import { C } from './core.js?v=bagforlife';
+import { buildTextures, TX } from './textures.js?v=bagforlife';
+import { flushStatics, mats } from './terrain.js?v=bagforlife';
+import { FX } from './fx.js?v=bagforlife';
+import { Props } from './props.js?v=bagforlife';
+import { Shopping } from './shopping.js?v=bagforlife';
+import { Audio } from './audio.js?v=bagforlife';
+import { Game, LEVELS } from './game.js?v=bagforlife';
+import { Input } from './input.js?v=bagforlife';
+import { Cam } from './camera.js?v=bagforlife';
+import { HUD } from './hud.js?v=bagforlife';
+import { UI } from './ui.js?v=bagforlife';
+import { Select } from './select.js?v=bagforlife';
+import { makeContactShadow } from './shadows.js?v=bagforlife';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

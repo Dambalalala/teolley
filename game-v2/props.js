@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=runin';
-import { clamp, TAU, angDiff } from './util.js?v=runin';
-import { makeFlag, makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=runin';
+import { C, G, ig, ALL } from './core.js?v=bagforlife';
+import { clamp, TAU, angDiff } from './util.js?v=bagforlife';
+import { makeFlag, makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=bagforlife';
 const T = C.T;
 
 const SPEC = {

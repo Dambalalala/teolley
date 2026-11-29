@@ -1,8 +1,8 @@
-import { C } from './core.js?v=runin';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=runin';
-import { TX, ctex } from './textures.js?v=runin';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=runin';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=runin';
+import { C } from './core.js?v=bagforlife';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=bagforlife';
+import { TX, ctex } from './textures.js?v=bagforlife';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=bagforlife';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=bagforlife';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -422,7 +422,14 @@ function buildBackdrop(scene) {
   const g2 = g.toNonIndexed(); g2.computeVertexNormals();
   const m = new T.Mesh(g2, new T.MeshLambertMaterial({ vertexColors: true })); m.userData.background = true; scene.add(m);
   W.backdropH = heightAt;
-  // A single row of low-detail rooflines behind each side of the playable street.
+  // The next street over, each side: a row of plain houses standing on the land out there (which is lower than the
+  // road), so they are seen across the gaps and from the car park at the top, sitting on the ground.
+  const cell = size / N, hAt = (i, j) => pos[(i * (N + 1) + j) * 3 + 1];
+  const meshH = (x, z) => { // the height of the backdrop as drawn (it is a coarse grid, so not quite heightAt)
+    const gx = clamp((x - (cx - size / 2)) / cell, 0, N - 1e-6), gz = clamp((z - (cz - size / 2)) / cell, 0, N - 1e-6), j = Math.floor(gx), i = Math.floor(gz), u = gx - j, v = gz - i;
+    const ha = hAt(i, j), hb = hAt(i, j + 1), hc = hAt(i + 1, j), hd = hAt(i + 1, j + 1);
+    return u + v <= 1 ? ha + u * (hb - ha) + v * (hc - ha) : hd + (1 - u) * (hc - hd) + (1 - v) * (hb - hd);
+  };
   const r = rng(31);
   const off = 35;
   for (const side of [-1, 1]) {
@@ -430,13 +437,22 @@ function buildBackdrop(scene) {
       if (Math.abs(s - RA_S) < 40) continue;
       const R = roadAt(s, {}), d = side * (off + R.w - 3.6 + r() * 4), x = R.x + R.rx * d, z = R.z + R.rz * d;
       { const b = worldToBot(x, z); if (b.lf > -14 && Math.abs(b.lx) < 150) continue; } // keep the town back from Station Road
-      const h = Math.max(heightAt(x, z) + 6, ELEV(s) - 0.5 - (off - 30) * 0.05), len = 10 + r() * 14, yaw = -R.th;
+      const len = 10 + r() * 14, yaw = -R.th;
+      let lo = 1e9, hi = -1e9; for (const a of [-3.75, 3.75]) for (const b of [-len / 2, 0, len / 2]) { const g = meshH(x + R.rx * a + R.fx * b, z + R.rz * a + R.fz * b); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+      const base = lo - 0.6, wall = Math.max(hi + 5.2, lo + 5.6) - base;
       const section = 'bg' + Math.floor(s / 150), BB = sb(section, 'lam'), BR = sb(section, 'roof');
-      const F = frame(x, h, z, yaw);
+      const F = frame(x, base, z, yaw);
       const c = [0x8f4a35, 0x9a5a3e, 0xc19a68, 0xe8e0d0, 0x7a4030][Math.floor(r() * 5)];
-      bx(BB, F, 7.5, 6, len, 0, 3, 0, c);
-      BR.add(GEO.prism, FM(F, 0, 6, 0, 0, 0, 0, 8, 2.2, len + 0.3), 0xffffff, [4, 2]);
-      bx(BB, F, 0.6, 1.2, 0.7, 0, 7.6, -len / 4, c);
+      bx(BB, F, 7.5, wall, len, 0, wall / 2, 0, c);
+      BR.add(GEO.prism, FM(F, 0, wall, 0, 0, 0, 0, 8, 2.2, len + 0.3), 0xffffff, [4, 2]);
+      bx(BB, F, 0.6, 1.2, 0.7, 0, wall + 1.6, -len / 4, c);
+      // windows on the side that faces this street
+      const wx = -side * 3.77, n = Math.max(2, Math.round(len / 2.7));
+      for (let k = 0; k < n; k++) for (const wy of [wall - 1.9, wall - 4.5]) {
+        const wz = -len / 2 + (k + 0.5) * len / n, q = (a, y) => { const p = new T.Vector3(wx, y, wz + a).applyMatrix4(F); return [p.x, p.y, p.z]; };
+        const pts = [q(-0.55, wy - 0.65), q(0.55, wy - 0.65), q(0.55, wy + 0.65), q(-0.55, wy + 0.65)];
+        BB.quad(...(side > 0 ? [pts[1], pts[0], pts[3], pts[2]] : pts), 0x39485a);
+      }
     }
   }
   // church with a spire, a gasholder and some wind turbines on the far hills

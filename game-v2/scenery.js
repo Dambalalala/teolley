@@ -1,10 +1,10 @@
-import { C } from './core.js?v=runin';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=runin';
+import { C } from './core.js?v=bagforlife';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=bagforlife';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=runin';
-import { TX, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=runin';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=runin';
-import { makeTrolley, makeCar } from './models.js?v=runin';
+import { addRamp, rampPower, signPost } from './course.js?v=bagforlife';
+import { TX, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=bagforlife';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=bagforlife';
+import { makeTrolley, makeCar } from './models.js?v=bagforlife';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -32,7 +32,7 @@ function lampPost(s, side, chunk) {
 // ---------------- houses ----------------
 const DOORS = [0xb3202a, 0x1f3f8a, 0x1f5a36, 0x1c1c20, 0xf2c81f, 0x6a2a6a, 0x2a8a8a, 0xf4f2ea];
 const RENDERS = [0xf2ead8, 0xdfe8ee, 0xf0dcdc, 0xe8eedc, 0xf6e8c8];
-function house(F, yaw, r, chunk, kind) {
+function house(F, yaw, r, chunk, kind, front = null) {
   const wd = 5.05, ht = 6.0, dp = 8, low = -1.2;
   const wallKind = kind || pick(r, ['brick', 'brick', 'brick', 'brickY', 'render']);
   const tint = wallKind === 'render' ? pick(r, RENDERS) : 0xffffff;
@@ -42,14 +42,22 @@ function house(F, yaw, r, chunk, kind) {
   bx(L, F, wd + 0.03, 0.12, 0.14, 0, ht - 0.02, 0.38, 0x2a2a2e); // gutter
   tbox(WB, F, 0.8, 1.6, 0.7, wd / 2 - 0.44, ht + 1.85, -dp / 2, tint, 1.2);
   for (const dx of [0.28, 0.6]) cy(L, F, 0.085, 0.32, wd / 2 - dx, ht + 2.76, -dp / 2, 0xb5603a, 6);
-  // bay window
-  tbox(WB, F, 2.2, 3.0, 0.75, -1.15, 1.5 + low / 2 - 0.2, 0.375, tint, 1.2);
-  bx(L, F, 2.24, 0.12, 0.79, -1.15, 0.85, 0.38, 0xf2f2ee);
-  G.quad(tp(F, -2.1, 0.95, 0.755), tp(F, -0.2, 0.95, 0.755), tp(F, -0.2, 2.45, 0.755), tp(F, -2.1, 2.45, 0.755), 0xffffff, [0, 0, 2, 1]);
-  bx(L, F, 0.08, 1.5, 0.05, -1.15, 1.7, 0.77, 0xf2f2ee); bx(L, F, 2.0, 0.07, 0.05, -1.15, 2.0, 0.77, 0xf2f2ee);
-  RF.add(GEO.wedge, FM(F, -1.15, 2.9, 0.45, 0, Math.PI, 0, 2.3, 0.45, 0.9), 0xffffff);
+  // bay window (a shop or a pub has its own front instead, with nothing sticking out over the sign)
+  if (!front) {
+    tbox(WB, F, 2.2, 3.0, 0.75, -1.15, 1.5 + low / 2 - 0.2, 0.375, tint, 1.2);
+    bx(L, F, 2.24, 0.12, 0.79, -1.15, 0.85, 0.38, 0xf2f2ee);
+    G.quad(tp(F, -2.1, 0.95, 0.755), tp(F, -0.2, 0.95, 0.755), tp(F, -0.2, 2.45, 0.755), tp(F, -2.1, 2.45, 0.755), 0xffffff, [0, 0, 2, 1]);
+    bx(L, F, 0.08, 1.5, 0.05, -1.15, 1.7, 0.77, 0xf2f2ee); bx(L, F, 2.0, 0.07, 0.05, -1.15, 2.0, 0.77, 0xf2f2ee);
+    RF.add(GEO.wedge, FM(F, -1.15, 2.9, 0.45, 0, Math.PI, 0, 2.3, 0.45, 0.9), 0xffffff);
+  } else {
+    // one wide window with a panelled riser under it, in the colour of the woodwork
+    const c = front.wood;
+    bx(L, F, 2.9, 0.85, 0.14, -0.95, 0.42, 0.05, c); bx(L, F, 2.9, 0.12, 0.2, -0.95, 0.9, 0.08, c); bx(L, F, 2.9, 0.12, 0.16, -0.95, 2.52, 0.06, c);
+    for (const x of [-2.35, -0.95, 0.45]) bx(L, F, 0.1, 1.6, 0.12, x, 1.7, 0.05, c);
+    G.quad(tp(F, -2.3, 0.96, 0.075), tp(F, 0.4, 0.96, 0.075), tp(F, 0.4, 2.46, 0.075), tp(F, -2.3, 2.46, 0.075), 0xffffff, [0, 0, 3, 1]);
+  }
   // front door with fanlight
-  const dc = pick(r, DOORS); bx(L, F, 0.98, 2.15, 0.08, 1.45, 1.08, 0.02, dc); bx(L, F, 1.16, 2.5, 0.06, 1.45, 1.25, 0.0, 0xf2f2ee);
+  const dc = front ? front.wood : pick(r, DOORS); bx(L, F, 0.98, 2.15, 0.08, 1.45, 1.08, 0.02, dc); bx(L, F, 1.16, 2.5, 0.06, 1.45, 1.25, 0.0, 0xf2f2ee);
   G.quad(tp(F, 1.02, 2.2, 0.065), tp(F, 1.88, 2.2, 0.065), tp(F, 1.88, 2.45, 0.065), tp(F, 1.02, 2.45, 0.065), 0xffffff);
   bx(L, F, 0.05, 0.05, 0.05, 1.75, 1.05, 0.09, 0xd8b84a); bx(L, F, 1.3, 0.16, 0.45, 1.45, 0.0, 0.22, 0xbdb9ae);
   // upstairs windows
@@ -59,7 +67,7 @@ function house(F, yaw, r, chunk, kind) {
   }
   // collider for the body and bay
   colBox(F, yaw, wd, ht - low, dp, 0, (ht + low) / 2, -dp / 2, { kind: 'house', name: 'HOUSE' });
-  colBox(F, yaw, 2.2, 2.9, 0.75, -1.15, 1.2, 0.375, { kind: 'house', name: 'BAY WINDOW' });
+  if (!front) colBox(F, yaw, 2.2, 2.9, 0.75, -1.15, 1.2, 0.375, { kind: 'house', name: 'BAY WINDOW' });
 }
 const GARDEN_FRONT = ['wall', 'hedge', 'wall', 'wall', 'hedge', 'picket'];
 function graffitiMaterial() {
@@ -124,7 +132,7 @@ function terraces(scene) {
   const r = rng(42);
   for (const side of [-1, 1]) for (const [a, b] of W.houses[side < 0 ? 'L' : 'R']) {
     for (let s = a + 2.6, n = side < 0 ? 0 : 3; s < b - 2.5; s += 5.2, n++) {
-      if (side < 0 && s > 473 && s < 482) { shopFront(scene, s, side); continue; }
+      if (side < 0 && s > 486 && s < 492) { shopFront(scene, s, side); continue; }
       if (side > 0 && s > 492 && s < 503) { pubFront(scene, s, side); continue; }
       const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01;
       const yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw), chunk = chunkOf(s);
@@ -134,10 +142,9 @@ function terraces(scene) {
 }
 function shopFront(scene, s, side) {
   const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01, yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw), chunk = chunkOf(s), r = rng(5);
-  house(F, yaw, r, chunk, 'brickY');
-  const G = sb(chunk, 'glass'), L = sb(chunk, 'lam');
+  house(F, yaw, r, chunk, 'brickY', { wood: 0x1d3d8f });
+  const L = sb(chunk, 'lam');
   bx(L, F, 5.2, 0.9, 0.3, 0, 3.0, 0.2, 0x1d3d8f);
-  G.quad(tp(F, -2.4, 0.4, 0.8), tp(F, 0.6, 0.4, 0.8), tp(F, 0.6, 2.4, 0.8), tp(F, -2.4, 2.4, 0.8), 0xffffff, [0, 0, 3, 1]);
   const fm = new T.Mesh(new T.PlaneGeometry(5.0, 0.8), new T.MeshLambertMaterial({ map: fascia('COST-A-LOT', { bg: '#1d3d8f', fg: '#ffd21f', sub: 'NEWSAGENT · OFF LICENCE · LOTTERY' }) }));
   const fp = wp(F, 0, 3.0, 0.36); fm.position.copy(fp); fm.rotation.y = yaw; scene.add(fm);
   // newspaper A-board on the pavement with a headline
@@ -150,14 +157,24 @@ function shopFront(scene, s, side) {
 }
 function pubFront(scene, s, side) {
   const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01, yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw), chunk = chunkOf(s), r = rng(9);
-  house(F, yaw, r, chunk, 'render');
+  const first = s < 496; // two houses knocked into one: the name on the first, what it sells on the second
+  house(F, yaw, r, chunk, 'render', { wood: 0x1f3a2a });
   const L = sb(chunk, 'lam'); bx(L, F, 5.2, 0.7, 0.2, 0, 3.0, 0.12, 0x1f3a2a);
-  const fm = new T.Mesh(new T.PlaneGeometry(5.0, 0.62), new T.MeshLambertMaterial({ map: fascia('THE RUSTY TROLLEY', { bg: '#1f3a2a', fg: '#e8d8a8', size: 52 }) }));
+  const board = first ? fascia('THE BAG FOR LIFE', { bg: '#1f3a2a', fg: '#e8d8a8', size: 52 }) : fascia('FREE HOUSE · HOT PIES · QUIZ THURS', { bg: '#1f3a2a', fg: '#e8d8a8', size: 34 });
+  const fm = new T.Mesh(new T.PlaneGeometry(5.0, 0.62), new T.MeshLambertMaterial({ map: board }));
   fm.position.copy(wp(F, 0, 3.0, 0.23)); fm.rotation.y = yaw; scene.add(fm);
-  const hp = wp(F, 2.3, 3.4, 1.0);
-  const tex = signTex(128, 160, (g, w, h) => { g.fillStyle = '#1f3a2a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8b84a'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#c8783a'; g.fillRect(30, 60, 70, 40); g.strokeStyle = '#c8783a'; g.lineWidth = 4; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(30 + i * 14, 60); g.lineTo(30 + i * 14, 100); g.stroke(); } g.beginPath(); g.moveTo(100, 60); g.lineTo(112, 44); g.stroke(); g.fillStyle = '#111'; g.beginPath(); g.arc(42, 112, 7, 0, 7); g.arc(90, 112, 7, 0, 7); g.fill(); g.fillStyle = '#e8d8a8'; g.textAlign = 'center'; g.font = '700 20px "Barlow Condensed",Arial'; g.fillText('THE RUSTY', 64, 32); g.fillText('TROLLEY', 64, 142); });
-  const hs = new T.Mesh(new T.PlaneGeometry(0.8, 1.0), new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide })); hs.position.copy(hp); hs.rotation.y = yaw + Math.PI / 2; scene.add(hs);
-  bx(L, F, 0.06, 0.06, 1.1, 2.3, 4.0, 0.55, 0x1c1c1e);
+  if (!first) { // the hanging sign, at the far end so it never hangs in front of the name: a bag for life, in oils
+    const hp = wp(F, -2.3, 3.4, 1.0);
+    const tex = signTex(128, 160, (g, w, h) => {
+      g.fillStyle = '#1f3a2a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8b84a'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = '#e8762a'; g.beginPath(); g.moveTo(34, 62); g.lineTo(94, 62); g.lineTo(102, 118); g.lineTo(26, 118); g.closePath(); g.fill();
+      g.strokeStyle = '#e8762a'; g.lineWidth = 5; g.beginPath(); g.moveTo(48, 62); g.quadraticCurveTo(50, 40, 64, 40); g.quadraticCurveTo(78, 40, 80, 62); g.stroke();
+      g.fillStyle = '#fff4d8'; g.beginPath(); g.arc(64, 90, 13, 0, 7); g.fill(); g.fillStyle = '#e8762a'; g.font = '700 20px "Barlow Condensed",Arial'; g.textAlign = 'center'; g.fillText('5p', 64, 97);
+      g.fillStyle = '#e8d8a8'; g.font = '700 19px "Barlow Condensed",Arial'; g.fillText('THE BAG', 64, 31); g.fillText('FOR LIFE', 64, 144);
+    });
+    const hs = new T.Mesh(new T.PlaneGeometry(0.8, 1.0), new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide })); hs.position.copy(hp); hs.rotation.y = yaw + Math.PI / 2; scene.add(hs);
+    bx(L, F, 0.06, 0.06, 1.1, -2.3, 4.0, 0.55, 0x1c1c1e);
+  }
   for (const px of [-1.4, 0.6]) { const p = wp(F, px, 0.0, 2.4); const T2 = frame(p.x, p.y, p.z, yaw); bx(L, T2, 1.6, 0.06, 0.7, 0, 0.74, 0, 0x9b7148); bx(L, T2, 1.6, 0.05, 0.28, 0, 0.45, 0.55, 0x9b7148); bx(L, T2, 1.6, 0.05, 0.28, 0, 0.45, -0.55, 0x9b7148); for (const sx of [-0.7, 0.7]) bx(L, T2, 0.06, 0.74, 1.3, sx, 0.37, 0, 0x7a5a3a); staticBox(p.x, p.y + 0.4, p.z, 0.8, 0.4, 0.7, yaw, { kind: 'wall', name: 'PICNIC BENCH' }); }
 }
 
@@ -479,8 +496,8 @@ function bottomScenery(scene) {
     const p = BW(lx, lf), car = makeCar(pick(r, ['hatch', 'estate', 'van']), null, Math.floor(r() * 1e6));
     placeParkedCar(scene, car, p.x, p.z, yaw, () => 0.03);
   }
-  // car park lamps
-  for (const [lx, lf] of [[-14, 62], [14, 62], [-14, 88], [14, 88], [0, 75]]) { const p = BW(lx, lf); cy(L, null, 0.1, 7, p.x, 3.5, p.z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, p.x, 7, p.z, 0x6a6e74); staticCyl(p.x, 3.5, p.z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); W.nearTargets.push({ x: p.x, z: p.z, r: 0.25, kind: 'LAMP POST' }); }
+  // car park lamps (none on the centre line: that is where the pond ramp lands you)
+  for (const [lx, lf] of [[-14, 62], [14, 62], [-14, 88], [14, 88]]) { const p = BW(lx, lf); cy(L, null, 0.1, 7, p.x, 3.5, p.z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, p.x, 7, p.z, 0x6a6e74); staticCyl(p.x, 3.5, p.z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); W.nearTargets.push({ x: p.x, z: p.z, r: 0.25, kind: 'LAMP POST' }); }
   // bus stop on Station Road
   { const p = BW(-24, 16.3); busShelter(scene, { x: p.x, y: 0.05, z: p.z }, Math.PI, 'bot'); W.busStop = { lx: -24 }; }
   // the pond: ramp, railings, reeds, a sign about bread

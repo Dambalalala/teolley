@@ -1,6 +1,6 @@
-import { C } from './core.js?v=runin';
-import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=runin';
-import { TX, labelTex, signTex } from './textures.js?v=runin';
+import { C } from './core.js?v=bagforlife';
+import { Batch, GEO, M, FM, bx, cy, seg, lam, rng, pick, TAU, clamp } from './util.js?v=bagforlife';
+import { TX, labelTex, signTex } from './textures.js?v=bagforlife';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================

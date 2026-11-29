@@ -1,5 +1,5 @@
-import { C } from './core.js?v=runin';
-import { clamp } from './util.js?v=runin';
+import { C } from './core.js?v=bagforlife';
+import { clamp } from './util.js?v=bagforlife';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.

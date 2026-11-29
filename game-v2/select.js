@@ -1,8 +1,8 @@
-import { C } from './core.js?v=runin';
-import { clamp, lerp, sstep, fmt } from './util.js?v=runin';
-import { makeTrolley, VARIANTS } from './models.js?v=runin';
-import { trolleyStats } from './trolley.js?v=runin';
-import { UNLOCKS } from './game.js?v=runin';
+import { C } from './core.js?v=bagforlife';
+import { clamp, lerp, sstep, fmt } from './util.js?v=bagforlife';
+import { makeTrolley, VARIANTS } from './models.js?v=bagforlife';
+import { trolleyStats } from './trolley.js?v=bagforlife';
+import { UNLOCKS } from './game.js?v=bagforlife';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.

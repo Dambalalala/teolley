@@ -1,8 +1,8 @@
-import { C } from './core.js?v=runin';
-import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from './util.js?v=runin';
-import { mats, sb, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=runin';
-import { ctex } from './textures.js?v=runin';
-import { makeCar } from './models.js?v=runin';
+import { C } from './core.js?v=bagforlife';
+import { Batch, GEO, M, FM, frame, bx, cy, seg, clamp, lerp, sstep, rng, pick, vnoise, TAU } from './util.js?v=bagforlife';
+import { mats, sb, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=bagforlife';
+import { ctex } from './textures.js?v=bagforlife';
+import { makeCar } from './models.js?v=bagforlife';
 
 const T = C.T;
 const LEAF = [0x4c7a35, 0x5a8a3e, 0x3f6a2e, 0x6a9a48, 0x557f38];

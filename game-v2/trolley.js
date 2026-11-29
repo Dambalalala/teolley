@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=runin';
-import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=runin';
-import { makeTrolley, TD, VARIANTS, BODIES } from './models.js?v=runin';
+import { C, G, ig, ALL } from './core.js?v=bagforlife';
+import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=bagforlife';
+import { makeTrolley, TD, VARIANTS, BODIES } from './models.js?v=bagforlife';
 const T = C.T;
 
 // Per-trolley handling. Push is self-propulsion (m/s^2) up to pushV; crr is rolling resistance, drag is air drag.

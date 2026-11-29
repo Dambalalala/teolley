@@ -1,4 +1,4 @@
-import { C } from './core.js?v=runin';
+import { C } from './core.js?v=bagforlife';
 const T = C.T;
 
 export const TAU = Math.PI * 2;
