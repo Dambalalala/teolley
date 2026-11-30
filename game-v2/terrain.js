@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=skid';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=skid';
-import { TX } from './textures.js?v=skid';
+import { C, G, ig, ALL } from './core.js?v=slim';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=slim';
+import { TX } from './textures.js?v=slim';
 
 const T = C.T;
 
@@ -13,9 +13,6 @@ export function mats() {
     lam: L(), road: L({ map: TX.asphalt }), tarmac: L({ map: TX.tarmac }), pave: L({ map: TX.pavement }), kerb: L({ map: TX.kerb }), grass: L({ map: TX.grass }),
     brick: L({ map: TX.brick }), brickY: L({ map: TX.brickY }), brickB: L({ map: TX.brickB }), render: L({ map: TX.render }), roof: L({ map: TX.roof }), tile: L({ map: TX.roofTile }),
     wood: L({ map: TX.wood }), hedge: L({ map: TX.hedge }), dirt: L({ map: TX.dirt }),
-    gravel: L({ map: TX.gravel }), sand: L({ map: TX.sand }), deck: L({ map: TX.deck }), fairway: L({ map: TX.fairway }),
-    meshFence: new T.MeshLambertMaterial({ map: TX.mesh, vertexColors: true, alphaTest: 0.4, side: T.DoubleSide }),
-    wire: new T.MeshLambertMaterial({ map: TX.wire, vertexColors: true, alphaTest: 0.45, side: T.DoubleSide }),
     glass: L({ map: TX.glass }), mark: L({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     decal: new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
   });
@@ -23,7 +20,7 @@ export function mats() {
 }
 const SB = new Map();
 // ground and other flat surfaces never cast shadows
-const FLAT = new Set(['road', 'pave', 'grass', 'kerb', 'mark', 'tarmac', 'dirt', 'glass', 'gravel', 'sand', 'deck', 'fairway', 'meshFence']);
+const FLAT = new Set(['road', 'pave', 'grass', 'kerb', 'mark', 'tarmac', 'dirt', 'glass']);
 export function sb(chunk, mat) { const k = chunk + '|' + mat; if (!SB.has(k)) SB.set(k, { chunk, mat, B: new Batch() }); return SB.get(k).B; }
 export const chunkOf = s => 'c' + Math.floor(clamp(s, -100, 999) / 90);
 export function flushStatics(scene) {

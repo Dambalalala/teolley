@@ -1,5 +1,5 @@
-import { C, G, ig } from './core.js?v=skid';
-import { angDiff, clamp } from './util.js?v=skid';
+import { C, G, ig } from './core.js?v=slim';
+import { angDiff, clamp } from './util.js?v=slim';
 const T = C.T;
 
 // One chase camera.
@@ -17,7 +17,6 @@ export class Cam {
     // chase cam: follows the direction of travel, swings round slowly in the air
     let want = Math.atan2(-f.x, -f.z);
     if (sp > 2) want = Math.atan2(-v.x, -v.z);
-    if (tr.rail) want = tr.rail.yaw; // going round a loop: keep looking the way the loop goes
     const airK = tr.nWheels === 0 ? 1.2 : 3.4;
     this.yaw = snap ? want : this.yaw + angDiff(want, this.yaw) * (1 - Math.exp(-dt * airK));
     // Show both sides of the car park exit on narrow phones, then ease into the hill camera.
@@ -30,11 +29,9 @@ export class Cam {
     const hit = C.phys.castRay(this.ray(p.x, p.y + 0.8, p.z, dir), L, true, undefined, ig(G.TROLLEY, G.GROUND), undefined, tr.body);
     if (hit) want3.set(p.x + dir.x * Math.max(0.6, hit.timeOfImpact - 0.35), p.y + 0.8 + dir.y * Math.max(0.6, hit.timeOfImpact - 0.35), p.z + dir.z * Math.max(0.6, hit.timeOfImpact - 0.35));
     const gy = C.world.groundY(want3.x, want3.z) + 0.5; if (want3.y < gy) want3.y = gy;
-    const film = (tr.rail && tr.rail.sigma > (tr.rail.run || 0) - 3 && tr.rail.cam) || (tr.film && tr.film.cam); if (film) want3.copy(film); // a loop is watched from the side, like the telly would
     if (snap) this.pos.copy(want3); else this.pos.lerp(want3, 1 - Math.exp(-dt * 6.5));
     cam.position.copy(this.pos);
     const la = this._l.set(p.x - Math.sin(this.yaw) * 2.5, p.y + 0.5, p.z - Math.cos(this.yaw) * 2.5);
-    if (film) la.set(p.x, p.y + 0.2, p.z);
     if (snap) this.look.copy(la); else this.look.lerp(la, 1 - Math.exp(-dt * 9));
     cam.lookAt(this.look);
     const fov = 64 + Math.min(sp, 25) * 0.7;

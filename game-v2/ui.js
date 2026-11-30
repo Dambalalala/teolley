@@ -1,6 +1,6 @@
-import { C } from './core.js?v=skid';
-import { fmt } from './util.js?v=skid';
-import { LEVELS, LIST_NAMES } from './game.js?v=skid';
+import { C } from './core.js?v=slim';
+import { fmt } from './util.js?v=slim';
+import { LEVELS, LIST_NAMES } from './game.js?v=slim';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -95,7 +95,7 @@ export class UI {
   setMuteBtn() { const m = C.game && C.game.save.muted; $('bMute').setAttribute('aria-pressed', String(!!m)); $('bMute').innerHTML = m ? '×' : NOTE; }
   receipt(d) {
     const R = d.R;
-    const head = { returned: 'TROLLEY RETURNED', pond: 'TROLLEY FOUND IN POND', crash: 'TROLLEY ABANDONED', stopped: 'TROLLEY GAVE UP', void: 'TROLLEY LOST TO THE VOID', ...C.game.level.ends }[R.end] || 'RUN OVER';
+    const head = { returned: 'TROLLEY RETURNED', pond: 'TROLLEY FOUND IN POND', crash: 'TROLLEY ABANDONED', stopped: 'TROLLEY GAVE UP', void: 'TROLLEY LOST TO THE VOID' }[R.end] || 'RUN OVER';
     const { shopping: list, shop } = C.game.level;
     const listCount = list.filter(k => R.got[k]).length;
     const shopping = listCount === list.length ? 'Complete' : `${listCount} / ${list.length}`;

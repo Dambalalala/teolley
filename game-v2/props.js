@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=skid';
-import { clamp, TAU, angDiff } from './util.js?v=skid';
-import { makeFlag, makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePot, makeCompost, makePane, makePerson, makeDuck, makeBus } from './models.js?v=skid';
+import { C, G, ig, ALL } from './core.js?v=slim';
+import { clamp, TAU, angDiff } from './util.js?v=slim';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=slim';
 const T = C.T;
 
 const SPEC = {
@@ -10,11 +10,6 @@ const SPEC = {
   picket: { shape: ['cuboid', 1.2, 0.45, 0.05], far: 160,  mass: 6, name: 'PICKET FENCE', pts: 150, fixed: true },
   heras: { shape: ['cuboid', 1.7, 1.0, 0.25], far: 220,  mass: 14, name: 'SITE FENCE', pts: 120 },
   pallet: { shape: ['cuboid', 0.5, 0.2, 0.6], off: 0.1, mass: 30, name: 'PALLET OF BRICKS', pts: 120 },
-  pot: { shape: ['cylinder', 0.2, 0.22], mass: 4, name: 'PLANT POT', pts: 60 },
-  compost: { shape: ['cuboid', 0.28, 0.08, 0.43], mass: 12, name: 'COMPOST', pts: 60 },
-  santa: { shape: ['cuboid', 0.65, 1.22, 0.55], mass: 2.2, name: 'INFLATABLE SANTA', pts: 350 },
-  pane: { shape: ['cuboid', 0.95, 1.07, 0.03], far: 220,  mass: 5, name: 'GREENHOUSE GLASS', pts: 120, fixed: true },
-  flag: { shape: ['cylinder', 1.1, 0.04], far: 260, mass: 0.9, name: 'FLAGSTICK', pts: 250 },
 };
 export class Props {
   constructor() {
@@ -24,7 +19,7 @@ export class Props {
     this.instances = C.renderer.shadowMap.enabled ? null : new Map();
     this.frustum = new T.Frustum(); this.viewProjection = new T.Matrix4(); this.sphere = new T.Sphere();
     for (const d of C.world.dyn) this.create(d);
-    this.cones = this.list.filter(p => p.type === 'cone' || p.type === 'flag'); // things the trolley only has to brush past
+    this.cones = this.list.filter(p => p.type === 'cone'); // things the trolley only has to brush past
     this.coneMinZ = Math.min(...this.cones.map(p => p.home.z)) - 3;
     this.coneMaxZ = Math.max(...this.cones.map(p => p.home.z)) + 3;
     if (this.instances) for (const batch of this.instances.values()) {
@@ -49,10 +44,7 @@ export class Props {
     if (batch) { mesh = batch.template.clone(); if (d.type === 'bin') lid = mesh.children[1]; }
     else if (d.type === 'bin') { const b = makeBin(d.lid); mesh = b.group; lid = b.lid; }
     else if (d.type === 'cone') mesh = makeCone(); else if (d.type === 'barrier') mesh = makeBarrier(); else if (d.type === 'picket') mesh = makePicket(d.w || 2.4, 0.9);
-    else if (d.type === 'heras') mesh = makeHeras(); else if (d.type === 'pallet') mesh = makePallet(); else if (d.type === 'pot') mesh = makePot(); else if (d.type === 'compost') mesh = makeCompost();
-    else if (d.type === 'pane') mesh = makePane(d.w || 1.9, 2.15);
-    else if (d.type === 'santa') mesh = d.mesh;
-    else if (d.type === 'flag') mesh = makeFlag(d.color);
+    else if (d.type === 'heras') mesh = makeHeras(); else if (d.type === 'pallet') mesh = makePallet();
     const parts = lid ? [mesh.children[0], lid.children[0]] : [mesh];
     if (key && !batch) {
       const radius = new T.Box3().setFromObject(mesh).getBoundingSphere(this.sphere).radius;
@@ -65,12 +57,11 @@ export class Props {
     const body = C.phys.createRigidBody(bd);
     const sh = S.shape; let cd = sh[0] === 'cylinder' ? R.ColliderDesc.cylinder(sh[1], sh[2]) : R.ColliderDesc.cuboid(d.w ? d.w / 2 : sh[1], sh[2], sh[3]);
     // The trolley checks for grazes separately. Cones still collide with the world and other props.
-    const collidesWith = d.type === 'cone' || d.type === 'flag' ? ALL & ~G.TROLLEY : ALL;
+    const collidesWith = d.type === 'cone' ? ALL & ~G.TROLLEY : ALL;
     cd.setTranslation(0, S.off || 0, 0).setMass(S.mass).setFriction(0.6).setRestitution(0.2).setCollisionGroups(ig(G.PROP, collidesWith)).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS);
-    if (d.type === 'pane') cd.setSensor(true);
     const col = C.phys.createCollider(cd, body);
     const p = { type: d.type, S, body, col, mesh, lid, lidA: 0, batch, parts, matrixDirty: true, fixed: !!S.fixed, far2: (S.far || 135) ** 2,
-      home: { x: d.x, y: d.y, z: d.z, q: { x: q.x, y: q.y, z: q.z, w: q.w } }, hit: false, gone: false, hitT: -9 };
+      home: { x: d.x, y: d.y, z: d.z, q: { x: q.x, y: q.y, z: q.z, w: q.w } }, hit: false, hitT: -9 };
     mesh.position.set(d.x, d.y, d.z); mesh.quaternion.copy(q);
     this.list.push(p);
     if (batch) batch.props.push(p);
@@ -79,16 +70,6 @@ export class Props {
   // called by the game when the trolley (or a flying prop) bumps a prop
   knock(p, relSpeed, velocity) {
     const R = C.RAPIER;
-    if (p.gone) return false;
-    if (p.type === 'pot') {
-      if (relSpeed < 1) return false;
-      const q = p.body.translation();
-      p.hit = p.gone = true; p.hitT = C.time; p.col.setSensor(true);
-      p.mesh.visible = false; p.body.sleep();
-      C.fx.emit('terracotta', q.x, q.y, q.z, velocity.x * 0.22, 2, velocity.z * 0.22, 16, 2.8);
-      return true;
-    }
-    if (p.type === 'pane') { if (relSpeed < 1.5) return false; p.gone = true; p.col.setSensor(true); p.mesh.visible = false; const q = p.body.translation(); for (let k = 0; k < 3; k++) C.fx.emit('glass', q.x, q.y + (k - 1) * 0.5, q.z, 0, 1, 0, 14, 3.5); C.audio.sfx('glass'); return true; }
     if (p.fixed) { if (relSpeed < 2.2) return false; p.body.setBodyType(R.RigidBodyType.Dynamic, true); p.fixed = false; }
     const first = !p.hit; p.hit = true; p.hitT = C.time;
     if (p.type === 'cone' && first) {
@@ -99,16 +80,6 @@ export class Props {
       p.body.setLinvel({ x: x * carry - z * 2.1, y: 5.8 + Math.min(relSpeed, 16) * 0.14, z: z * carry + x * 2.1 }, true);
       p.body.setAngvel({ x: -z * spin, y: 10, z: x * spin }, true);
     }
-    if (p.type === 'flag' && first) { // off like a javelin, end over end
-      const h = Math.hypot(velocity.x, velocity.z) || 1, carry = clamp(4 + relSpeed * 0.45, 4, 14);
-      p.body.setLinvel({ x: velocity.x / h * carry, y: 7.5, z: velocity.z / h * carry }, true);
-      p.body.setAngvel({ x: -velocity.z / h * 9, y: 2, z: velocity.x / h * 9 }, true);
-    }
-    if (p.type === 'santa' && first) {
-      p.body.setLinvel({ x: velocity.x * 0.55, y: 5.5, z: velocity.z * 0.55 }, true);
-      p.body.setAngvel({ x: 5, y: 4, z: 3 }, true);
-      C.audio.sfx('spin');
-    }
     if (p.type === 'bin' && first) { const q = p.body.translation(); C.fx.emit('rubbish', q.x, q.y + 0.4, q.z, 0, 2.5, 0, 16, 2.2); }
     return first;
   }
@@ -117,10 +88,9 @@ export class Props {
     for (const p of this.list) {
       if (p.S.fixed && !p.fixed) { p.body.setBodyType(R.RigidBodyType.Fixed, false); p.fixed = true; }
       p.body.setTranslation(p.home, false); p.body.setRotation(p.home.q, false);
-      if (p.gone && p.type !== 'pane') p.col.setSensor(false);
       if (p.type === 'cone' && p.hit) p.body.setGravityScale(1, false);
       if (!p.fixed) { p.body.setLinvel({ x: 0, y: 0, z: 0 }, false); p.body.setAngvel({ x: 0, y: 0, z: 0 }, false); p.body.sleep(); }
-      p.hit = false; p.gone = false; p.wasMoving = false; p.matrixDirty = true; p.mesh.visible = true; p.lidA = 0; if (p.lid) p.lid.rotation.x = 0;
+      p.hit = false; p.wasMoving = false; p.matrixDirty = true; p.mesh.visible = true; p.lidA = 0; if (p.lid) p.lid.rotation.x = 0;
       p.mesh.position.set(p.home.x, p.home.y, p.home.z); p.mesh.quaternion.set(p.home.q.x, p.home.q.y, p.home.q.z, p.home.q.w);
     }
     for (const d of this.debris) { C.phys.removeRigidBody(d.body); C.scene.remove(d.mesh); } this.debris = [];
@@ -268,7 +238,6 @@ export class Props {
       this.frustum.setFromProjectionMatrix(this.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     }
     for (const p of this.list) {
-      if (p.gone) continue;
       if (!p.fixed) {
         const moving = !p.body.isSleeping();
         if (moving || p.wasMoving) {
@@ -309,7 +278,7 @@ export class Props {
   syncInstances({ props, packed, meshes }) {
     let count = 0, upload = false;
     for (const p of props) {
-      if (p.gone || !p.mesh.visible) continue;
+      if (!p.mesh.visible) continue;
       if (packed[count] !== p || p.matrixDirty) {
         p.mesh.updateMatrixWorld(true);
         for (let i = 0; i < meshes.length; i++) meshes[i].setMatrixAt(count, p.parts[i].matrixWorld);

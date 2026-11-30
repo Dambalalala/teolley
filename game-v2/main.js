@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=skid';
-import { buildTextures, TX } from './textures.js?v=skid';
-import { flushStatics, mats } from './terrain.js?v=skid';
-import { FX } from './fx.js?v=skid';
-import { Props } from './props.js?v=skid';
-import { Shopping } from './shopping.js?v=skid';
-import { Audio } from './audio.js?v=skid';
-import { Game, LEVELS } from './game.js?v=skid';
-import { Input } from './input.js?v=skid';
-import { Cam } from './camera.js?v=skid';
-import { HUD } from './hud.js?v=skid';
-import { UI } from './ui.js?v=skid';
-import { Select } from './select.js?v=skid';
-import { makeContactShadow } from './shadows.js?v=skid';
+import { C } from './core.js?v=slim';
+import { buildTextures, TX } from './textures.js?v=slim';
+import { flushStatics, mats } from './terrain.js?v=slim';
+import { FX } from './fx.js?v=slim';
+import { Props } from './props.js?v=slim';
+import { Shopping } from './shopping.js?v=slim';
+import { Audio } from './audio.js?v=slim';
+import { Game, LEVELS } from './game.js?v=slim';
+import { Input } from './input.js?v=slim';
+import { Cam } from './camera.js?v=slim';
+import { HUD } from './hud.js?v=slim';
+import { UI } from './ui.js?v=slim';
+import { Select } from './select.js?v=slim';
+import { makeContactShadow } from './shadows.js?v=slim';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -114,7 +114,6 @@ async function boot() {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       disposeLevel();
       game.level = level; assemble(level, builder);
-      C.audio.setTune(level.music);
       acc = gameAcc = 0;
       game.toMenu('select'); renderer.compile(scene, camera); dirty = true;
     } catch (e) {
@@ -355,7 +354,6 @@ async function boot() {
       audioState.wheels = tr.nWheels;
       audioState.bump = Math.min(1, bump);
       audioState.wet = tr.submerged;
-      audioState.fountain = active && (W.waterSound?.(p) || 0);
       audioState.surface = surface;
       audioState.squeak = (tr.key === 'pensioner' ? 0.6 : 0) + (tr.wheels.some(wheelSticks) ? 1 : 0);
       audioState.slide = active && tr.slide ? Math.min(1, tr.slide.side / 0.7) : 0;

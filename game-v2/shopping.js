@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=skid';
-import { TAU } from './util.js?v=skid';
-import { ITEMS, makeItemMesh } from './models.js?v=skid';
+import { C, G, ig, ALL } from './core.js?v=slim';
+import { TAU } from './util.js?v=slim';
+import { ITEMS, makeItemMesh } from './models.js?v=slim';
 const T = C.T;
 
 // Floating pickups along the route, and the shopping that physically rattles about in the basket.
@@ -12,7 +12,7 @@ export class Shopping {
     this.ringMat = new T.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.85 });
     for (const sp of C.world.pickups) {
       const g = new T.Group(); g.position.set(sp.x, sp.y, sp.z); C.scene.add(g);
-      const m = makeItemMesh(sp.k); m.scale.setScalar(ITEMS[sp.k].show || 2.3); g.add(m); // small things are shown bigger, so they can be seen coming
+      const m = makeItemMesh(sp.k); m.scale.setScalar(2.3); g.add(m); // shown bigger than life, so it can be seen coming
       const ring = new T.Mesh(ringG, this.ringMat); ring.position.y = -0.45; g.add(ring);
       this.pickups.push({ k: sp.k, g, m, ring, x: sp.x, y: sp.y, z: sp.z, reach: sp.reach ?? 0.95, taken: false, ph: Math.random() * TAU });
     }
@@ -41,7 +41,7 @@ export class Shopping {
     this.items.push(it); return it;
   }
   addToBasket(k) {
-    const tr = C.trolley, s = tr.s, [wx, wz] = tr.B.spread || [0.2, 0.3], p = tr.local((Math.random() - 0.5) * wx * s, tr.cargoMount * s, ((tr.B.cz || 0) + (Math.random() - 0.5) * wz) * s), v = tr.vel();
+    const tr = C.trolley, s = tr.s, p = tr.local((Math.random() - 0.5) * 0.2 * s, tr.cargoMount * s, (Math.random() - 0.5) * 0.3 * s), v = tr.vel();
     return this.spawn(k, p.x, p.y, p.z, v, 'basket');
   }
   update(dt, active) {
@@ -74,7 +74,7 @@ export class Shopping {
         it.looseT += dt;
         if (active && it.looseT > 1.5 && this.basketCount() < cap) {
           const dx = q.x - mouth.x, dy = q.y - mouth.y, dz = q.z - mouth.z;
-          if (dx * dx + dy * dy + dz * dz < 0.8 * 0.8 * Math.max(1, s)) { it.state = 'basket'; it.lostT = 0; const p = tr.local(0, tr.cargoMount * s, (tr.B.cz || 0) * s), v = tr.vel(); it.body.setTranslation(p, true); it.body.setLinvel(v, true); C.game.ev('recollect', { k: it.k }); }
+          if (dx * dx + dy * dy + dz * dz < 0.8 * 0.8 * Math.max(1, s)) { it.state = 'basket'; it.lostT = 0; const p = tr.local(0, tr.cargoMount * s, 0), v = tr.vel(); it.body.setTranslation(p, true); it.body.setLinvel(v, true); C.game.ev('recollect', { k: it.k }); }
         }
       }
     }

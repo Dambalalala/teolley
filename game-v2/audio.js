@@ -1,5 +1,5 @@
-import { C } from './core.js?v=skid';
-import { clamp } from './util.js?v=skid';
+import { C } from './core.js?v=slim';
+import { clamp } from './util.js?v=slim';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -51,7 +51,6 @@ export class Audio {
       case 'pothole': this.tone(80, 0.2, 'sine', 0.2 * k, 45); this.clang(0.4 * k); break;
       case 'hop': this.tone(260, 0.18, 'triangle', 0.06, 520); this.clang(0.25); break;
       case 'land': this.tone(110, 0.2, 'sine', 0.16 * k, 60); for (let i = 0; i < 3; i++) this.clang(0.3 * k, i * 0.05); break;
-      case 'glass': this.hiss(0.5, 0.2, 5200, 0.6, 'highpass'); for (let i = 0; i < 9; i++) this.tone(2800 + Math.random() * 3800, 0.15 + Math.random() * 0.25, 'sine', 0.02, 0, Math.random() * 0.25); break;
       case 'splash': {
         const vol = Math.max(0.1, k);
         this.hiss(0.35, 0.22 * vol, 2400, 0.75, 'lowpass', 0, 420);
@@ -81,7 +80,6 @@ export class Audio {
       }
       case 'sting': for (const [f, w] of [[392, 0], [370, 0.32], [349, 0.64], [330, 0.96]]) this.tone(f, w === 0.96 ? 1.1 : 0.3, 'square', 0.04, w === 0.96 ? 300 : 0, w); break; // wah-wah-wah-waaah
       case 'coin': this.tone(1568, 0.07, 'square', 0.04, 0, 0); this.tone(2093, 0.5, 'square', 0.04, 0, 0.07); this.tone(2637, 0.12, 'sine', 0.02, 0, 0.5); this.tone(2489, 0.12, 'sine', 0.02, 0, 0.58); break;
-      case 'fanfare': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, i === 3 ? 0.8 : 0.16, 'square', 0.035, 0, i * 0.12)); break;
     }
   }
   alarm(on) { if (!this.ok) return; const t = this.ctx.currentTime; this.alarmO.g.gain.setTargetAtTime(on && !this.muted ? 0.018 : 0, t, 0.05); if (on) this.alarmO.o.frequency.setValueAtTime(Math.sin(t * 12) > 0 ? 1150 : 1500, t); }
@@ -90,7 +88,7 @@ export class Audio {
   ambience(dt) {
     const A = this.ctx, t = A.currentTime, k = this.amb, on = this.muted ? 0 : 1;
     // wind, distant traffic, water
-    const lv = { muzak: [0.012, 0.035, 0], carpark: [0.018, 0.055, 0], pond: [0.04, 0.008, 0.035], garden: [0.025, 0.008, 0.016] }[k] || [0, 0, 0];
+    const lv = { muzak: [0.012, 0.035, 0], carpark: [0.018, 0.055, 0], pond: [0.04, 0.008, 0.035] }[k] || [0, 0, 0];
     this.wind.g.gain.setTargetAtTime(lv[0] * on, t, 0.6); this.wind.f.frequency.setTargetAtTime(k === 'pond' ? 560 : 360, t, 0.6);
     this.rumble.g.gain.setTargetAtTime(lv[1] * on, t, 0.6); this.rumble.f.frequency.setTargetAtTime(130, t, 0.6);
     this.water.g.gain.setTargetAtTime(lv[2] * on, t, 0.6);
@@ -117,27 +115,22 @@ export class Audio {
     // a powerslide: castors scraping sideways, and squealing about it
     const sk = on ? ground * (st.slide || 0) : 0; this.skid.g.gain.setTargetAtTime(sk * 0.16, t, 0.04); this.skid.f.frequency.setTargetAtTime(1100 + sp * 70, t, 0.08);
     const sq = on ? (st.squeak || 0) + sk * 1.4 : 0; this.squeak.g.gain.setTargetAtTime(sq * 0.02, t, 0.05); this.squeak.o.frequency.setTargetAtTime(1900 + Math.sin(t * 3) * 300, t, 0.1);
-    this.water.g.gain.setTargetAtTime(on ? (st.wet ? 0.09 : (st.fountain || 0) * 0.045) : 0, t, 0.1);
+    this.water.g.gain.setTargetAtTime(on && st.wet ? 0.09 : 0, t, 0.1);
     this.intensity = st.active ? clamp((sp - 2.5) / 15, 0, 1) : 0.05; this.int += (this.intensity - this.int) * Math.min(1, dt * 1.2);
   }
   // ---------- music ----------
   // One sequencer and a running order. A tune says how fast it goes, how loud each of its five layers is for a
   // given intensity (how fast the trolley is going), what to play on each step and how many times round it goes
-  // before the next one comes on. The music never jumps: going to another level only puts that level's tune on next.
+  // before the next one comes on.
   startMusic() {
     const A = this.ctx; this.step = 0; this.next = A.currentTime + 0.1;
     this.layers = []; for (let k = 0; k < 5; k++) { const g = A.createGain(); g.gain.value = 0; g.connect(this.musBus); this.layers.push(g); }
     this.tuneName = TUNES[this.tuneName] ? this.tuneName : 'muzak'; this.tune = TUNES[this.tuneName];
     this.timer = setInterval(() => this.schedule(), 40);
   }
-  setTune(name) {
-    name = TUNES[name] ? name : 'muzak';
-    if (!this.ok) this.tuneName = name; // nothing is playing yet: this is where it will start
-    else this.queued = name === this.tuneName ? null : name; // otherwise it is up next, when this one has run its course
-  }
   nextTune() {
-    const name = this.queued || PLAYLIST[(PLAYLIST.indexOf(this.tuneName) + 1) % PLAYLIST.length];
-    this.queued = null; this.tuneName = name; this.tune = TUNES[name]; this.step = 0; this.next += 0.7; // and a breath between them
+    const name = PLAYLIST[(PLAYLIST.indexOf(this.tuneName) + 1) % PLAYLIST.length];
+    this.tuneName = name; this.tune = TUNES[name]; this.step = 0; this.next += 0.7; // and a breath between them
   }
   schedule() {
     if (!this.ok || this.muted || document.hidden || this.ctx.state !== 'running') return;
@@ -206,21 +199,21 @@ export class Audio {
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 // ---- Grumbleton: supermarket bossa that turns into chase music (I-vi-ii-V in C) ----
 const BOSSA = { chords: [[60, 64, 67, 71], [57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65]], bass: [36, 33, 38, 31] };
-// ---- Green Fingers: a jig for whistle, squeezebox, tuba, jaw harp, spoons and morris bells. 0 holds the note before. ----
+// ---- A jig for whistle, squeezebox, tuba, jaw harp, spoons and morris bells. 0 holds the note before. ----
 const JIG = {
   chords: { D: { bass: [38, 45], notes: [62, 66, 69] }, G: { bass: [43, 38], notes: [59, 62, 67] }, A: { bass: [45, 40], notes: [61, 64, 69] } },
   A: { ch: 'DAGADGAD', tune: [[69, 74, 74, 78, 76, 74], [76, 73, 69, 69, 71, 73], [74, 71, 67, 67, 69, 71], [73, 76, 73, 69, 0, 0], [69, 74, 74, 78, 76, 74], [79, 78, 76, 74, 71, 67], [69, 73, 76, 79, 78, 76], [74, 0, 74, 74, 0, 0]] },
   B: { ch: 'DGDADGAD', tune: [[78, 81, 78, 74, 78, 81], [83, 79, 83, 81, 0, 78], [81, 78, 74, 78, 76, 74], [76, 73, 76, 69, 0, 0], [78, 81, 78, 74, 78, 81], [83, 79, 76, 74, 71, 67], [69, 73, 76, 81, 79, 76], [74, 0, 78, 74, 0, 0]] },
 };
-// ---- Royal Grumbleton: light music for an afternoon's televised golf. Swung, so twelve steps to the bar. ----
-const LINKS = {
+// ---- Light music for an afternoon's televised sport. Swung, so twelve steps to the bar. ----
+const SWING = {
   chords: { F: [65, 69, 72], Dm: [62, 65, 69], Gm: [62, 67, 70], C: [64, 67, 70], Bb: [62, 65, 70] },
   bars: [['F', [53, 57, 60, 57]], ['Dm', [50, 53, 57, 53]], ['Gm', [55, 58, 62, 58]], ['C', [48, 52, 55, 58]], ['F', [53, 57, 60, 57]], ['Bb', [58, 62, 65, 62]], ['Gm', [55, 58, 48, 52]], ['F', [53, 60, 53, 0]]],
   tune: [[72, 0, 69, 72, 0, 77, 76, 0, 74, 72, 0, 0], [74, 0, 0, 69, 0, 74, 77, 0, 0, 76, 0, 74], [70, 0, 74, 79, 0, 0, 77, 0, 74, 70, 0, 0], [72, 0, 0, 76, 0, 79, 82, 0, 0, 81, 0, 79],
     [81, 0, 77, 72, 0, 69, 72, 0, 0, 77, 0, 0], [74, 0, 70, 74, 0, 77, 79, 0, 0, 77, 0, 74], [79, 0, 0, 70, 0, 0, 76, 0, 0, 72, 0, 74], [77, 0, 0, 0, 0, 0, 72, 0, 0, 65, 0, 0]],
 };
 // the running order; each goes round `reps` times, about a minute, before the next
-const PLAYLIST = ['muzak', 'jig', 'links'];
+const PLAYLIST = ['muzak', 'jig', 'swing'];
 export const TUNES = {
   muzak: {
     bpm: 116, div: 4, len: 64, reps: 7,
@@ -236,11 +229,11 @@ export const TUNES = {
     },
   },
   // plucked bass and strings, a clarinet with the tune, brushes, a glockenspiel, and brass when it gets going
-  links: {
+  swing: {
     bpm: I => 108 + 18 * I, div: 3, len: 96, reps: 4,
     levels: I => [0.95 - I * 0.3, 0.42 + clamp(I * 3, 0, 1) * 0.48, clamp((I - 0.2) * 3, 0, 1) * 0.9, clamp((I - 0.45) * 3, 0, 1) * 0.75, clamp((I - 0.72) * 4, 0, 1) * 0.75],
     play(a, st, t, I, spb, L) {
-      const bar = Math.floor(st / 12), q = st % 12, [name, bass] = LINKS.bars[bar], ch = LINKS.chords[name], notes = LINKS.tune[bar];
+      const bar = Math.floor(st / 12), q = st % 12, [name, bass] = SWING.bars[bar], ch = SWING.chords[name], notes = SWING.tune[bar];
       if (q % 3 === 0 && bass[q / 3]) a.voice('pluck', mtof(bass[q / 3]), t, spb * 2.6, L[0], 0.1);
       if (q === 3 || q === 9) for (const m of ch) a.voice('pluck', mtof(m + 12), t, spb * 1.2, L[0], 0.024);
       const m = notes[q];

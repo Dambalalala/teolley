@@ -1,10 +1,10 @@
-import { C } from './core.js?v=skid';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=skid';
+import { C } from './core.js?v=slim';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=slim';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=skid';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=skid';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=skid';
-import { makeTrolley, makeCar } from './models.js?v=skid';
+import { addRamp, rampPower, signPost } from './course.js?v=slim';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=slim';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=slim';
+import { makeTrolley, makeCar } from './models.js?v=slim';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -539,7 +539,7 @@ function placePickups() {
   const add = (k, x, y, z) => W.pickups.push({ k, x, y, z });
   { const p = P(136, -1.04, 1.17); add('loo', p.x, p.y, p.z); } // road hump on the hill
   { const p = P(PLANK.s + PLANK.length / 2 - 0.4, PLANK.d, PLANK.height + 0.45); add('tampons', p.x, p.y, p.z); } // on the plank ramp itself
-  // pineapple: on the roundabout island (placed with the island); gnome: off the car transporter (extras)
+  // pineapple: on the roundabout island (placed with the island); sausage roll: off the car transporter (extras)
 }
 
 // ---------------- pedestrians ----------------

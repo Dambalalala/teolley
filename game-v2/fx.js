@@ -1,8 +1,8 @@
-import { C } from './core.js?v=skid';
-import { TAU, clamp } from './util.js?v=skid';
+import { C } from './core.js?v=slim';
+import { TAU, clamp } from './util.js?v=slim';
 const T = C.T;
 
-// Point-sprite particles: sparks, dust, splashes, glass and rubbish.
+// Point-sprite particles: sparks, dust, splashes, feathers and rubbish.
 const VS = 'attribute float aSize;attribute float aAlpha;attribute vec3 aCol;uniform float uScale;varying float vA;varying vec3 vC;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*uScale/max(0.1,-mv.z),1.0,300.0);vA=aAlpha;vC=aCol;}';
 const FS = 'uniform float uSoft;varying float vA;varying vec3 vC;void main(){vec2 c=gl_PointCoord-0.5;float d=length(c);float a=uSoft>0.5?(1.0-smoothstep(0.0,0.5,d)):step(d,0.5);if(a<0.01)discard;gl_FragColor=vec4(vC,vA*a);}';
 function system(max, additive, soft) {
@@ -16,12 +16,7 @@ const KINDS = {
   spark: { sys: 'add', col: [1, 0.7, 0.3], size: 0.06, life: 0.35, grav: 1, grow: 0, a: 1, drag: 1, spread: 1 },
   dust: { sys: 'soft', col: [0.72, 0.7, 0.66], size: 0.5, life: 1.2, grav: -0.05, grow: 1.2, a: 0.45, drag: 2.5, spread: 0.4 },
   foam: { sys: 'soft', col: [0.96, 0.94, 0.88], size: 0.16, life: 0.6, grav: 0.4, grow: 0.5, a: 0.9, drag: 0.8, spread: 0.6 },
-  glass: { sys: 'add', col: [0.7, 0.85, 0.95], size: 0.07, life: 0.8, grav: 1, grow: 0, a: 0.9, drag: 0.2, spread: 1 },
   rubbish: { sys: 'hard', col: null, size: 0.09, life: 1.6, grav: 1, grow: 0, a: 1, drag: 0.3, spread: 1 },
-  confetti: { sys: 'hard', col: null, size: 0.07, life: 2.0, grav: 0.25, grow: 0, a: 1, drag: 1.4, spread: 1 },
-  terracotta: { sys: 'hard', col: [0.72, 0.32, 0.17], size: 0.09, life: 0.85, grav: 1, grow: 0, a: 1, drag: 0.35, spread: 1 },
-  fountain: { sys: 'hard', col: [0.79, 0.92, 1], size: 0.055, life: 0.7, grav: 0.8, grow: 0, a: 0.8, drag: 0.28, spread: 0.3 },
-  sand: { sys: 'hard', col: [0.9, 0.83, 0.62], size: 0.08, life: 0.75, grav: 1, grow: 0, a: 1, drag: 0.4, spread: 1 },
   feather: { sys: 'hard', col: [0.95, 0.95, 0.92], size: 0.06, life: 2.2, grav: 0.08, grow: 0, a: 1, drag: 1.6, spread: 1 },
 };
 const RUB = [[0.9, 0.9, 0.88], [0.85, 0.2, 0.2], [0.2, 0.45, 0.8], [0.95, 0.8, 0.2], [0.3, 0.6, 0.3], [0.6, 0.45, 0.3]];

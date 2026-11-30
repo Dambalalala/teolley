@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=skid';
-import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=skid';
-import { makeTrolley, TD, VARIANTS, BODIES } from './models.js?v=skid';
+import { C, G, ig, ALL } from './core.js?v=slim';
+import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=slim';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=slim';
 const T = C.T;
 
 // Per-trolley handling. Push is self-propulsion (m/s^2) up to pushV; crr is rolling resistance, drag is air drag.
@@ -8,13 +8,7 @@ const T = C.T;
 // inert: rotational inertia multiplier; pull: a front caster that sits permanently off-straight (rad).
 export const VPARAM = {
   dave: { mass: 28, push: 3.4, pushV: 8.6, crr: 0.012, drag: 0.00145, mu: 0.48, muC: 0.3, steer: 1.0, wobble: 1.0, cap: 10, brake: 0.42, hp: 1.0, level: 2.6, gripH: 0.22, inert: 1  },
-  demon: { mass: 18, push: 4.4, pushV: 10.2, crr: 0.007, drag: 0.0010, mu: 0.45, muC: 0.32, steer: 1.12, wobble: 1.3, cap: 7, brake: 0.32, hp: 0.75, level: 1.6, gripH: 0.12, inert: 0.88  },
-  tank: { mass: 72, push: 2.3, pushV: 7.4, crr: 0.011, drag: 0.0013, mu: 0.52, muC: 0.28, steer: 0.68, wobble: 0.7, cap: 16, brake: 0.3, hp: 2.2, level: 4.6, gripH: 0.32, inert: 1.3  },
   pensioner: { mass: 30, push: 3.5, pushV: 9.4, crr: 0.008, drag: 0.00112, mu: 0.47, muC: 0.34, steer: 0.9, wobble: 1.4, cap: 10, brake: 0.38, hp: 1.0, level: 3.2, gripH: 0.26, inert: 1, badWheel: 0, pull: 0.08  },
-  green: { mass: 24, push: 3.3, pushV: 8.4, crr: 0.013, drag: 0.002, mu: 0.56, muC: 0.34, steer: 1.5, wobble: 0.6, cap: 12, brake: 0.46, hp: 1.0, level: 2.4, gripH: 0.2, inert: 0.95  },
-  flatbed: { mass: 34, push: 3.3, pushV: 8.8, crr: 0.011, drag: 0.00125, mu: 0.5, muC: 0.3, steer: 0.88, wobble: 0.8, cap: 8, brake: 0.44, hp: 1.3, level: 3.6, gripH: 0.3, inert: 1.05 },
-  kiddie: { mass: 44, push: 3.0, pushV: 8.0, crr: 0.012, drag: 0.0017, mu: 0.5, muC: 0.3, steer: 0.78, wobble: 0.8, cap: 12, brake: 0.4, hp: 1.7, level: 3.8, gripH: 0.28, inert: 1.2 },
-  caddy: { mass: 22, push: 3.8, pushV: 9.6, crr: 0.009, drag: 0.0013, mu: 0.5, muC: 0.34, steer: 1.25, wobble: 0.9, cap: 8, brake: 0.42, hp: 0.9, level: 2.2, gripH: 0.16, inert: 0.9 },
   gold: { mass: 26, push: 4.0, pushV: 9.8, crr: 0.009, drag: 0.0012, mu: 0.52, muC: 0.33, steer: 1.2, wobble: 0.8, cap: 12, brake: 0.46, hp: 1.3, level: 3.0, gripH: 0.24, inert: 1 },
 };
 // Stat bars (1-10) worked out from the numbers above, so what the select screen says is what the physics does.
@@ -27,10 +21,10 @@ export function trolleyStats(key) {
   return { speed: c(speed), stability: c(stab), handling: c(hand) };
 }
 
-const _q = new T.Quaternion(), _a = new T.Vector3(), _b = new T.Vector3(), _m4 = new T.Matrix4();
+const _q = new T.Quaternion(), _a = new T.Vector3();
 export class Trolley {
   constructor(vkey) {
-    this.key = vkey; this.V = VARIANTS[vkey]; this.P = VPARAM[vkey]; this.s = this.V.scale; this.B = BODIES[this.V.body || 'basket'];
+    this.key = vkey; this.V = VARIANTS[vkey]; this.P = VPARAM[vkey]; this.s = this.V.scale; this.B = BODY;
     this.cargoFloor = this.B.floor; this.cargoTop = this.B.top; this.cargoMount = this.B.mount;
     const s = this.s, P = this.P;
     this.mass = P.mass;
@@ -82,7 +76,7 @@ export class Trolley {
     for (const w of this.wheels) Object.assign(w, { phi: 0, phiEff: 0, stick: 0, stickA: 0, contact: false, wasContact: false, comp: 0, prevComp: 0, hitY: null, hp: 1, gone: false, roll: 0, slip: 0, kerbT: -1, blocked: 0 });
     this.hp.basket = 1; this.hp.handle = 1; this.airT = 0; this.air = null; this.submerged = false;
     this.safe = null; this.safeT = 0; this.landT = null; this.landOK = true; this.hopCD = 0; this.pushPh = 0; this.steerFlip = 0; this.steerFlipT = 2;
-    this.nWheels = 4; this.touching = false; this.hullGround = false; this.up = 1; this.rail = null; this.film = null;
+    this.nWheels = 4; this.touching = false; this.hullGround = false; this.up = 1;
     this.slide = null; this.flipped = false; this.flipA = 0; this.landIn = 9; this.landCk = 0;
     this.capturePose(true);
     for (const w of this.vis.wheels) { w.pivot.visible = true; w.wheel.rotation.x = 0; }
@@ -113,30 +107,7 @@ export class Trolley {
   imp(jx, jy, jz, rx, ry, rz) { const v = this.v, w = this.w, im = 1 / this.mass; v.x += jx * im; v.y += jy * im; v.z += jz * im; this.invI(ry * jz - rz * jy, rz * jx - rx * jz, rx * jy - ry * jx, _a); w.x += _a.x; w.y += _a.y; w.z += _a.z; }
 
   // ---------------- physics substep (before world.step) ----------------
-  // On rails: something (a loop the loop) has hold of the trolley and carries it along a path, wheels to the track.
-  // rail: { at(sigma, out) fills out.p / out.t / out.n (point on the track, unit tangent, unit normal), curv(sigma),
-  //         len, sigma, v, vmin, yaw (for the camera), done(rail), and optionally where it was caught: off, offY, q0,
-  //         ease [from, to] }. Speed is whatever gravity makes of it.
-  railStep(dt) {
-    this.slide = null;
-    const r = this.rail, o = this.railPoint || (this.railPoint = { p: new T.Vector3(), t: new T.Vector3(), n: new T.Vector3() }), b = this.body;
-    r.at(r.sigma, o);
-    r.v = Math.max(r.vmin, r.v - 9.81 * (o.t.y + 0.012) * dt);
-    r.sigma = Math.min(r.len, r.sigma + r.v * dt); r.at(r.sigma, o);
-    const h = 0.5 * this.s + 0.012, right = _a.crossVectors(o.t, o.n).normalize(), spin = r.curv(r.sigma) * r.v;
-    // from where it was caught it eases onto the middle of the track, and round to face along it
-    const left = r.ease ? 1 - sstep(r.ease[0], r.ease[1], r.sigma) : 0, side = (r.off || 0) * left, up = h + (r.offY || 0) * left;
-    _q.setFromRotationMatrix(_m4.makeBasis(right, o.n, _b.copy(o.t).negate())); if (left > 0 && r.q0) _q.slerp(r.q0, left);
-    b.setTranslation({ x: o.p.x + o.n.x * up + right.x * side, y: o.p.y + o.n.y * up + right.y * side, z: o.p.z + o.n.z * up + right.z * side }, true);
-    b.setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }, true);
-    b.setLinvel({ x: o.t.x * r.v, y: o.t.y * r.v, z: o.t.z * r.v }, true); b.setAngvel({ x: right.x * spin, y: right.y * spin, z: right.z * spin }, true);
-    let n = 0; for (const W of this.wheels) { W.contact = !W.gone; W.wasContact = false; W.hitY = null; W.roll = r.v; W.phiEff = 0; if (!W.gone) n++; }
-    this.nWheels = n; this.airT = 0; this.air = null; this.landT = null;
-    if (r.sigma >= r.len) { this.rail = null; this.film = r.cam ? { cam: r.cam, t: 0.6 } : null; r.done && r.done(r); } // the camera watches it roll away for a moment
-  }
   step(dt, ctl, t) {
-    if (this.rail) return this.railStep(dt);
-    if (this.film && (this.film.t -= dt) <= 0) this.film = null;
     const b = this.body, R = this.R, s = this.s, P = this.P;
     if (this.hp.handle < 0.5) { this.steerFlipT -= dt; if (this.steerFlipT < 0) { this.steerFlip = this.steerFlip > 0 ? 0 : 0.45; this.steerFlipT = this.steerFlip > 0 ? 0.45 : 1.5 + Math.random() * 2; } if (this.steerFlip > 0) this.steerFlip -= dt; }
     this.updR();
@@ -261,7 +232,7 @@ export class Trolley {
       this.imp(qx * jq, qy * jq, qz * jq, lrx, lry, lrz);
       // a bent front wheel drags the nose to the right (a small steady sideways shove at that wheel)
       if (it === 0 && P.pull && P.badWheel === W.i) { const jp = -P.pull * W.load * dt * sstep(0.4, 3, Math.abs(vl)); this.imp(qx * jp, qy * jp, qz * jp, lrx, lry, lrz); }
-      let crr = P.crr + (W.hp < 0.6 ? 0.09 * (0.6 - W.hp) / 0.6 : 0) + (C.world.surfaceDrag ? C.world.surfaceDrag(W.px, W.pz) : 0);
+      let crr = P.crr + (W.hp < 0.6 ? 0.09 * (0.6 - W.hp) / 0.6 : 0);
       if (braking) crr += P.brake * (1 - 0.45 * skid);
       const jlMax = crr * Fdt; let jl = -vl * this.effM(fx, fy, fz, rx, ry, rz); if (Math.abs(jl) > jlMax) jl = Math.sign(jl) * jlMax;
       this.imp(fx * jl, fy * jl, fz * jl, rx, ry, rz);

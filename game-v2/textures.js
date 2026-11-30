@@ -1,5 +1,5 @@
-import { C } from './core.js?v=skid';
-import { rng } from './util.js?v=skid';
+import { C } from './core.js?v=slim';
+import { rng } from './util.js?v=slim';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -70,10 +70,6 @@ export function buildTextures() {
   TX.grass = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#6f9b48'); speckle(g, w, h, 6, 3000, ['#628c3e', '#7aa853', '#5a8238', '#86b25d', '#6a9444'], 1.4); });
   TX.dirt = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#8a6d4b'); speckle(g, w, h, 7, 2400, ['#7a5f40', '#9a7b56', '#6e5438', '#a3896a', '#8f8f86'], 1.6); });
   TX.wood = ctex(64, 64, (g, w, h) => { fill(g, w, h, '#9b7148'); for (let y = 0; y < h; y += 8) { g.fillStyle = y % 16 ? '#8c6540' : '#a57a4e'; g.fillRect(0, y, w, 7); } speckle(g, w, h, 8, 200, ['rgba(60,35,15,.3)'], 1); });
-  TX.gravel = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#b9ab8e'); speckle(g, w, h, 31, 5200, ['#a39376', '#cdbf9f', '#8f8168', '#d8ccb0', '#b0a58f', '#9a8c72'], 2.1); });
-  TX.sand = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#e3d3a2'); speckle(g, w, h, 32, 2600, ['#d8c693', '#eadcb0', '#cfbd8a', '#f0e4bc'], 1.5); });
-  TX.deck = ctex(64, 64, (g, w, h) => { fill(g, w, h, '#a8804f'); for (let x = 0; x < w; x += 16) { g.fillStyle = (x / 16) % 2 ? '#9a7446' : '#b28a58'; g.fillRect(x, 0, 15, h); g.fillStyle = '#6b4d2c'; g.fillRect(x + 15, 0, 1, h); for (let y = 0; y < h; y += 4) { g.fillStyle = 'rgba(70,45,20,.13)'; g.fillRect(x + 1, y, 13, 1); } } speckle(g, w, h, 33, 160, ['rgba(60,35,15,.3)'], 1); });
-  TX.fairway = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#74a54a'); g.fillStyle = '#6a9a42'; g.fillRect(0, 0, w / 2, h); speckle(g, w, h, 34, 2200, ['#6b9c43', '#7cae51', '#659540', '#82b358'], 1.3); });
   TX.hedge = ctex(64, 64, (g, w, h) => { fill(g, w, h, '#3d6b2f'); speckle(g, w, h, 9, 1400, ['#335c27', '#4a7d38', '#2c5222', '#5a8c44'], 2.2); });
   TX.water = ctex(128, 128, (g, w, h) => {
     fill(g, w, h, '#4f7f86'); const r = rng(10);
@@ -159,13 +155,8 @@ export function labelTex(kind) {
     else if (kind === 'loo') { fill(g, w, h, '#ffffff'); g.fillStyle = '#7cc0e8'; for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(8 + i * 16, 50, 5, 0, 7); g.fill(); } g.fillStyle = '#1b4f9c'; g.textAlign = 'center'; g.font = `700 16px ${FONT}`; g.fillText('9 ROLLS  SOFT', 64, 24); }
     else if (kind === 'reduced') { g.clearRect(0, 0, w, h); g.fillStyle = '#ffd21f'; g.beginPath(); g.ellipse(64, 32, 62, 30, 0, 0, 7); g.fill(); g.fillStyle = '#c4161c'; g.textAlign = 'center'; g.font = `700 22px ${FONT}`; g.fillText('REDUCED', 64, 30); g.font = `700 14px ${FONT}`; g.fillText('TO CLEAR', 64, 48); }
     else if (kind === 'plate') { fill(g, w, h, '#f26a1b'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'SPENDWELLS', 64, 34, 116, 28, DISP, '400'); }
-    else if (kind === 'plateR') { fill(g, w, h, '#c81e1e'); g.fillStyle = '#ffd21f'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'SPEED DEMON', 64, 34, 118, 26, DISP, '400'); }
-    else if (kind === 'plateT') { fill(g, w, h, '#2f4d34'); g.fillStyle = '#e8e2c8'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'TRADE ONLY', 64, 34, 118, 26, DISP, '400'); }
     else if (kind === 'tampons') { fill(g, w, h, '#f4f6f8'); g.fillStyle = '#2aa3a0'; g.fillRect(0, 40, w, 24); g.fillStyle = '#1d3d6f'; g.textAlign = 'center'; g.font = `700 19px ${FONT}`; g.fillText('TAMPONS', 64, 28); g.fillStyle = '#fff'; g.font = `700 13px ${FONT}`; g.fillText('REGULAR · 20', 64, 56); }
-    else if (kind === 'plateG') { fill(g, w, h, '#2f7a3a'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'GREEN FINGERS', 64, 34, 118, 26, DISP, '400'); }
-    else if (kind === 'plateK') { fill(g, w, h, '#f2c81f'); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'K1D 5', 64, 34, 118, 32, DISP, '400'); }
     else if (kind === 'plateAu') { fill(g, w, h, '#111'); g.fillStyle = '#e6bb4e'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, '24 CARAT', 64, 34, 118, 26, DISP, '400'); }
-    else if (kind === 'plateRG') { fill(g, w, h, '#f4f2ea'); g.fillStyle = '#1f2f55'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'R·G·G·C', 64, 34, 118, 28, DISP, '400'); }
     else if (kind === 'plateP') { fill(g, w, h, '#7a2f24'); g.fillStyle = '#efe2c2'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'EST. 1987', 64, 34, 118, 26, DISP, '400'); }
   });
 }

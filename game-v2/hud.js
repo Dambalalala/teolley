@@ -1,6 +1,6 @@
-import { C } from './core.js?v=skid';
-import { clamp, fmt } from './util.js?v=skid';
-import { LIST_NAMES } from './game.js?v=skid';
+import { C } from './core.js?v=slim';
+import { clamp, fmt } from './util.js?v=slim';
+import { LIST_NAMES } from './game.js?v=slim';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.

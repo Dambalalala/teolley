@@ -1,8 +1,8 @@
-import { C } from './core.js?v=skid';
-import { clamp, lerp, sstep, fmt } from './util.js?v=skid';
-import { makeTrolley, VARIANTS } from './models.js?v=skid';
-import { trolleyStats } from './trolley.js?v=skid';
-import { UNLOCKS } from './game.js?v=skid';
+import { C } from './core.js?v=slim';
+import { clamp, lerp, sstep, fmt } from './util.js?v=slim';
+import { makeTrolley, VARIANTS } from './models.js?v=slim';
+import { trolleyStats } from './trolley.js?v=slim';
+import { UNLOCKS } from './game.js?v=slim';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.
@@ -50,7 +50,7 @@ export class Select {
     if (C.trolley) C.trolley.vis.root.visible = false;
     C.shopping.hidden = true;
     this.snapTo(this.idx); this.panel();
-    C.audio.setAmbience(this.S[this.idx].amb ?? C.game.level.ambience);
+    C.audio.setAmbience(this.S[this.idx].amb);
   }
   close(apply) {
     if (!this.open) return;
@@ -80,7 +80,7 @@ export class Select {
       this.setFade(0); this.showModels(from, this.idx);
       this.tw = { mode: 'pan', t: 0, dur: 1.7, p0: this.pos.clone(), l0: this.look.clone(), f0: this.focus.clone() };
     } else this.tw = { mode: 'cut', t: 0, dur: 0.75, switched: false };
-    this.panel(); C.audio.setAmbience(b.amb ?? C.game.level.ambience);
+    this.panel(); C.audio.setAmbience(b.amb);
   }
   showModels(...indices) { this.models.forEach((model, index) => { model.root.visible = indices.includes(index); }); }
   snapTo(i) { const st = this.S[i]; this.showModels(i); this.pos.copy(st.cam); this.look.copy(st.look); this.focus.copy(st.at); Object.assign(this.light, st.light); this.applyLight(); }
