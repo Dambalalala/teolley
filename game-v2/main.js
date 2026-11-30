@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=slim';
-import { buildTextures, TX } from './textures.js?v=slim';
-import { flushStatics, mats } from './terrain.js?v=slim';
-import { FX } from './fx.js?v=slim';
-import { Props } from './props.js?v=slim';
-import { Shopping } from './shopping.js?v=slim';
-import { Audio } from './audio.js?v=slim';
-import { Game, LEVELS } from './game.js?v=slim';
-import { Input } from './input.js?v=slim';
-import { Cam } from './camera.js?v=slim';
-import { HUD } from './hud.js?v=slim';
-import { UI } from './ui.js?v=slim';
-import { Select } from './select.js?v=slim';
-import { makeContactShadow } from './shadows.js?v=slim';
+import { C } from './core.js?v=fakie';
+import { buildTextures, TX } from './textures.js?v=fakie';
+import { flushStatics, mats } from './terrain.js?v=fakie';
+import { FX } from './fx.js?v=fakie';
+import { Props } from './props.js?v=fakie';
+import { Shopping } from './shopping.js?v=fakie';
+import { Audio } from './audio.js?v=fakie';
+import { Game, LEVELS } from './game.js?v=fakie';
+import { Input } from './input.js?v=fakie';
+import { Cam } from './camera.js?v=fakie';
+import { HUD } from './hud.js?v=fakie';
+import { UI } from './ui.js?v=fakie';
+import { Select } from './select.js?v=fakie';
+import { makeContactShadow } from './shadows.js?v=fakie';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -336,7 +336,7 @@ async function boot() {
     for (const t of W.turbines) t.rotation.z += drawDt * 0.9;
     renderer.render(scene, camera);
     C.hud.draw(dtR);
-    { const tr = C.trolley, g = C.game; C.ui.flipPads(!!tr && g.state === 'run' && !g.paused && tr.airT > 0.1 && (tr.flipped ? tr.landIn > 0.3 : tr.landIn > 0.62)); }
+    { const tr = C.trolley, g = C.game; C.ui.flipPads(!!tr && g.state === 'run' && !g.paused && tr.flipOpen); C.ui.fakiePads(!!tr && g.state === 'run' && !g.paused && tr.fakie); }
   }
   function updateAudio(dt) {
     if (!C.audio.ok || !C.trolley) return;

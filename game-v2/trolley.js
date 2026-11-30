@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=slim';
-import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=slim';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=slim';
+import { C, G, ig, ALL } from './core.js?v=fakie';
+import { clamp, lerp, angDiff, TAU, sstep } from './util.js?v=fakie';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=fakie';
 const T = C.T;
 
 // Per-trolley handling. Push is self-propulsion (m/s^2) up to pushV; crr is rolling resistance, drag is air drag.
@@ -22,6 +22,12 @@ export function trolleyStats(key) {
 }
 
 const _q = new T.Quaternion(), _a = new T.Vector3();
+// Flips, and how much air they are allowed to begin with. A whole flip from level takes about 0.6 seconds, so the
+// second of these lets one begin with slightly too little: it comes down short of all the way round, still turning,
+// and how that goes is up to the landing. (Holding the button down for another on the end of one is very nearly
+// safe: that is worked out from how far it really has to go, as it comes up to upright.)
+const FLIP_ROOM = 0.8;  // a jump has to have had this much air ahead of it for the flip buttons to wake up at all
+const FLIP_START = 0.5; // from level, a flip can be begun until this long before it comes down
 export class Trolley {
   constructor(vkey) {
     this.key = vkey; this.V = VARIANTS[vkey]; this.P = VPARAM[vkey]; this.s = this.V.scale; this.B = BODY;
@@ -49,6 +55,7 @@ export class Trolley {
     this.airT = 0; this.air = null; this.groundT = 0; this.hopCD = 0; this.pushPh = 0; this.steerFlip = 0; this.steerFlipT = 2;
     this.tilt = 0; this.touching = false; this.submerged = false; this.scrape = 0;
     this.slide = null; this.flipped = false; this.flipA = 0; this.landIn = 9; this.landCk = 0;
+    this.flipOn = 0; this.bigAir = false; this.flipAsk = 0; this.flipMore = false; this.fakie = false; this.hopAir = false; this.hopQ = 0; this.hopAuto = false; this.hopTap = 0; this.hopOff = 0; this.steerHeld = 0; this.steerAt = -9; this.spunYaw = 0; this.takeoffT = 0;
     this.makeBody(C.world.start);
     this.capturePose(true);
   }
@@ -75,9 +82,10 @@ export class Trolley {
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     for (const w of this.wheels) Object.assign(w, { phi: 0, phiEff: 0, stick: 0, stickA: 0, contact: false, wasContact: false, comp: 0, prevComp: 0, hitY: null, hp: 1, gone: false, roll: 0, slip: 0, kerbT: -1, blocked: 0 });
     this.hp.basket = 1; this.hp.handle = 1; this.airT = 0; this.air = null; this.submerged = false;
-    this.safe = null; this.safeT = 0; this.landT = null; this.landOK = true; this.hopCD = 0; this.pushPh = 0; this.steerFlip = 0; this.steerFlipT = 2;
+    this.safe = null; this.safeT = 0; this.landT = null; this.landOK = 1; this.hopCD = 0; this.pushPh = 0; this.steerFlip = 0; this.steerFlipT = 2;
     this.nWheels = 4; this.touching = false; this.hullGround = false; this.up = 1;
     this.slide = null; this.flipped = false; this.flipA = 0; this.landIn = 9; this.landCk = 0;
+    this.flipOn = 0; this.bigAir = false; this.flipAsk = 0; this.flipMore = false; this.fakie = false; this.hopAir = false; this.hopQ = 0; this.hopAuto = false; this.hopTap = 0; this.hopOff = 0; this.steerHeld = 0; this.steerAt = -9; this.spunYaw = 0; this.takeoffT = 0;
     this.capturePose(true);
     for (const w of this.vis.wheels) { w.pivot.visible = true; w.wheel.rotation.x = 0; }
     this.vis.basket.scale.set(1, 1, 1); this.vis.basket.rotation.set(0, 0, 0); this.vis.handle.rotation.set(0, 0, 0);
@@ -174,12 +182,22 @@ export class Trolley {
     for (const W of this.wheels) if (!W.contact) W.prevComp = 0;
     this.nWheels = n;
     // a landing roughly the right way up gets a moment of help settling onto its wheels
-    if (n > 0 && this.airT > 0.15) { this.landT = t; this.landOK = upy > 0.45; }
-    const landK = this.landOK && this.landT != null ? clamp((t - this.landT) / 0.5, 0, 1) : 1;
-    // ---- caster swivel (front) ----
+    // (the further off level it comes down, the less of it: all of it within 25 degrees or so, none beyond 45)
+    if (n > 0 && this.airT > 0.15) { this.landT = t; this.landOK = clamp((upy - 0.7) / 0.22, 0, 1); }
+    const landK = this.landOK && this.landT != null ? 1 - this.landOK * (1 - clamp((t - this.landT) / 0.5, 0, 1)) : 1;
+    // ---- fakie ----
+    // Rolling backwards at more than a crawl, the trolley behaves as if it had been built the other way round: the
+    // pair of wheels that leads swivels and the pair that follows holds its line, so it runs as true backwards as
+    // forwards. A push sends it on the way it is going, and left and right swap over. It stays that way until it is
+    // turned or jumped round, or slows to a crawl (about where the camera stops facing the way it is going; backing
+    // up from a standstill is slower than that, and is not fakie).
+    { const hv = Math.hypot(v.x, v.z), back = hv > 0.5 ? -(v.x * fwx + v.z * fwz) / hv : 0; // 1 = going dead backwards
+      if (n >= 2) { if (!this.fakie) this.fakie = vfwd < -2.2 && back > 0.77; else if (vfwd > -1.8 || back < 0.5) this.fakie = false; } }
+    // ---- caster swivel (the front pair; in fakie, the back pair) ----
     const wob = P.wobble * (1 + dmg * 2.2);
     for (const W of this.wheels) {
-      if (!W.front) { W.phi = 0; continue; }
+      W.swivel = W.front !== this.fakie;
+      if (!W.swivel) { W.phi += clamp(angDiff(Math.round(W.phi / Math.PI) * Math.PI, W.phi), -10 * dt, 10 * dt); continue; } // square to the trolley, whichever way round it had turned
       const rx = R[0] * W.lx + R[1] * this.attachY + R[2] * W.lz, ry = R[3] * W.lx + R[4] * this.attachY + R[5] * W.lz, rz = R[6] * W.lx + R[7] * this.attachY + R[8] * W.lz;
       const vx = v.x + w.y * rz - w.z * ry, vy = v.y + w.z * rx - w.x * rz, vz = v.z + w.x * ry - w.y * rx;
       const lx = vx * rtx + vy * rty + vz * rtz, lf = vx * fwx + vy * fwy + vz * fwz, vp = Math.hypot(lx, lf);
@@ -210,12 +228,12 @@ export class Trolley {
       else { sl.t += dt; sl.dist += hsp * dt; sl.side = side; }
     }
     // ---- tyre friction: rolling/braking along each wheel, sideways grip at the axle ----
-    const braking = ctl.brake && vfwd > 0.8;
+    const braking = ctl.brake && (vfwd > 0.8 || vfwd < -1.5); // (between the two, the brake is reverse)
     for (let it = 0; it < 2; it++) for (const W of this.wheels) {
       if (!W.contact) continue;
       const nx = W.nx, ny = W.ny, nz = W.nz;
       let fx = fwx, fy = fwy, fz = fwz;
-      if (W.front) { const c = Math.cos(W.phiEff || 0), sn = Math.sin(W.phiEff || 0); fx = fwx * c + rtx * sn; fy = fwy * c + rty * sn; fz = fwz * c + rtz * sn; }
+      if (W.swivel) { const c = Math.cos(W.phiEff || 0), sn = Math.sin(W.phiEff || 0); fx = fwx * c + rtx * sn; fy = fwy * c + rty * sn; fz = fwz * c + rtz * sn; }
       const fn = fx * nx + fy * ny + fz * nz; fx -= nx * fn; fy -= ny * fn; fz -= nz * fn; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
       const qx = ny * fz - nz * fy, qy = nz * fx - nx * fz, qz = nx * fy - ny * fx;
       const rx = W.px - p.x, ry = W.py - p.y, rz = W.pz - p.z;
@@ -226,7 +244,7 @@ export class Trolley {
       const lvx = v.x + w.y * lrz - w.z * lry, lvy = v.y + w.z * lrx - w.x * lrz, lvz = v.z + w.x * lry - w.y * lrx;
       const vq = lvx * qx + lvy * qy + lvz * qz;
       const Fdt = W.load * dt / 2;
-      const mu = (W.front ? P.muC : P.mu) * (W.hp < 0.3 ? 0.7 : 1) * (0.3 + 0.7 * landK) * (1 - 0.35 * skid);
+      const mu = (W.swivel ? P.muC : P.mu) * (W.hp < 0.3 ? 0.7 : 1) * (0.3 + 0.7 * landK) * (1 - 0.35 * skid);
       let jq = -vq * this.effM(qx, qy, qz, lrx, lry, lrz) * 0.9; const lim = mu * Fdt; if (Math.abs(jq) > lim) jq = Math.sign(jq) * lim;
       W.slip = Math.abs(vq) > 0.6 ? Math.abs(vq) : 0;
       this.imp(qx * jq, qy * jq, qz * jq, lrx, lry, lrz);
@@ -244,22 +262,24 @@ export class Trolley {
     if (grounded && !this.submerged) {
       const steerIn = ((ctl.right ? 1 : 0) - (ctl.left ? 1 : 0)) * (this.hp.handle < 0.5 && this.steerFlip > 0 ? -1 : 1);
       const handleK = this.hp.handle < 0.5 ? 0.55 : 1;
-      const spd = Math.hypot(v.x, v.z), wt = -steerIn * Math.min(2.6, 7.5 / (spd + 0.6)) * P.steer * handleK;
+      const spd = Math.hypot(v.x, v.z), wt = -steerIn * (this.fakie ? -1 : 1) * Math.min(2.6, 7.5 / (spd + 0.6)) * P.steer * handleK;
       const navx = nax / n, navy = nay / n, navz = naz / n, wy = w.x * navx + w.y * navy + w.z * navz;
-      // steering yaws the trolley about its fixed rear axle (like swinging the handle), so the back wheels don't scrub against it;
+      // steering yaws the trolley about the axle that holds its line (the back one, like swinging the handle; in fakie the
+      // front one), so those wheels don't scrub against it;
       // let go and it straightens up gently
       const dw = steerIn !== 0 ? clamp((wt - wy) * 24 * dt, -30 * dt, 30 * dt) : clamp(-wy * 2.2 * dt, -3 * dt, 3 * dt);
       if (dw !== 0) {
         w.x += navx * dw; w.y += navy * dw; w.z += navz * dw;
-        const ry0 = -0.5 * s, rz0 = TD.wheels[2].z * s, rrx = R[1] * ry0 + R[2] * rz0, rry = R[4] * ry0 + R[5] * rz0, rrz = R[7] * ry0 + R[8] * rz0;
+        const ry0 = -0.5 * s, rz0 = TD.wheels[this.fakie ? 0 : 2].z * s, rrx = R[1] * ry0 + R[2] * rz0, rry = R[4] * ry0 + R[5] * rz0, rrz = R[7] * ry0 + R[8] * rz0;
         v.x -= dw * (navy * rrz - navz * rry); v.y -= dw * (navz * rrx - navx * rrz); v.z -= dw * (navx * rry - navy * rrx);
       }
       // push: hold for a steady shove, tap for an extra stroke each time
       // pushing still helps once it's rolling, just less and less the faster it goes
-      const pk = vfwd < P.pushV ? 1 - 0.7 * Math.max(0, vfwd) / P.pushV : 0.3 * Math.max(0, 1 - (vfwd - P.pushV) / (P.pushV * 1.2));
-      if (ctl.pushTap && pk > 0) { const dv = 0.42 * (P.push / 2.8) * pk; v.x += fwx / hl * dv; v.z += fwz / hl * dv; C.game && C.game.ev('push', { dv }); }
-      if (ctl.push) { this.pushPh += dt * TAU * 2.2; const stroke = 0.55 + 0.9 * Math.max(0, Math.sin(this.pushPh)); const a = P.push * pk * stroke; v.x += fwx / hl * a * dt; v.z += fwz / hl * a * dt; }
-      if (ctl.brake && vfwd < 0.8 && vfwd > -2.6) { const a = P.push * 0.55; v.x -= fwx / hl * a * dt; v.z -= fwz / hl * a * dt; }
+      // (in fakie the push goes the way it is rolling: backwards)
+      const way = this.fakie ? -1 : 1, vgo = vfwd * way, pk = vgo < P.pushV ? 1 - 0.7 * Math.max(0, vgo) / P.pushV : 0.3 * Math.max(0, 1 - (vgo - P.pushV) / (P.pushV * 1.2));
+      if (ctl.pushTap && pk > 0) { const dv = 0.42 * (P.push / 2.8) * pk * way; v.x += fwx / hl * dv; v.z += fwz / hl * dv; C.game && C.game.ev('push', { dv }); }
+      if (ctl.push) { this.pushPh += dt * TAU * 2.2; const stroke = 0.55 + 0.9 * Math.max(0, Math.sin(this.pushPh)); const a = P.push * pk * stroke * way; v.x += fwx / hl * a * dt; v.z += fwz / hl * a * dt; }
+      if (ctl.brake && vfwd < 0.8 && vfwd > -1.5) { const a = P.push * 0.55; v.x -= fwx / hl * a * dt; v.z -= fwz / hl * a * dt; }
       // keep it on its wheels unless something big happens: a gentle roll-levelling torque
       const cx = upy * navz - upz * navy, cy2 = upz * navx - upx * navz, cz = upx * navy - upy * navx, tr = cx * fwx + cy2 * fwy + cz * fwz;
       const lk = P.level / 2.5;
@@ -277,16 +297,23 @@ export class Trolley {
       w.x += rtx * dx - fwx * dz; w.y += rty * dx - fwy * dz; w.z += rtz * dx - fwz * dz;
     }
     // hop
-    if (ctl.hop && this.hopCD <= 0 && n >= 2 && !this.submerged) { v.y += 3.15; w.x += rtx * 0.9; w.y += rty * 0.9; w.z += rtz * 0.9; this.hopCD = 0.55; C.game && C.game.ev('hop', {}); }
+    // (a hop out of fakie turns it round to face the way it is going, unless told otherwise: see the spins below)
+    if (ctl.hop && this.hopCD <= 0 && n >= 2 && !this.submerged) { v.y += 3.15; w.x += rtx * 0.9; w.y += rty * 0.9; w.z += rtz * 0.9; this.hopCD = 0.55; this.hopAir = true; this.hopAuto = this.fakie; this.hopQ = this.fakie ? 2 : 0; C.game && C.game.ev('hop', {}); }
+    else if (n >= 2 && this.hopCD < 0.4) this.hopAir = false;
     // ---- air control ----
     // (when each was last pressed: one pressed just before take-off and still held counts as meant for the air)
     if (ctl.push && !this.wasPush) this.pushAt = t;
     if (ctl.brake && !this.wasBrake) this.brakeAt = t;
     this.wasPush = !!ctl.push; this.wasBrake = !!ctl.brake;
+    { const st = (ctl.left ? 1 : 0) - (ctl.right ? 1 : 0); if (st !== this.steerHeld) { this.steerHeld = st; this.steerAt = t; if (st) this.hopTap = st; } } // (hopTap: a fresh press, for a hop to act on)
     const airborne = n === 0 && !this.touching;
     if (airborne) {
       // keys held since well before take-off (pushing, braking) don't flip you until you press them again
-      if (this.airT === 0) { this.heldAtTakeoff.push = !!ctl.push && !(t - this.pushAt < 0.5); this.heldAtTakeoff.brake = !!ctl.brake && !(t - this.brakeAt < 0.5); this.flipped = false; this.flipA = 0; this.spinW = null; this.landCk = 0; }
+      if (this.airT === 0) { this.heldAtTakeoff.push = !!ctl.push && !(t - this.pushAt < 0.5); this.heldAtTakeoff.brake = !!ctl.brake && !(t - this.brakeAt < 0.5); this.flipped = false; this.flipA = 0; this.spinW = null; this.landCk = 0; this.spunYaw = 0; this.flipOn = 0; this.bigAir = false; this.flipAsk = 0; this.flipMore = false;
+        // (for a hop: a press of left or right in the moment before it counts as asking for a turn, steering held for
+        // longer does not; and the turn is squared up to the way it is going, so it lands on a true quarter)
+        if (!(this.steerHeld && t - this.steerAt < 0.2)) this.hopTap = 0;
+        const d = hsp > 2 ? Math.atan2(v.z * fwx - v.x * fwz, v.x * fwx + v.z * fwz) : 0; this.hopOff = Math.round(d / (Math.PI / 2)) * Math.PI / 2 - d; }
       if (this.heldAtTakeoff.push && !ctl.push) this.heldAtTakeoff.push = false;
       if (this.heldAtTakeoff.brake && !ctl.brake) this.heldAtTakeoff.brake = false;
       this.airT += dt;
@@ -298,16 +325,32 @@ export class Trolley {
         // can flip and spin at once: the flip goes on about the cross axis while that axis swings round with the spin.
         // (Read back from the body each step instead, the flip would leak into the roll as the axes turned.)
         if (this.spinW == null) { this.airP = w.x * rtx + w.y * rty + w.z * rtz; this.airR = -(w.x * fwx + w.y * fwy + w.z * fwz); this.spinW = w.y - (rty * this.airP - fwy * this.airR); }
-        if (yin) { if (yin * this.spinW < 6.5) this.spinW += yin * 12 * auth * dt; } else this.spinW *= 1 - 2.2 * dt;
-        // coming in to land out of a spin, it is brought round to the nearest of facing the way it is going or dead
-        // backwards, so that it lands rolling and not sideways
-        if (this.landIn < 0.3 && Math.abs(this.spinW) > 0.4 && hsp > 2) {
-          const d = Math.atan2(v.z * fwx - v.x * fwz, v.x * fwx + v.z * fwz), err = Math.round(d / Math.PI) * Math.PI - d;
-          this.spinW += (err / Math.max(0.05, this.landIn - 0.03) - this.spinW) * Math.min(1, 10 * dt);
-        }
-        let nlx = this.airP, nlz = this.airR;
         // how long until it comes down: looked up a few times a second, counted down in between
         if ((this.landCk -= dt) <= 0) { this.landCk = 0.05; this.landIn = this.timeToLand(p, v); } else this.landIn -= dt;
+        if (this.landIn > FLIP_ROOM) this.bigAir = true; // a proper jump, whatever it was that launched it
+        // Spins. In a hop it turns in quarters: each fresh press of left or right asks for one more, and it is turned
+        // to face exactly there before it comes down: square across the way it is going, which lands it sliding, or
+        // after two, dead backwards. Out of fakie a hop turns it round to face forwards without being asked, unless
+        // a press asks for something else. Off a ramp (or a hop that turns out to have a proper jump's worth of air
+        // under it), left and right spin it for as long as they are held, as they always have, and it is brought
+        // round to the nearest quarter as it comes in to land.
+        const QT = Math.PI / 2;
+        if (this.hopAir && !this.bigAir) {
+          if (this.hopTap) { this.hopQ = clamp((this.hopAuto ? 0 : this.hopQ) + this.hopTap, -2, 2); this.hopAuto = false; }
+          const want = clamp((this.hopQ * QT + this.hopOff - this.spunYaw) / 0.05, -13, 13); // smartly: a hop is not long
+          this.spinW += clamp(want - this.spinW, -110 * dt, 110 * dt);
+        } else {
+          if (yin) { if (yin * this.spinW < 6.5) this.spinW += yin * 12 * auth * dt; } else this.spinW *= 1 - 2.2 * dt;
+          if (this.landIn < 0.3 && Math.abs(this.spinW) > 0.4 && hsp > 2) {
+            const d = Math.atan2(v.z * fwx - v.x * fwz, v.x * fwx + v.z * fwz), dir = Math.abs(this.spinW) > 2 ? Math.sign(this.spinW) : yin, left = Math.max(0.05, this.landIn - 0.03);
+            let target = Math.round(d / QT) * QT;
+            if (dir) { const ahead = (dir > 0 ? Math.ceil(d / QT - 0.06) : Math.floor(d / QT + 0.06)) * QT; if (Math.abs(ahead - d) / left < 8) target = ahead; } // on round to the next one, if that is within reach
+            this.spinW += (clamp((target - d) / left, -12, 12) - this.spinW) * Math.min(1, 10 * dt);
+          }
+        }
+        this.hopTap = 0;
+        this.spunYaw += this.spinW * dt;
+        let nlx = this.airP, nlz = this.airR;
         const gx = p.x, gz = p.z, e = 0.8, W2 = C.world, hx2 = W2.groundY(gx + e, gz) - W2.groundY(gx - e, gz), hz2 = W2.groundY(gx, gz + e) - W2.groundY(gx, gz - e);
         let gnx = -hx2, gny = 2 * e, gnz = -hz2; const gl = Math.hypot(gnx, gny, gnz); gnx /= gl; gny /= gl; gnz /= gl;
         // (while it is spinning, "level" means level with the horizon: the lie of the land under a spinning trolley
@@ -317,16 +360,28 @@ export class Trolley {
         // Flips: it turns over for as long as push or brake is held, so how long you hold is how far round it goes.
         // What the game does for you: let go the wrong way up and it carries on round to the right way up; let go
         // near the right way up and it is brought square to the ground; and when the ground is coming it finishes the
-        // turn it is on by itself. From level, the buttons only work with air enough for a whole flip under it, so a
-        // hop or a speed bump can't put it on its roof.
+        // turn it is on by itself, as fast as it can. What it no longer does is refuse a flip there is not quite air
+        // for. The buttons wake up on a proper jump (never a hop or a speed bump) and stay awake until half a second
+        // before it comes down; a flip begun in the last of that lands short.
         const A = Math.abs(this.flipA), going = A >= 0.5, way = Math.sign(this.flipA) || pin;
         const off = A - Math.round(A / TAU) * TAU, near = Math.abs(off) < 1.3; // how far from the nearest time it is the right way up
         const togo = near ? Math.max(0, -off) : TAU * Math.ceil(A / TAU) - A;
-        const mustFinish = going && togo / 14 + 0.12 > this.landIn, another = pin === way && going && near && off > -0.5;
-        const turning = pin && !mustFinish && (going ? !(another && this.landIn < 0.62) : this.landIn > 0.62);
+        // (a press takes hold if it is already turning over, or if it is level and the buttons are awake)
+        if (!pin) this.flipOn = 0; else if (this.flipOn !== pin) this.flipOn = (this.flipped && !near) || (this.bigAir && this.landIn > FLIP_START) ? pin : 0;
+        // (whether a held flip may go round again is settled once, as it comes up to upright: asked any later and it
+        // would be too far over to stop. It may if there is time, near enough, for what is left of this turn and the
+        // whole of the next, flat out; "what is left" being measured against the ground, since a trolley that left
+        // the ramp nose up has further to go forwards than backwards.)
+        const upright = A > 3 && near && off > -0.5, nth = Math.round(A / TAU);
+        if (upright && this.flipAsk !== nth) { this.flipAsk = nth; this.flipMore = this.landIn > (TAU - way * Math.asin(clamp(pitchErr, -1, 1))) / 14 + 0.02; }
+        const mustFinish = going && togo / 14 + 0.12 > this.landIn;
+        const turning = this.flipOn && !mustFinish && !(upright && pin === way && !this.flipMore);
         if (turning) { nlx += clamp(pin * 10 - nlx, -50 * dt, 50 * dt); this.flipped = true; }
         else if (!this.flipped) { nlx *= 1 - 2.2 * dt; if (upy > 0) nlx += -pitchErr * 5.5 * dt; } // an ordinary jump: left to hang
-        else if (near) nlx += (-pitchErr * 40 - nlx * 9) * dt;
+        else if (near) { // brought square to the ground: gently while there is time, and in time when there is not
+          if (this.landIn > 0.45) nlx += (-pitchErr * 40 - nlx * 9) * dt;
+          else { const want = clamp(-Math.asin(clamp(pitchErr, -1, 1)) / Math.max(0.06, this.landIn - 0.08), -14, 14); nlx += clamp(want - nlx, -60 * dt, 60 * dt); }
+        }
         else { const want = way * clamp(togo / Math.max(0.08, this.landIn - 0.1), 5, 14); nlx += clamp(want - nlx, -60 * dt, 60 * dt); }
         this.flipA += nlx * dt;
         const squaring = this.flipped && !turning;
@@ -351,6 +406,8 @@ export class Trolley {
       this.safe.q.copy(b.rotation());
     }
   }
+  // whether push and brake would start a flip, or carry one on, just now (the pads say FRONT and BACK while they would)
+  get flipOpen() { return this.airT > 0.1 && (this.flipped ? this.landIn > 0.3 : this.bigAir && this.landIn > FLIP_START); }
   // seconds until the ground comes up to meet it, on the path it is on now (the lie of the land only: not cars or ramps)
   timeToLand(p, v) {
     const W = C.world, h0 = 0.5 * this.s; let t0 = 0, d0 = p.y - h0 - W.groundY(p.x, p.z);
@@ -420,7 +477,7 @@ export class Trolley {
     V.root.quaternion.copy(this.previousRotation).slerp(this.currentRotation, blend);
     for (const W of this.wheels) {
       const vw = V.wheels[W.i]; if (W.gone) continue;
-      vw.pivot.rotation.y = -(W.front ? (W.phiEff || 0) : 0);
+      vw.pivot.rotation.y = -(W.swivel ? (W.phiEff || 0) : W.phi);
       vw.wheel.rotation.x -= (W.roll || 0) / (TD.r * this.s) * dtR;
     }
     V.basket.scale.y = 0.72 + 0.28 * this.hp.basket; V.basket.position.y = -(1 - V.basket.scale.y) * 0.1; V.basket.rotation.z = (1 - this.hp.basket) * 0.09; V.basket.rotation.x = (1 - this.hp.basket) * 0.05;

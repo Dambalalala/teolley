@@ -1,5 +1,5 @@
-import { C } from './core.js?v=slim';
-import { clamp } from './util.js?v=slim';
+import { C } from './core.js?v=fakie';
+import { clamp } from './util.js?v=fakie';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -119,28 +119,32 @@ export class Audio {
     this.intensity = st.active ? clamp((sp - 2.5) / 15, 0, 1) : 0.05; this.int += (this.intensity - this.int) * Math.min(1, dt * 1.2);
   }
   // ---------- music ----------
-  // One sequencer and a running order. A tune says how fast it goes, how loud each of its five layers is for a
-  // given intensity (how fast the trolley is going), what to play on each step and how many times round it goes
-  // before the next one comes on.
+  // One sequencer. A tune says how fast it goes, how loud each of its five layers is for a given intensity (how fast
+  // the trolley is going) and what to play on each step, and it goes round and round until another is put on.
   startMusic() {
     const A = this.ctx; this.step = 0; this.next = A.currentTime + 0.1;
     this.layers = []; for (let k = 0; k < 5; k++) { const g = A.createGain(); g.gain.value = 0; g.connect(this.musBus); this.layers.push(g); }
     this.tuneName = TUNES[this.tuneName] ? this.tuneName : 'muzak'; this.tune = TUNES[this.tuneName];
     this.timer = setInterval(() => this.schedule(), 40);
   }
-  nextTune() {
-    const name = PLAYLIST[(PLAYLIST.indexOf(this.tuneName) + 1) % PLAYLIST.length];
-    this.tuneName = name; this.tune = TUNES[name]; this.step = 0; this.next += 0.7; // and a breath between them
+  // One song a run. They come out of a hat, so each gets a turn before any comes round again and the same one never
+  // plays twice running. A run that was over in moments keeps its song, so that trying again and again doesn't turn
+  // into flicking through the wireless. (last: how many seconds the run before lasted.)
+  newRun(last) {
+    if (this.picked && last < 10) return; this.picked = true;
+    if (!this.hat || !this.hat.length) {
+      const h = this.hat = Object.keys(TUNES); for (let i = h.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; }
+      const z = h.length - 1; if (z > 0 && h[z] === this.tuneName) [h[0], h[z]] = [h[z], h[0]]; // (not the one that has just been on)
+    }
+    this.tuneName = this.hat.pop(); this.tune = TUNES[this.tuneName]; this.step = 0;
+    if (this.ok) this.next = this.ctx.currentTime + 0.25; // and a breath before it starts
   }
   schedule() {
     if (!this.ok || this.muted || document.hidden || this.ctx.state !== 'running') return;
     const A = this.ctx, I = this.int, L = this.layers, t0 = A.currentTime, beat = tune => 60 / (typeof tune.bpm === 'function' ? tune.bpm(I) : tune.bpm) / tune.div;
-    let tune = this.tune, spb = beat(tune);
+    const tune = this.tune, spb = beat(tune);
     if (this.next < t0) { const missed = Math.ceil((t0 - this.next) / spb); this.step += missed; this.next += missed * spb; }
-    while (this.next < A.currentTime + 0.12) {
-      if (this.step >= tune.len * tune.reps) { this.nextTune(); tune = this.tune; spb = beat(tune); continue; }
-      tune.play(this, this.step % tune.len, this.next, I, spb, L); this.step++; this.next += spb;
-    }
+    while (this.next < A.currentTime + 0.12) { tune.play(this, this.step % tune.len, this.next, I, spb, L); this.step++; this.next += spb; }
     const lv = tune.levels(I); for (let k = 0; k < 5; k++) L[k].gain.setTargetAtTime(lv[k], t0, 0.4);
   }
   note(f, t, dur, kind, bus, vol) {
@@ -189,7 +193,7 @@ export class Audio {
     const A = this.ctx;
     if (kind === 'kick' || kind === 'tom') { const tom = kind === 'tom', o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(tom ? 128 : 140, t); o.frequency.exponentialRampToValueAtTime(tom ? 72 : 42, t + (tom ? 0.09 : 0.12)); g.gain.setValueAtTime((tom ? 0.3 : 0.35) * k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (tom ? 0.17 : 0.22)); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.25); }
     else {
-      const [type, hz, q, d, vol] = { hat: ['highpass', 7000, 1, 0.04, 0.05], snare: ['bandpass', 1800, 1, 0.16, 0.16], spoon: ['bandpass', 3400, 4, 0.022, 0.09], brush: ['bandpass', 5200, 0.8, 0.09, 0.04] }[kind];
+      const [type, hz, q, d, vol] = { hat: ['highpass', 7000, 1, 0.04, 0.05], snare: ['bandpass', 1800, 1, 0.16, 0.16], spoon: ['bandpass', 3400, 4, 0.022, 0.09], brush: ['bandpass', 5200, 0.8, 0.09, 0.04], clap: ['bandpass', 1350, 1.3, 0.1, 0.12], ohat: ['highpass', 6200, 1, 0.22, 0.04], shaker: ['highpass', 5000, 0.7, 0.045, 0.03] }[kind];
       const s = A.createBufferSource(); s.buffer = this.noise; const f = A.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q; const g = A.createGain();
       g.gain.setValueAtTime(vol * k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random()); s.stop(t + d + 0.02);
     }
@@ -212,11 +216,78 @@ const SWING = {
   tune: [[72, 0, 69, 72, 0, 77, 76, 0, 74, 72, 0, 0], [74, 0, 0, 69, 0, 74, 77, 0, 0, 76, 0, 74], [70, 0, 74, 79, 0, 0, 77, 0, 74, 70, 0, 0], [72, 0, 0, 76, 0, 79, 82, 0, 0, 81, 0, 79],
     [81, 0, 77, 72, 0, 69, 72, 0, 0, 77, 0, 0], [74, 0, 70, 74, 0, 77, 79, 0, 0, 77, 0, 74], [79, 0, 0, 70, 0, 0, 76, 0, 0, 72, 0, 74], [77, 0, 0, 0, 0, 0, 72, 0, 0, 65, 0, 0]],
 };
-// the running order; each goes round `reps` times, about a minute, before the next
-const PLAYLIST = ['muzak', 'jig', 'swing'];
+// ---- A head-nodder off a dusty sampler, in the manner of J Dilla: eight bars of Dbmaj9, C7 with everything on it,
+// Fm9, then Bbm9 to an Eb sus. Nothing sits on the grid: kicks rush or drag, the snare is late, the hats hurry, the
+// piano is rolled in behind the beat and ducks under every kick, and the lot wobbles in pitch like a worn record.
+// The hook is the shop tannoy's bing-bong, chopped up. Get some speed up and a duck joins in on talkbox.
+// Each entry is [step in the bar (sixteenths), ...]; drum timings are [step, how far off the grid in steps, how hard].
+const WONKY = {
+  chords: [[[53, 56, 60, 63]], [[52, 58, 63, 68]], [[51, 55, 56, 60]], [[56, 60, 61, 65], [61, 65, 68, 70]]],
+  keys: [[[0, 0, 1, 5.5], [7, 0, 0.45, 2], [10, 0, 0.6, 3.5]], [[0, 0, 1, 5.5], [7, 0, 0.45, 2], [10, 0, 0.6, 3.5]], [[0, 0, 1, 5.5], [7, 0, 0.45, 2], [10, 0, 0.6, 3.5]], [[0, 0, 1, 5], [6, 0, 0.45, 1.6], [8, 1, 0.9, 4.5], [14, 1, 0.5, 1.8]]], // [step, which chord, how hard, how long]
+  bass: [ // [step, note, how long, how hard]
+    [[0, 37, 5.5], [7, 37, 1.2, 0.7], [10, 44, 2.4], [13, 49, 1, 0.6]], [[0, 36, 4.5], [6, 36, 1.2, 0.7], [8, 40, 2.4], [11, 44, 2], [14, 40, 1.6, 0.85]],
+    [[0, 41, 6], [7, 41, 1.2, 0.7], [10, 39, 1.8], [12, 36, 1.8], [14, 32, 1.8]], [[0, 34, 5], [6, 34, 1.4, 0.7], [8, 39, 4.2], [13, 39, 0.9, 0.6], [14, 38, 1.8, 0.9]],
+    [[0, 37, 5.5], [7, 37, 1.2, 0.7], [10, 44, 2.4], [13, 49, 1, 0.6]], [[0, 36, 4.5], [6, 36, 1.2, 0.7], [8, 40, 2.4], [11, 44, 2], [14, 40, 1.6, 0.85]],
+    [[0, 41, 6], [7, 41, 1.2, 0.7], [10, 39, 1.8], [12, 36, 1.8], [14, 32, 1.8]], [[0, 34, 3.2], [4, 46, 1, 0.7], [8, 39, 3], [12, 41, 0.9, 0.8], [13, 39, 0.9, 0.7], [14, 38, 1.8, 0.9]]],
+  kick: [[[0, 0, 1], [6, 0.28, 0.8], [10, -0.1, 1], [15, 0.22, 0.7]], [[0, 0.04, 1], [3, 0.3, 0.65], [7, -0.08, 0.9], [10, 0.02, 1]], [[0, 0, 1], [6, 0.28, 0.8], [9, 0.3, 0.7], [10, 0.08, 1]], [[0, 0, 1], [3, 0.3, 0.65], [8, 0.02, 1], [10, 0.1, 0.9]]],
+  kicks: [0, 1, 0, 2, 0, 1, 0, 3], // which of those in which bar
+  ghost: { 1: [[15, 0.12, 0.28]], 2: [[9, 0.34, 0.22]], 5: [[15, 0.12, 0.28]], 6: [[9, 0.34, 0.22]], 7: [[13, 0.3, 0.3], [14, 0.25, 0.45], [15, 0.2, 0.65]] }, // quiet snares in between, and a roll back in
+  hat: [0.5, 0, 1, 0.28, 0.5, 0, 1, 0, 0.5, 0.22, 1, 0, 0.5, 0, 1, 0.3],
+  chime: [ // [step, note, how long, how hard]
+    [[2, 80, 3.5], [7, 77, 5]], [[2, 80, 3.5], [7, 76, 5]], [[2, 79, 3.5], [7, 75, 4.5], [14, 72, 1.6, 0.7]], [[0, 77, 0.8, 0.8], [1, 77, 0.8, 0.6], [2, 77, 3], [8, 80, 2.6], [11, 82, 2.6], [14, 84, 2]],
+    [[2, 80, 3.5], [7, 77, 5]], [[2, 80, 2], [4, 80, 1.5, 0.6], [7, 76, 3]], [[2, 79, 3.5], [7, 75, 4.5]], [[0, 77, 0.8, 0.8], [1, 77, 0.8, 0.6], [2, 77, 3]]],
+  duck: { 3: [[15, 72, 0.8]], 5: [[10, 72, 1.2], [12, 75, 1.2], [14, 72, 2.2, 1]], 7: [[9, 77, 1.2], [11, 75, 1.2], [13, 72, 3, 1]] }, // [step, note, how long, whether it droops]
+};
+// the worn-record end of it: the piano goes through a soft low-pass and a gain that the kick drum pushes down, and
+// everything with a pitch is wobbled slightly by one slow oscillator
+function dusty(a, L) {
+  const A = a.ctx, lp = A.createBiquadFilter(), pump = A.createGain(), wow = A.createOscillator(), cents = A.createGain();
+  lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.6; pump.connect(lp); lp.connect(L[0]);
+  wow.frequency.value = 0.55; cents.gain.value = 9; wow.connect(cents); wow.start();
+  return { keys: pump, wow: cents };
+}
+// electric piano: a bark at the front of the note dying away into a hum
+function rhodes(a, fx, f, t, dur, vol) {
+  const A = a.ctx, o = A.createOscillator(), m = A.createOscillator(), mg = A.createGain(), g = A.createGain();
+  o.frequency.value = f; m.frequency.value = f; mg.gain.setValueAtTime(f * 1.5, t); mg.gain.exponentialRampToValueAtTime(f * 0.25, t + 0.3);
+  m.connect(mg); mg.connect(o.frequency); fx.wow.connect(o.detune); fx.wow.connect(m.detune);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(vol * 0.45, t + Math.min(0.35, dur * 0.5)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(fx.keys); o.start(t); m.start(t); o.stop(t + dur + 0.05); m.stop(t + dur + 0.05);
+}
+// bass: round, scooped up into each note, with a quiet octave on top so that a phone's speaker has something to play
+function subBass(a, f, t, dur, bus, vol) {
+  const A = a.ctx, o = A.createOscillator(), o2 = A.createOscillator(), g2 = A.createGain(), lp = A.createBiquadFilter(), g = A.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(f * 0.92, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06);
+  o2.frequency.setValueAtTime(f * 1.84, t); o2.frequency.exponentialRampToValueAtTime(f * 2, t + 0.06); g2.gain.value = 0.4;
+  lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.8;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.setValueAtTime(vol, t + Math.max(0.03, dur - 0.07)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(bus); o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+}
+// one note of the tannoy's bing-bong: a struck bar that would ring on, cut off dead the way a chopped sample is
+function chime(a, fx, f, t, dur, bus, vol) {
+  const A = a.ctx, g = A.createGain();
+  for (const [ratio, v, ring] of [[1, 1, 0.5], [2.76, 0.28, 0.06], [5.4, 0.1, 0.025]]) {
+    const o = A.createOscillator(), og = A.createGain(); o.frequency.value = f * ratio; fx.wow.connect(o.detune);
+    og.gain.setValueAtTime(v, t); og.gain.setTargetAtTime(0, t + 0.004, ring); o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.03);
+  }
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.setValueAtTime(vol, t + Math.max(0.01, dur - 0.02)); g.gain.linearRampToValueAtTime(0, t + dur);
+  g.connect(bus);
+}
+// the duck: a buzz through two moving mouth shapes, so each note says "wak", or "waow" if it droops
+function duck(a, f, t, dur, bus, vol, droop) {
+  const A = a.ctx, o = A.createOscillator(), mix = A.createGain(), g = A.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.22, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05); if (droop) o.frequency.exponentialRampToValueAtTime(f * 0.8, t + dur);
+  for (const [hz0, hz1, hz2, q, v] of [[700, 1700, 900, 6, 1], [2300, 3000, 2400, 9, 0.35]]) {
+    const bp = A.createBiquadFilter(), bg = A.createGain(); bp.type = 'bandpass'; bp.Q.value = q; bg.gain.value = v;
+    bp.frequency.setValueAtTime(hz0, t); bp.frequency.exponentialRampToValueAtTime(hz1, t + Math.min(0.07, dur * 0.4)); bp.frequency.exponentialRampToValueAtTime(hz2, t + dur);
+    o.connect(bp); bp.connect(bg); bg.connect(mix);
+  }
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  mix.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+}
 export const TUNES = {
   muzak: {
-    bpm: 116, div: 4, len: 64, reps: 7,
+    bpm: 116, div: 4, len: 64,
     levels: I => [0.9 - I * 0.35, clamp((I - 0.12) * 3, 0, 1) * 0.9, clamp((I - 0.3) * 3, 0, 1), clamp((I - 0.6) * 3, 0, 1) * 0.6, clamp((I - 0.82) * 5, 0, 1) * 0.6],
     play(a, st, t, I, spb, L) {
       const bar = Math.floor(st / 16), s = st % 16, ch = BOSSA.chords[bar];
@@ -228,9 +299,36 @@ export const TUNES = {
       if (s === 2 || s === 7 || s === 11) for (const m of ch.slice(0, 3)) a.note(mtof(m + 12), t, spb * 0.9, 'stab', L[4], 0.04);
     },
   },
+  // piano and crackle, then bass, then the drums, then the tannoy, then the duck and a shaker
+  wonky: {
+    bpm: I => 86 + 6 * I, div: 4, len: 128,
+    levels: I => [0.85 - I * 0.2, clamp(I * 8, 0, 1) * 0.95, clamp((I - 0.08) * 5, 0, 1), clamp((I - 0.32) * 3, 0, 1) * 0.8, clamp((I - 0.6) * 4, 0, 1) * 0.85],
+    play(a, st, t, I, spb, L) {
+      const fx = a.dust || (a.dust = dusty(a, L)), W = WONKY, bar = st >> 4, s = st & 15, at = off => t + off * spb, now = a.ctx.currentTime;
+      // piano: each chord rolled from the bottom up, behind the beat
+      for (const [q, c, v, n] of W.keys[bar & 3]) if (q === s) W.chords[bar & 3][c].forEach((m, i) => rhodes(a, fx, mtof(m), at(0.12) + i * 0.011, spb * n, 0.05 * v));
+      if (Math.random() < 0.55) a.drum('spoon', t + Math.random() * spb, L[0], 0.03 + Math.random() * 0.09); // crackle
+      for (const [q, m, n, v = 1] of W.bass[bar]) if (q === s) subBass(a, mtof(m), at(q === 14 ? 0.3 : 0.16), spb * n, L[1], 0.1 * v);
+      // drums; they drop out for the back half of the last bar and are rolled back in
+      const D = L[2], out = bar === 7 && s >= 8;
+      for (const [q, off, v] of W.kick[W.kicks[bar]]) if (q === s) { const tk = at(off); a.drum('kick', tk, D, 1.1 * v); fx.keys.gain.setValueAtTime(0.55, tk); fx.keys.gain.linearRampToValueAtTime(1, tk + 0.22); }
+      if (s === 4 || s === 12) {
+        const ts = at(s === 4 ? 0.18 : 0.21); a.drum('snare', ts, D, 1); a.tone(190, 0.09, 'triangle', 0.07, 130, Math.max(0, ts - now), D);
+        if (s === 12) for (let i = 0; i < 3; i++) a.drum('clap', ts - 0.03 + i * 0.011, D, 0.5 + i * 0.25);
+      }
+      for (const [q, off, v] of W.ghost[bar] || []) if (q === s) a.drum('snare', at(off), D, v);
+      if (W.hat[s] && !out) a.drum((bar & 3) === 3 && s === 6 ? 'ohat' : 'hat', at(s % 4 === 2 ? -0.07 : s % 2 ? 0.28 : 0.03), D, W.hat[s] * (0.75 + 0.25 * I));
+      // the tannoy, and the duck
+      if (I > 0.28) for (const [q, m, n, v = 1] of W.chime[bar]) if (q === s) chime(a, fx, mtof(m), at(0.1), spb * n, L[3], 0.04 * v);
+      if (I > 0.55) {
+        for (const [q, m, n, droop] of W.duck[bar] || []) if (q === s) duck(a, mtof(m), at(0.2), spb * n, L[4], 0.08, droop);
+        if (!out) a.drum('shaker', at(-0.04), L[4], s % 2 ? 1 : 0.5);
+      }
+    },
+  },
   // plucked bass and strings, a clarinet with the tune, brushes, a glockenspiel, and brass when it gets going
   swing: {
-    bpm: I => 108 + 18 * I, div: 3, len: 96, reps: 4,
+    bpm: I => 108 + 18 * I, div: 3, len: 96,
     levels: I => [0.95 - I * 0.3, 0.42 + clamp(I * 3, 0, 1) * 0.48, clamp((I - 0.2) * 3, 0, 1) * 0.9, clamp((I - 0.45) * 3, 0, 1) * 0.75, clamp((I - 0.72) * 4, 0, 1) * 0.75],
     play(a, st, t, I, spb, L) {
       const bar = Math.floor(st / 12), q = st % 12, [name, bass] = SWING.bars[bar], ch = SWING.chords[name], notes = SWING.tune[bar];
@@ -245,7 +343,7 @@ export const TUNES = {
   },
   // 6/8, two eight-bar parts each played twice; it speeds up as you do
   jig: {
-    bpm: I => 104 + 26 * I, div: 3, len: 192, reps: 2,
+    bpm: I => 104 + 26 * I, div: 3, len: 192,
     levels: I => [0.85 - I * 0.3, clamp((I - 0.08) * 4, 0, 1) * 0.9, clamp((I - 0.3) * 3, 0, 1) * 0.9, clamp((I - 0.5) * 3, 0, 1) * 0.8, clamp((I - 0.72) * 4, 0, 1) * 0.8],
     play(a, st, t, I, spb, L) {
       const bar = Math.floor(st / 6), q = st % 6, part = bar < 16 ? JIG.A : JIG.B, notes = part.tune[bar % 8], ch = JIG.chords[part.ch[bar % 8]];
