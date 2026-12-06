@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=fakie';
-import { buildTextures, TX } from './textures.js?v=fakie';
-import { flushStatics, mats } from './terrain.js?v=fakie';
-import { FX } from './fx.js?v=fakie';
-import { Props } from './props.js?v=fakie';
-import { Shopping } from './shopping.js?v=fakie';
-import { Audio } from './audio.js?v=fakie';
-import { Game, LEVELS } from './game.js?v=fakie';
-import { Input } from './input.js?v=fakie';
-import { Cam } from './camera.js?v=fakie';
-import { HUD } from './hud.js?v=fakie';
-import { UI } from './ui.js?v=fakie';
-import { Select } from './select.js?v=fakie';
-import { makeContactShadow } from './shadows.js?v=fakie';
+import { C } from './core.js?v=fresh';
+import { buildTextures, TX } from './textures.js?v=fresh';
+import { flushStatics, mats } from './terrain.js?v=fresh';
+import { FX } from './fx.js?v=fresh';
+import { Props } from './props.js?v=fresh';
+import { Shopping } from './shopping.js?v=fresh';
+import { Audio } from './audio.js?v=fresh';
+import { Game, LEVELS } from './game.js?v=fresh';
+import { Input } from './input.js?v=fresh';
+import { Cam } from './camera.js?v=fresh';
+import { HUD } from './hud.js?v=fresh';
+import { UI } from './ui.js?v=fresh';
+import { Select } from './select.js?v=fresh';
+import { makeContactShadow } from './shadows.js?v=fresh';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -147,6 +147,7 @@ async function boot() {
   C.game.toMenu('title');
   let width = 0, height = 0, pixelRatio = 0, quality = 1, frameTime = 16.7, qualityTime = 0, resizePending = false;
   let last = 0, acc = 0, gameAcc = 0, audioAcc = 0, contextLost = false, dirty = true, previousScreen;
+  C.pace = { frames: 0, time: 0, slow: 0 };
   const bufferSize = new T.Vector2(), roadPosition = {}, road = {}, audioState = {}, sparkPoint = {};
   function resize() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
@@ -183,12 +184,13 @@ async function boot() {
   }
   function frame(now) {
     const elapsed = last ? (now - last) / 1000 : 0; last = now;
-    if (contextLost || document.hidden) return;
+    if (contextLost || document.hidden || frozen) return;
     if (resizePending) { resizePending = false; resize(); }
     const dt = Math.min(MAX_STEPS * DT, elapsed);
     step(dt);
     const game = C.game;
     if (elapsed > 0 && game.state === 'run' && !game.paused) {
+      C.pace.frames++; C.pace.time += elapsed; if (elapsed > 0.034) C.pace.slow++; // (shown on the pause screen: frames a second this run)
       frameTime += (Math.min(70, elapsed * 1000) - frameTime) * Math.min(1, dt * 3);
       qualityTime += dt;
       if (qualityTime >= 4) {
@@ -280,7 +282,6 @@ async function boot() {
         C.props.update(GAME_DT, C.time, true);
         C.world.update?.(GAME_DT, C.time);
         game.update(GAME_DT, C.time);
-        emitTrolleyFx();
       }
     }
     C.fx.update(dtR * (game.slowmo > 0 ? 0.35 : 1));
@@ -296,14 +297,7 @@ async function boot() {
     phys.physicsPipeline.step(phys.gravity, phys.integrationParameters, phys.islands, phys.broadPhase,
       phys.narrowPhase, phys.bodies, phys.colliders, phys.impulseJoints, phys.multibodyJoints, phys.ccdSolver, C.events);
   }
-  function emitTrolleyFx() {
-    const tr = C.trolley; if (!tr.touching) return;
-    for (const W of tr.wheels) if (W.gone && tr.speed() > 3 && Math.random() < 0.7) {
-      tr.local(W.lx, -0.47 * tr.s, W.lz, sparkPoint);
-      C.fx.emit('spark', sparkPoint.x, sparkPoint.y, sparkPoint.z, 0, 1.2, 0, 2, 1.6);
-    }
-  }
-  let skipRender = false;
+  let skipRender = false, frozen = false; // (frozen: the tests step the game themselves)
   function render(dtR) {
     if (!scene || !C.trolley) return;
     const tr = C.trolley, game = C.game;
@@ -336,7 +330,7 @@ async function boot() {
     for (const t of W.turbines) t.rotation.z += drawDt * 0.9;
     renderer.render(scene, camera);
     C.hud.draw(dtR);
-    { const tr = C.trolley, g = C.game; C.ui.flipPads(!!tr && g.state === 'run' && !g.paused && tr.flipOpen); C.ui.fakiePads(!!tr && g.state === 'run' && !g.paused && tr.fakie); }
+    { const tr = C.trolley, g = C.game; C.ui.flipPads(!!tr && g.state === 'run' && !g.paused && tr.flipOpen); }
   }
   function updateAudio(dt) {
     if (!C.audio.ok || !C.trolley) return;
@@ -345,7 +339,7 @@ async function boot() {
       const tr = C.trolley, game = C.game, p = tr.vis.root.position, W = C.world;
       const active = (game.state === 'push' || game.state === 'run' || game.state === 'over') && !game.paused;
       let bump = 0;
-      for (const wheel of tr.wheels) bump += Math.abs(wheel.comp - 0.01) * 20;
+      for (const wheel of tr.wheels) if (wheel.contact) bump += Math.abs(wheel.comp - 0.01) * 20;
       const L = active ? W.locate(p.x, p.z, roadPosition) : roadPosition;
       const surface = active && Math.abs(L.d) > W.roadAt(L.s, road).w ? 'pave' : 'road';
       audioState.active = active;
@@ -355,13 +349,12 @@ async function boot() {
       audioState.bump = Math.min(1, bump);
       audioState.wet = tr.submerged;
       audioState.surface = surface;
-      audioState.squeak = (tr.key === 'pensioner' ? 0.6 : 0) + (tr.wheels.some(wheelSticks) ? 1 : 0);
+      audioState.squeak = tr.key === 'pensioner' ? 0.6 : 0;
       audioState.slide = active && tr.slide ? Math.min(1, tr.slide.side / 0.7) : 0;
       C.audio.update(audioAcc, audioState);
       audioAcc = 0;
     }
   }
-  function wheelSticks(wheel) { return wheel.stick > 0; }
   $('loading').classList.add('hidden');
   requestAnimationFrame(loop);
   // Expose automation tools only when explicitly enabled.
@@ -376,6 +369,7 @@ async function boot() {
     vel: (vx, vy, vz) => C.trolley.body.setLinvel({ x: vx, y: vy, z: vz }, true),
     sim: (sec, k) => { window.__trolley.keys(k || {}); const n = Math.round(sec * 60); for (let i = 0; i < n; i++) step(1 / 60); return window.__trolley.get(); },
     render: on => { skipRender = !on; },
+    freeze: on => { frozen = on; },
     frame: () => render(1 / 60),
     world: () => C.world, C,
   };

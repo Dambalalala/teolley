@@ -1,13 +1,16 @@
-import { C, G, ig, ALL } from './core.js?v=fakie';
-import { TAU } from './util.js?v=fakie';
-import { ITEMS, makeItemMesh } from './models.js?v=fakie';
+import { C, G, ig, ALL } from './core.js?v=fresh';
+import { TAU } from './util.js?v=fresh';
+import { ITEMS, makeItemMesh } from './models.js?v=fresh';
 const T = C.T;
 
-// Floating pickups along the route, and the shopping that physically rattles about in the basket.
+// Floating pickups along the route, and the shopping in the basket. The shopping rides in the basket as part of the
+// trolley, rattling a little, and stays put however the trolley is thrown about. In a crash it is tipped out, and
+// only then does it become loose things for the physics to throw around.
+const SLOTS = [[-0.11, -0.2], [0.12, -0.15], [0, 0.08], [-0.12, 0.24], [0.11, 0.26]]; // where things sit on the basket floor (x, z)
 export class Shopping {
   constructor() {
-    this.pickups = []; this.items = []; // items: {k, body, mesh, state:'basket'|'loose', lostT, looseT}
-    this.mouth = {}; this.itemLocal = {};
+    this.pickups = []; this.items = []; // items: {k, mesh, state: 'basket' | 'loose', body, handle}
+    this.mouth = {}; this.at = {}; this.lift = 0;
     const ringG = new T.TorusGeometry(0.42, 0.04, 6, 24); ringG.rotateX(Math.PI / 2);
     this.ringMat = new T.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.85 });
     for (const sp of C.world.pickups) {
@@ -19,30 +22,36 @@ export class Shopping {
   }
   reset() {
     for (const p of this.pickups) { p.taken = false; p.g.visible = true; }
-    for (const it of this.items) this.removeItem(it, true);
-    this.items = [];
+    for (const it of this.items) this.removeItem(it);
+    this.items = []; this.lift = 0;
   }
-  removeItem(it, keepList) { C.phys.removeRigidBody(it.body); C.scene.remove(it.mesh); C.colInfo.delete(it.handle); if (!keepList) this.items.splice(this.items.indexOf(it), 1); }
+  removeItem(it) {
+    if (it.body) { C.phys.removeRigidBody(it.body); C.colInfo.delete(it.handle); it.body = null; }
+    if (it.mesh.parent) it.mesh.parent.remove(it.mesh);
+  }
   inBasket() { return this.items.filter(i => i.state === 'basket'); }
-  basketCount() {
-    let count = 0;
-    for (const item of this.items) if (item.state === 'basket') count++;
-    return count;
-  }
-  spawn(k, x, y, z, v, state) {
-    const R = C.RAPIER, I = ITEMS[k], sh = I.shape;
-    const body = C.phys.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y, z).setLinvel(v.x, v.y, v.z).setCcdEnabled(true).setAngularDamping(0.4).setLinearDamping(0.05));
-    let d = sh[0] === 'ball' ? R.ColliderDesc.ball(sh[1]) : sh[0] === 'cylinder' ? R.ColliderDesc.cylinder(sh[1], sh[2]) : R.ColliderDesc.cuboid(sh[1], sh[2], sh[3]);
-    d.setMass(I.mass).setFriction(0.65).setRestitution(0.2).setCollisionGroups(ig(G.ITEM, ALL)).setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(40);
-    const c = C.phys.createCollider(d, body);
-    const mesh = makeItemMesh(k); C.scene.add(mesh);
-    const it = { k, body, mesh, handle: c.handle, state, lostT: 0, looseT: 0 };
-    C.colInfo.set(c.handle, { kind: 'item', item: it });
+  basketCount() { let count = 0; for (const item of this.items) if (item.state === 'basket') count++; return count; }
+  addToBasket(k) {
+    const tr = C.trolley, n = this.basketCount(), slot = SLOTS[n % SLOTS.length], layer = Math.floor(n / SLOTS.length);
+    const mesh = makeItemMesh(k), y0 = tr.cargoFloor - 0.5 + ITEMS[k].shape[2] + 0.012 + layer * 0.14;
+    mesh.position.set(slot[0], y0, slot[1]); mesh.rotation.y = Math.random() * TAU; tr.vis.root.add(mesh);
+    const it = { k, mesh, state: 'basket', y0, ph: Math.random() * TAU, body: null, handle: null };
     this.items.push(it); return it;
   }
-  addToBasket(k) {
-    const tr = C.trolley, s = tr.s, p = tr.local((Math.random() - 0.5) * 0.2 * s, tr.cargoMount * s, (Math.random() - 0.5) * 0.3 * s), v = tr.vel();
-    return this.spawn(k, p.x, p.y, p.z, v, 'basket');
+  // a crash: out it all comes
+  // everything in the basket is thrown out, the way the trolley was going (vx, vz: its speed before whatever stopped it)
+  spill(vx, vz) {
+    const R = C.RAPIER, tr = C.trolley, v0 = tr.vel(), q = tr.body.rotation(), v = { x: vx ?? v0.x, y: v0.y, z: vz ?? v0.z };
+    for (const it of this.items) {
+      if (it.state !== 'basket') continue;
+      const m = it.mesh, I = ITEMS[it.k], sh = I.shape, p = tr.local(m.position.x * tr.s, m.position.y * tr.s, m.position.z * tr.s, this.at);
+      tr.vis.root.remove(m); C.scene.add(m); m.position.set(p.x, p.y, p.z); m.quaternion.set(q.x, q.y, q.z, q.w);
+      const body = C.phys.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x, p.y + 0.05, p.z).setRotation(q)
+        .setLinvel(v.x * (0.45 + Math.random() * 0.4) + (Math.random() - 0.5) * 3, Math.max(v.y, 0) + 2.5 + Math.random() * 3, v.z * (0.45 + Math.random() * 0.4) + (Math.random() - 0.5) * 3)
+        .setAngvel({ x: (Math.random() - 0.5) * 9, y: (Math.random() - 0.5) * 9, z: (Math.random() - 0.5) * 9 }).setAngularDamping(0.4).setLinearDamping(0.05));
+      const c = C.phys.createCollider(R.ColliderDesc.cuboid(sh[1], sh[2], sh[3]).setMass(I.mass).setFriction(0.65).setRestitution(0.2).setCollisionGroups(ig(G.ITEM, ALL)), body);
+      it.body = body; it.handle = c.handle; it.state = 'loose'; C.colInfo.set(c.handle, { kind: 'item', item: it });
+    }
   }
   update(dt, active) {
     const tr = C.trolley; if (!tr) return;
@@ -54,29 +63,17 @@ export class Shopping {
       const dx = p.x - mouth.x, dy = p.y - mouth.y, dz = p.z - mouth.z, r = p.reach * Math.max(1, s);
       if (dx * dx + dy * dy + dz * dz < r * r) {
         p.taken = true; p.g.visible = false;
-        const full = this.basketCount() >= tr.capacity();
-        if (!full) this.addToBasket(p.k);
-        else { const v = tr.vel(); const it = this.spawn(p.k, mouth.x, mouth.y + 0.3, mouth.z, { x: v.x * 0.6 + (Math.random() - 0.5) * 3, y: 3.5, z: v.z * 0.6 + (Math.random() - 0.5) * 3 }, 'loose'); it.looseT = -1.5; }
-        C.game.ev('collect', { k: p.k, full, x: p.x, y: p.y, z: p.z });
+        this.addToBasket(p.k);
+        C.game.ev('collect', { k: p.k, x: p.x, y: p.y, z: p.z });
       }
     }
-    // basket contents: lost if they leave the basket for a moment; loose items can be scooped up again
-    const cap = tr.capacity(); let count = 0;
-    for (let i = 0; i < this.items.length; i++) {
-      const it = this.items[i], q = it.body.translation();
-      if (q.y < -40) { this.removeItem(it); i--; continue; }
-      if (it.state === 'basket') {
-        const L = tr.toLocal(q.x, q.y, q.z, this.itemLocal), xs = 0.36 * s, out = Math.abs(L.x) > xs || L.y < (tr.cargoFloor - 0.5 - 0.12) * s || L.y > (tr.cargoTop - 0.5 + 0.35) * s || L.z < -0.58 * s || L.z > 0.48 * s;
-        if (out) it.lostT += dt; else it.lostT = 0;
-        if (it.lostT > 0.25) { it.state = 'loose'; it.looseT = 0; C.game.ev('lost', { k: it.k, x: q.x, y: q.y, z: q.z }); }
-        else { count++; if (count > cap) { it.body.applyImpulse({ x: (Math.random() - 0.5) * 2, y: 4 * ITEMS[it.k].mass, z: (Math.random() - 0.5) * 2 }, true); } }
-      } else {
-        it.looseT += dt;
-        if (active && it.looseT > 1.5 && this.basketCount() < cap) {
-          const dx = q.x - mouth.x, dy = q.y - mouth.y, dz = q.z - mouth.z;
-          if (dx * dx + dy * dy + dz * dz < 0.8 * 0.8 * Math.max(1, s)) { it.state = 'basket'; it.lostT = 0; const p = tr.local(0, tr.cargoMount * s, 0), v = tr.vel(); it.body.setTranslation(p, true); it.body.setLinvel(v, true); C.game.ev('recollect', { k: it.k }); }
-        }
-      }
+    // what is in the basket rattles with the road and floats up off the floor a little while the trolley is in the air
+    const sp = tr.speed(), rattle = tr.nWheels > 0 ? Math.min(0.016, sp * 0.0011) : 0;
+    this.lift += ((tr.flying ? 0.07 : 0) - this.lift) * Math.min(1, dt * 7);
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const it = this.items[i];
+      if (it.state === 'basket') it.mesh.position.y = it.y0 + Math.abs(Math.sin(C.time * 23 + it.ph)) * rattle + this.lift * (0.6 + 0.4 * Math.sin(it.ph));
+      else if (it.body && it.body.translation().y < -40) { this.removeItem(it); this.items.splice(i, 1); }
     }
   }
   sync() {
@@ -85,5 +82,6 @@ export class Shopping {
       const dx = p.x - camera.x, dz = p.z - camera.z;
       p.g.visible = !p.taken && !this.hidden && dx * dx + dz * dz < 160 ** 2;
     }
-    for (const it of this.items) { const p = it.body.translation(), q = it.body.rotation(); it.mesh.position.set(p.x, p.y, p.z); it.mesh.quaternion.set(q.x, q.y, q.z, q.w); } }
+    for (const it of this.items) if (it.body) { const p = it.body.translation(), q = it.body.rotation(); it.mesh.position.set(p.x, p.y, p.z); it.mesh.quaternion.set(q.x, q.y, q.z, q.w); }
+  }
 }
