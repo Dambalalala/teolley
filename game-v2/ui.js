@@ -1,6 +1,6 @@
-import { C } from './core.js?v=fresh';
-import { fmt } from './util.js?v=fresh';
-import { LEVELS, LIST_NAMES } from './game.js?v=fresh';
+import { C } from './core.js?v=flick';
+import { fmt } from './util.js?v=flick';
+import { LEVELS, LIST_NAMES } from './game.js?v=flick';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -81,8 +81,7 @@ export class UI {
   // what the buttons do beyond the obvious, where someone who has stopped to look will find it
   tricksHTML() {
     const [push, stop, steer, hop, arrow] = C.touch ? ['PUSH', 'STOP', 'the arrows', 'HOP', 'an arrow'] : ['W', 'S', 'A and D', 'Space', 'A or D'];
-    const Steer = steer[0].toUpperCase() + steer.slice(1);
-    return `<section class="tricks"><h3>Tricks</h3><p>Powerslide: ${stop} and ${arrow} together at speed. It slides for as long as ${stop} is held, and ${steer} bend its line. The longer the slide, the more it pays.</p><p>Spins: ${hop}, then hold ${arrow}. It turns for as long as you hold. Land sideways and it slides. Land backwards and it rolls on backwards.</p><p>Flips: off a big jump, hold ${push} to flip forwards or ${stop} to flip back. Begin too late and it lands short, which is a crash.</p><p>Two wheels: clip a kerb with one side at speed. ${Steer} keep it up.</p></section>`;
+    return `<section class="tricks"><h3>Tricks</h3><p>Powerslide: ${stop} and ${arrow} together at speed. It slides for as long as ${stop} is held, and ${steer} bend its line. The longer the slide, the more it pays.</p><p>Spins: ${hop}, then hold ${arrow}. It turns for as long as you hold. Land sideways and it slides. Land backwards and it rolls on backwards.</p><p>Flips: off a big jump, hold ${push} to flip forwards or ${stop} to flip back. Begin too late and it lands short, which is a crash.</p><p>Two wheels: ${C.touch ? 'tap one arrow and then the other' : 'tap A and then D (or D and then A)'}, quickly, at speed. Or clip a kerb with one side. It stays up while you steer.</p></section>`;
   }
   // how fast the game has been running this run (small print on the pause screen)
   paceHTML() { const P = C.pace; return P && P.time > 3 ? `<section class="pace"><p>${Math.round(P.frames / P.time)} frames a second</p></section>` : ''; }

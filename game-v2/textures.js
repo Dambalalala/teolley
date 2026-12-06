@@ -1,5 +1,5 @@
-import { C } from './core.js?v=fresh';
-import { rng } from './util.js?v=fresh';
+import { C } from './core.js?v=flick';
+import { rng } from './util.js?v=flick';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.

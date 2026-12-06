@@ -1,5 +1,5 @@
-import { C } from './core.js?v=fresh';
-import { TAU, clamp } from './util.js?v=fresh';
+import { C } from './core.js?v=flick';
+import { TAU, clamp } from './util.js?v=flick';
 const T = C.T;
 
 // Point-sprite particles: sparks, dust, splashes, feathers and rubbish.

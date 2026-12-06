@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=fresh';
-import { clamp, TAU } from './util.js?v=fresh';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=fresh';
+import { C, G, ig, ALL } from './core.js?v=flick';
+import { clamp, TAU } from './util.js?v=flick';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=flick';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -31,13 +31,16 @@ export function trolleyStats(key) { const [speed, stability, handling] = VPARAM[
 const REACH = 0.3;       // how far below a wheel that is off the ground the trolley still looks for it (m)
 const SLACK = 0.04;      // a wheel this far clear of the ground still counts as down, and
 const CLEAR = 0.09;      // it is off the ground when the nearest wheel is this far clear of it
-const TURN = 11;         // steering: sideways pull at speed (m/s2); below about 9 mph it is capped at TURN_MAX instead
-const TURN_MAX = 2.6;    // (rad/s)
+const TURN = 11;         // steering: sideways pull at speed (m/s2)
+const TURN_R = 2.5;      // the tightest circle it will turn, which is what limits it at walking pace (m), and
+const TURN_REST = 0.9;   // how fast it can be swung round standing still (rad/s)
 const SLIDE_ANG = 1.3;   // how far round a skid holds it (rad; about 75 degrees)
 const SLIDE_BRAKE = 3.2; // what a skid takes off its speed with STOP held (m/s2), and
 const SLIDE_GLIDE = 1.6; // without, when it has landed sideways and is only being steered
 const SLIDE_BEND = 0.42; // how fast the arrows bend the line of a skid (rad/s)
 const TWO_ANG = 0.44;    // how far over it rides on two wheels (rad; about 25 degrees)
+const FLICK = 0.22;      // one arrow and then the other within this many seconds puts it up on two wheels
+const PIVOT = 0.36;      // it turns about its fixed back wheels, this far behind its middle (m, for a trolley of scale 1)
 const SPIN = 7.5;        // spinning in the air (rad/s)
 const FLIP = 10;         // flipping in the air (rad/s), and
 const FLIP_MAX = 14;     // the fastest it will hurry one round to get it finished
@@ -65,7 +68,7 @@ export class Trolley {
     this.previousRotation = new T.Quaternion(); this.currentRotation = new T.Quaternion();
     this.v = new T.Vector3(); this.w = new T.Vector3();
     this.safePose = { p: new T.Vector3(), q: new T.Quaternion() };
-    this.at = { push: -9, brake: -9, left: -9, right: -9 }; this.was = {}; this.stale = {};
+    this.at = { push: -9, brake: -9, left: -9, right: -9 }; this.upAt = { push: -9, brake: -9, left: -9, right: -9 }; this.was = {}; this.stale = {};
     this.scanHullPair = this.scanHullPair.bind(this); this.scanHullManifold = this.scanHullManifold.bind(this);
     this.wheelRay = new C.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
     this.makeBody(C.world.start);
@@ -98,7 +101,7 @@ export class Trolley {
     this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landIn = 9; this.landCk = 0;
     this.airP = 0; this.airR = 0; this.spinW = 0; this.spunYaw = 0;
     this.nWheels = 4; this.touching = false; this.hullGround = false; this.submerged = false; this.up = 1; this.safe = null; this.safeT = 0;
-    for (const k of ['push', 'brake', 'left', 'right']) { this.at[k] = -9; this.was[k] = false; this.stale[k] = false; }
+    for (const k of ['push', 'brake', 'left', 'right']) { this.at[k] = -9; this.upAt[k] = -9; this.was[k] = false; this.stale[k] = false; }
   }
   reset(at) {
     const s = this.s, b = this.body;
@@ -131,7 +134,16 @@ export class Trolley {
     const p = b.translation(), v = this.v.copy(b.linvel()), w = this.w.copy(b.angvel());
     const upx = R[1], upy = R[4], upz = R[7], fwx = -R[2], fwy = -R[5], fwz = -R[8], rtx = R[0], rty = R[3], rtz = R[6];
     // when each button went down (one that has been down a while when it leaves the ground is not a trick)
-    for (const k of ['push', 'brake', 'left', 'right']) { if (ctl[k] && !this.was[k]) this.at[k] = t; this.was[k] = !!ctl[k]; }
+    // (and a flick: one arrow tapped and the other pressed straight after it, which is how it is put up on two wheels)
+    let flick = 0;
+    for (const k of ['push', 'brake', 'left', 'right']) {
+      if (ctl[k] && !this.was[k]) {
+        const o = k === 'left' ? 'right' : k === 'right' ? 'left' : null;
+        if (o && (ctl[o] ? t - this.at[o] < FLICK : t - this.upAt[o] < FLICK && this.upAt[o] - this.at[o] < FLICK + 0.05)) flick = k === 'right' ? 1 : -1;
+        this.at[k] = t;
+      } else if (!ctl[k] && this.was[k]) this.upAt[k] = t;
+      this.was[k] = !!ctl[k];
+    }
     if (this.hopCD > 0) this.hopCD -= dt;
 
     // ---- what is under the wheels ----
@@ -232,9 +244,11 @@ export class Trolley {
       if (grounded && !this.submerged) {
         if (this.gripK < 1) this.gripK = Math.min(1, this.gripK + dt * 3);
         // a kerb met with one side only, at speed: up on two wheels (decided a moment after, once the other side has had its chance to meet it too)
-        if (!this.kerbDone && t - this.kerbT > 0.1) { this.kerbDone = true; if (!this.kerbBoth && V0 > 4.5 && !this.sl && !this.two) { this.two = { side: this.kerbSide, t: 0, k: 0 }; vn += 0.9; } }
-        // (up on two wheels, it stays up a moment by itself, and longer while it is being steered)
-        if (this.two) { const tw = this.two; tw.t += dt; const keep = V0 > 3 && !this.sl && !ctl.brake && tw.t < (steer ? 5 : 1.5); tw.k += ((keep ? 1 : 0) - tw.k) * (1 - Math.exp(-dt / (keep ? 0.09 : 0.2))); if (!keep && tw.k < 0.04) this.two = null; }
+        if (!this.kerbDone && t - this.kerbT > 0.1) { this.kerbDone = true; if (!this.kerbBoth && V0 > 4.5 && !this.sl && !this.two) { this.two = { side: this.kerbSide, t: 0, k: 0, idle: 0, free: 1.5 }; vn += 0.9; } }
+        // or flicked up: it goes over away from the second arrow, the way a trolley thrown into a bend would
+        if (flick && V0 > 4.5 && !this.sl && !this.two && !ctl.brake) { this.two = { side: flick, t: 0, k: 0, idle: 0, free: 0.5 }; vn += 0.7; C.game && C.game.ev('flick', {}); }
+        // (up on two wheels, it stays up while it is being steered, for five seconds at most, and a moment after)
+        if (this.two) { const tw = this.two; tw.t += dt; tw.idle = steer ? 0 : tw.idle + dt; const keep = V0 > 3 && !this.sl && !ctl.brake && tw.t < 5 && tw.idle < tw.free; tw.k += ((keep ? 1 : 0) - tw.k) * (1 - Math.exp(-dt / (keep ? 0.09 : 0.2))); if (!keep && tw.k < 0.04) this.two = null; }
         if (ctl.brake && steer && long > 4.5 && !this.sl && !this.two) this.sl = { dir: -steer, kind: 'braked', t: 0, out: false }; // STOP and a direction: throw it sideways
         const sl = this.sl;
         if (sl) {
@@ -251,13 +265,17 @@ export class Trolley {
           if (sl.out && Math.abs(phi) < 0.12) { this.sl = null; this.gripK = 0.4; }
         } else {
           // ---- riding ----
-          // steering: it turns at the rate asked for, more sharply the slower it is going
-          let want = -steer * Math.min(TURN_MAX, TURN / (V0 + 0.4)) * P.turn * (this.two ? 0.35 : 1);
+          // steering: it turns at the rate asked for, more sharply the slower it is going, down to walking pace, where
+          // it turns no tighter than a trolley can. Standing still it can be swung round slowly.
+          let want = -steer * Math.min(TURN / (V0 + 0.4), Math.max(TURN_REST, V0 / TURN_R)) * P.turn * (this.two ? 0.5 : 1);
           if (P.pull) want -= P.pull * Math.min(1, V0 / 8);
           wyaw += (want - wyaw) * (1 - Math.exp(-dt / 0.07));
-          // grip: sideways speed dies away, and most of what that would cost is handed back, so bends don't slow it much
-          lat *= Math.exp(-P.grip * this.gripK * dt);
-          const V1 = Math.hypot(long, lat); if (V1 > 0.05) { const k = (V0 - (V0 - V1) * 0.3) / V1; long *= k; lat *= k; }
+          // grip: its fixed back wheels don't go sideways, so it turns about them (its middle swings round with its
+          // nose). Sideways speed beyond that dies away, and most of what that would cost is handed back, so bends
+          // don't slow it much.
+          const swing = wyaw * PIVOT * s * st;
+          lat = swing + (lat - swing) * Math.exp(-P.grip * this.gripK * dt);
+          const V1 = Math.hypot(long, lat); if (V1 > 0.05 && V1 < V0) { const k = (V0 - (V0 - V1) * 0.3) / V1; long *= k; lat *= k; }
           // push: a steady shove with a stroke to it, less and less the faster it is going; a tap is one more stroke
           const pk = long < P.pushV ? 1 - 0.7 * Math.max(0, long) / P.pushV : 0.3 * Math.max(0, 1 - (long - P.pushV) / (P.pushV * 1.2));
           if (ctl.pushTap && pk > 0) { const dv = 0.42 * (P.push / 2.8) * pk; long += dv; C.game && C.game.ev('push', { dv }); }

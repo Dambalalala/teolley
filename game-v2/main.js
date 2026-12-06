@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=fresh';
-import { buildTextures, TX } from './textures.js?v=fresh';
-import { flushStatics, mats } from './terrain.js?v=fresh';
-import { FX } from './fx.js?v=fresh';
-import { Props } from './props.js?v=fresh';
-import { Shopping } from './shopping.js?v=fresh';
-import { Audio } from './audio.js?v=fresh';
-import { Game, LEVELS } from './game.js?v=fresh';
-import { Input } from './input.js?v=fresh';
-import { Cam } from './camera.js?v=fresh';
-import { HUD } from './hud.js?v=fresh';
-import { UI } from './ui.js?v=fresh';
-import { Select } from './select.js?v=fresh';
-import { makeContactShadow } from './shadows.js?v=fresh';
+import { C } from './core.js?v=flick';
+import { buildTextures, TX } from './textures.js?v=flick';
+import { flushStatics, mats } from './terrain.js?v=flick';
+import { FX } from './fx.js?v=flick';
+import { Props } from './props.js?v=flick';
+import { Shopping } from './shopping.js?v=flick';
+import { Audio } from './audio.js?v=flick';
+import { Game, LEVELS } from './game.js?v=flick';
+import { Input } from './input.js?v=flick';
+import { Cam } from './camera.js?v=flick';
+import { HUD } from './hud.js?v=flick';
+import { UI } from './ui.js?v=flick';
+import { Select } from './select.js?v=flick';
+import { makeContactShadow } from './shadows.js?v=flick';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

@@ -1,9 +1,9 @@
-import { C } from './core.js?v=fresh';
-import { clamp, lerp, angDiff } from './util.js?v=fresh';
-import { ITEMS, VARIANTS } from './models.js?v=fresh';
-import { Trolley } from './trolley.js?v=fresh';
+import { C } from './core.js?v=flick';
+import { clamp, lerp, angDiff } from './util.js?v=flick';
+import { ITEMS, VARIANTS } from './models.js?v=flick';
+import { Trolley } from './trolley.js?v=flick';
 
-import { grumbleton } from './levels/grumbleton.js?v=fresh';
+import { grumbleton } from './levels/grumbleton.js?v=flick';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -139,6 +139,7 @@ export class Game {
       }
       case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); if (d.v > 5.5 && active) this.addCombo('KERB', 80); this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
       case 'hop': C.audio.sfx('hop'); break;
+      case 'flick': C.audio.sfx('kerb', 0.45); break;
       case 'push': C.audio.sfx('push'); break;
       case 'nearMiss': R.nearMisses++; this.addCombo('NEAR MISS', d.pts || 200); break;
       case 'ducks': R.ducks = true; this.addCombo('DUCKS', 500); break;
@@ -258,7 +259,8 @@ export class Game {
       if (this.air) { this.air.t += dt; const h = p.y - W.groundY(p.x, p.z) - 0.5 * tr.s; if (h > this.air.maxH) this.air.maxH = h; }
     } else if (this.air) { if (!tr.wreck) this.land(this.air, tr, v); this.air = null; tr.air = null; }
     // two wheels, scraping
-    const nw = tr.nWheels; if (tr.two && tr.two.k > 0.4 && !air && sp > 3) { this.twoT += dt; if (this.twoT > 0.15) this.liveCombo('two', 'TWO-WHEELER', 140, dt); } else { this.twoT = 0; this.endLive('two'); }
+    // (like skids, the first two in a combo add to its multiplier; after that they add their points and keep it alive)
+    const nw = tr.nWheels; if (tr.two && tr.two.k > 0.4 && !air && sp > 3) { this.twoT += dt; if (this.twoT > 0.15) { if (!this.combo.live.two && this.combo.list.filter(e => e.name === 'TWO-WHEELER').length >= 2) this.combo.mult -= 1; this.liveCombo('two', 'TWO-WHEELER', 140, dt); } } else { this.twoT = 0; this.endLive('two'); }
     if (tr.touching && tr.hullGround && sp > 4 && nw < 4) { this.scrapeT += dt; if (this.scrapeT > 0.3) { this.liveCombo('scrape', 'SPARKY SCRAPE', 120, dt); const q = tr.local(0, -0.3 * tr.s, 0, this.scrapePoint); if (Math.random() < 0.6) C.fx.emit('spark', q.x, q.y, q.z, -v.x * 0.2, 1, -v.z * 0.2, 2, 1.5); } } else { this.scrapeT = 0; this.endLive('scrape'); }
     // powerslide (the trolley says when it is skidding sideways): worth more a second the longer it lasts; sparks off the wheels that don't swivel
     const sl = tr.slide;
@@ -301,18 +303,34 @@ export class Game {
   land(a, tr, v) {
     const p = tr.pos(), L = tr.landing || {}; if (a.t < 0.35) return;
     const R = this.run; R.airMax = Math.max(R.airMax, a.t);
-    const flips = Math.floor((Math.abs(a.pitch) + 0.9) / (Math.PI * 2)), halfSpins = Math.floor((Math.abs(a.yaw) + 0.5) / Math.PI), rolls = Math.floor((Math.abs(a.roll) + 0.9) / (Math.PI * 2));
-    let tricks = 0;
-    if (a.t > 0.52) this.addCombo(a.t > 1.2 ? 'BIG AIR' : 'AIR', Math.round(120 * a.t + 60 * a.t * a.t + (a.maxH > 4 ? a.maxH * 40 : 0)), { trick: a.t > 1.2 });
-    // (a half turn out of fakie has a name of its own. And a turn done in a hop is small beer next to one off a ramp:
-    // it can be done all day on the flat, so it pays little, adds nothing to the multiplier and earns no landing bonus.)
+    // (a turn done in a hop is small beer next to one off a ramp: it can be done all day on the flat, so it pays
+    // little, adds nothing to the multiplier and earns no landing bonus)
     const hop = a.t < 0.55;
-    if (halfSpins >= 1) { tricks++; this.addCombo(a.fakie && halfSpins === 1 ? 'HALF CAB' : SPIN_NAMES[Math.min(halfSpins, 6)] || (halfSpins * 180 + ''), Math.round(260 * Math.pow(halfSpins, 1.5) * (hop ? 0.4 : 1)), { trick: true, flat: hop }); }
-    // (forwards and backwards are as the trolley is going, so a flip from fakie is named the way it looks)
-    if (flips >= 1) { tricks++; this.task('flip'); const back = a.fakie ? a.pitch < 0 : a.pitch > 0; this.addCombo((flips > 1 ? ['', '', 'DOUBLE ', 'TRIPLE '][Math.min(flips, 3)] : '') + (back ? 'BACKFLIP' : 'FRONTFLIP'), Math.round(900 * Math.pow(flips, 1.6)), { trick: true }); }
-    if (rolls >= 1) { tricks++; this.addCombo('BARREL ROLL', 1100 * rolls, { trick: true }); }
+    // Spins are counted by how it lands, as they look: riding away forwards or backwards, it is the nearest half
+    // turn that leaves it facing that way (it squares itself up on landing, so one that stopped a little short of
+    // 360 looks like a 360, and is one). Landing sideways, only the half turns it got all the way round.
+    const turned = Math.abs(a.yaw) / Math.PI; let halfSpins;
+    if (L.sideways) halfSpins = Math.floor(turned + 0.15);
+    else { const odd = !!L.fakie !== !!a.fakie; halfSpins = Math.round(turned); if ((halfSpins % 2 === 1) !== odd) halfSpins += turned >= halfSpins || halfSpins === 0 ? 1 : -1; }
+    const flips = Math.floor((Math.abs(a.pitch) + 0.9) / (Math.PI * 2)), rolls = Math.floor((Math.abs(a.roll) + 0.9) / (Math.PI * 2));
+    if (a.t > 0.52) this.addCombo(a.t > 1.2 ? 'BIG AIR' : 'AIR', Math.round(120 * a.t + 60 * a.t * a.t + (a.maxH > 4 ? a.maxH * 40 : 0)), { trick: a.t > 1.2 });
     const dist = Math.hypot(p.x - a.x0, p.z - a.z0); if (dist > 9) this.addCombo(`${Math.round(dist)} M`, Math.round(dist * 14));
-    if (hop) {} else if (L.fakie) this.addCombo('FAKIE', 300, { trick: true }); else if (!L.sideways && L.off < 0.45 && L.level > 0.9 && (tricks || a.t > 0.9)) this.addCombo('CLEAN LANDING', 150 + tricks * 150);
+    // A spin and a flip in the same jump are one trick with one name, as they would be on a skateboard: 360 BACKFLIP.
+    // Out of fakie a half turn is a HALF CAB and a whole one a FULL CAB, and anything else says FAKIE in front.
+    // (Forwards and backwards are as the trolley is going, so a flip from fakie is named the way it looks.)
+    let tricks = 0;
+    if (halfSpins || flips) {
+      const spin = !halfSpins ? '' : a.fakie && halfSpins < 3 ? ['', 'HALF CAB', 'FULL CAB'][halfSpins] : SPIN_NAMES[halfSpins] || halfSpins * 180 + '';
+      const back = a.fakie ? a.pitch < 0 : a.pitch > 0, flip = !flips ? '' : ['', '', 'DOUBLE ', 'TRIPLE '][Math.min(flips, 3)] + (back ? 'BACKFLIP' : 'FRONTFLIP');
+      const name = (a.fakie && !(halfSpins && halfSpins < 3) ? 'FAKIE ' : '') + spin + (spin && flip ? ' ' : '') + flip;
+      const pts = 260 * Math.pow(halfSpins, 1.5) * (hop ? 0.4 : 1) + 900 * Math.pow(flips, 1.6);
+      tricks = (halfSpins ? 1 : 0) + (flips ? 1 : 0);
+      this.addCombo(name, Math.round(pts * (tricks > 1 ? 1.15 : 1) * (a.fakie ? 1.1 : 1)), { trick: true, flat: hop && !flips });
+      if (tricks > 1) this.combo.mult += 1; // (two tricks' worth)
+      if (flips) this.task('flip');
+    }
+    if (rolls >= 1) { tricks++; this.addCombo('BARREL ROLL', 1100 * rolls, { trick: true }); }
+    if (!hop && !L.sideways && L.off < 0.45 && L.level > 0.9 && (tricks || a.t > 0.9)) this.addCombo('CLEAN LANDING', 150 + tricks * 150);
     C.audio.sfx('land', clamp(a.t / 1.5, 0.3, 1.2)); this.shake = Math.max(this.shake, Math.min(0.6, a.t * 0.25));
     const q = tr.pos(); C.fx.emit('dust', q.x, q.y - 0.4 * tr.s, q.z, 0, 0.3, 0, 8, 1.2);
   }
