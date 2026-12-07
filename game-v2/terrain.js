@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=aisle';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=aisle';
-import { TX } from './textures.js?v=aisle';
+import { C, G, ig, ALL } from './core.js?v=gnome';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=gnome';
+import { TX } from './textures.js?v=gnome';
 
 const T = C.T;
 

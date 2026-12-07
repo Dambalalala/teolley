@@ -1,4 +1,4 @@
-import { C } from './core.js?v=aisle';
+import { C } from './core.js?v=gnome';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

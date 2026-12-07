@@ -1,15 +1,15 @@
-import { C } from './core.js?v=aisle';
-import { clamp, lerp, angDiff } from './util.js?v=aisle';
-import { ITEMS, VARIANTS } from './models.js?v=aisle';
-import { Trolley } from './trolley.js?v=aisle';
+import { C } from './core.js?v=gnome';
+import { clamp, lerp, angDiff } from './util.js?v=gnome';
+import { ITEMS, VARIANTS } from './models.js?v=gnome';
+import { Trolley } from './trolley.js?v=gnome';
 
-import { grumbleton } from './levels/grumbleton.js?v=aisle';
+import { grumbleton } from './levels/grumbleton.js?v=gnome';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
 export const LIST_NAMES = { pineapple: 'Pineapple', sausage: 'Sausage roll', milk: 'Milk', tampons: 'Tampons', loo: 'Loo roll' };
 const SPIN_NAMES = ['', '180', '360', '540', '720', '900', '1080'];
-const BIG_COMBO = 20000, BIG_SHOP = 150000, EXPRESS = 70, TWO_SECONDS = 4; // what four of the challenges ask for
+const BIG_COMBO = 50000, BIG_SHOP = 200000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for
 // the only messages the game prints, each at most once a run
 const QUIPS = { lost: 'UNEXPECTED ITEM IN BAGGING AREA' };
 const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });

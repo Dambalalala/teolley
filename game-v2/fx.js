@@ -1,5 +1,5 @@
-import { C } from './core.js?v=aisle';
-import { TAU, clamp } from './util.js?v=aisle';
+import { C } from './core.js?v=gnome';
+import { TAU, clamp } from './util.js?v=gnome';
 const T = C.T;
 
 // Point-sprite particles: sparks, dust, splashes, feathers and rubbish.

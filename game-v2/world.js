@@ -1,8 +1,8 @@
-import { C } from './core.js?v=aisle';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=aisle';
-import { TX, ctex } from './textures.js?v=aisle';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=aisle';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=aisle';
+import { C } from './core.js?v=gnome';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=gnome';
+import { TX, ctex } from './textures.js?v=gnome';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=gnome';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=gnome';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============

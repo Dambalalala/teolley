@@ -1,6 +1,6 @@
-import { C } from './core.js?v=aisle';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=aisle';
-import { TX, labelTex, signTex } from './textures.js?v=aisle';
+import { C } from './core.js?v=gnome';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=gnome';
+import { TX, labelTex, signTex } from './textures.js?v=gnome';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
