@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=flick';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=flick';
-import { TX } from './textures.js?v=flick';
+import { C, G, ig, ALL } from './core.js?v=smooth';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=smooth';
+import { TX } from './textures.js?v=smooth';
 
 const T = C.T;
 

@@ -1,14 +1,14 @@
-import { C } from './core.js?v=flick';
-import { TAU, clamp } from './util.js?v=flick';
+import { C } from './core.js?v=smooth';
+import { TAU, clamp } from './util.js?v=smooth';
 const T = C.T;
 
 // Point-sprite particles: sparks, dust, splashes, feathers and rubbish.
-const VS = 'attribute float aSize;attribute float aAlpha;attribute vec3 aCol;uniform float uScale;varying float vA;varying vec3 vC;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*uScale/max(0.1,-mv.z),1.0,300.0);vA=aAlpha;vC=aCol;}';
+const VS = 'attribute float aSize;attribute float aAlpha;attribute vec3 aCol;uniform float uScale;uniform float uCap;varying float vA;varying vec3 vC;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*uScale/max(0.1,-mv.z),1.0,uCap);vA=aAlpha;vC=aCol;}';
 const FS = 'uniform float uSoft;varying float vA;varying vec3 vC;void main(){vec2 c=gl_PointCoord-0.5;float d=length(c);float a=uSoft>0.5?(1.0-smoothstep(0.0,0.5,d)):step(d,0.5);if(a<0.01)discard;gl_FragColor=vec4(vC,vA*a);}';
 function system(max, additive, soft) {
   const g = new T.BufferGeometry(), A = (n, k) => { const a = new T.BufferAttribute(new Float32Array(n * k), k); a.setUsage(T.DynamicDrawUsage); return a; };
   g.setAttribute('position', A(max, 3)); g.setAttribute('aCol', A(max, 3)); g.setAttribute('aSize', A(max, 1)); g.setAttribute('aAlpha', A(max, 1)); g.setDrawRange(0, 0);
-  const mat = new T.ShaderMaterial({ uniforms: { uScale: { value: 600 }, uSoft: { value: soft ? 1 : 0 } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: additive ? T.AdditiveBlending : T.NormalBlending });
+  const mat = new T.ShaderMaterial({ uniforms: { uScale: { value: 600 }, uCap: { value: 300 }, uSoft: { value: soft ? 1 : 0 } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: additive ? T.AdditiveBlending : T.NormalBlending });
   const pts = new T.Points(g, mat); pts.frustumCulled = false; C.scene.add(pts);
   return { g, mat, max, n: 0, water: -Infinity, attributes: Object.values(g.attributes), pos: g.attributes.position.array, col: g.attributes.aCol.array, size: g.attributes.aSize.array, alpha: g.attributes.aAlpha.array, vel: new Float32Array(max * 3), life: new Float32Array(max), ml: new Float32Array(max), grav: new Float32Array(max), grow: new Float32Array(max), a0: new Float32Array(max), drag: new Float32Array(max) };
 }
@@ -49,9 +49,9 @@ export class FX {
       const i = S.n++, j = i * 3;
       S.pos[j] = x + ax * radius; S.pos[j + 1] = S.water + 0.05; S.pos[j + 2] = z + az * radius;
       S.vel[j] = ax * speed; S.vel[j + 1] = (3.9 + 2.6 * Math.random()) * Math.sqrt(power); S.vel[j + 2] = az * speed;
-      S.col[j] = S.col[j + 1] = S.col[j + 2] = 1;
-      S.size[i] = 0.08 + 0.09 * Math.random(); S.life[i] = S.ml[i] = 1.8;
-      S.grav[i] = 1.1; S.grow[i] = 0; S.a0[i] = S.alpha[i] = 0.96; S.drag[i] = 0.18;
+      S.col[j] = 0.88; S.col[j + 1] = 0.95; S.col[j + 2] = 1;
+      S.size[i] = 0.04 + 0.05 * Math.random(); S.life[i] = S.ml[i] = 1.8;
+      S.grav[i] = 1.1; S.grow[i] = 0; S.a0[i] = S.alpha[i] = 0.9; S.drag[i] = 0.18;
     }
     C.audio.sfx('splash', power);
   }
@@ -75,6 +75,7 @@ export class FX {
       }
     }
   }
-  setScale(s) { for (const S of this.systems) S.mat.uniforms.uScale.value = s; }
+  // s: pixels a metre covers at a metre away. (Drops of water are kept small on the screen however near they come.)
+  setScale(s) { for (const S of this.systems) S.mat.uniforms.uScale.value = s; this.S.drops.mat.uniforms.uCap.value = Math.max(5, s * 0.018); }
   clear() { for (const S of this.systems) { S.n = 0; S.g.setDrawRange(0, 0); } }
 }

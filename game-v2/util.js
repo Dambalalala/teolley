@@ -1,4 +1,4 @@
-import { C } from './core.js?v=flick';
+import { C } from './core.js?v=smooth';
 const T = C.T;
 
 export const TAU = Math.PI * 2;

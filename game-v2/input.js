@@ -1,4 +1,4 @@
-import { C } from './core.js?v=flick';
+import { C } from './core.js?v=smooth';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

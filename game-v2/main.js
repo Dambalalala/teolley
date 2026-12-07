@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=flick';
-import { buildTextures, TX } from './textures.js?v=flick';
-import { flushStatics, mats } from './terrain.js?v=flick';
-import { FX } from './fx.js?v=flick';
-import { Props } from './props.js?v=flick';
-import { Shopping } from './shopping.js?v=flick';
-import { Audio } from './audio.js?v=flick';
-import { Game, LEVELS } from './game.js?v=flick';
-import { Input } from './input.js?v=flick';
-import { Cam } from './camera.js?v=flick';
-import { HUD } from './hud.js?v=flick';
-import { UI } from './ui.js?v=flick';
-import { Select } from './select.js?v=flick';
-import { makeContactShadow } from './shadows.js?v=flick';
+import { C } from './core.js?v=smooth';
+import { buildTextures, TX } from './textures.js?v=smooth';
+import { flushStatics, mats } from './terrain.js?v=smooth';
+import { FX } from './fx.js?v=smooth';
+import { Props } from './props.js?v=smooth';
+import { Shopping } from './shopping.js?v=smooth';
+import { Audio } from './audio.js?v=smooth';
+import { Game, LEVELS } from './game.js?v=smooth';
+import { Input } from './input.js?v=smooth';
+import { Cam } from './camera.js?v=smooth';
+import { HUD } from './hud.js?v=smooth';
+import { UI } from './ui.js?v=smooth';
+import { Select } from './select.js?v=smooth';
+import { makeContactShadow } from './shadows.js?v=smooth';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -35,7 +35,7 @@ async function boot() {
   const renderer = C.renderer = new T.WebGLRenderer({ canvas, context, ...options });
   renderer.shadowMap.enabled = !touchy;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const camera = C.camera = new T.PerspectiveCamera(62, 1, 0.1, 4000);
+  const camera = C.camera = new T.PerspectiveCamera(62, 1, 0.3, 4000);
   const SUN = new T.Vector3(0.55, 0.78, 0.3).normalize(), snapP = new T.Vector3();
   const shadowRadius = 32, shadowSize = 2048, TEX = 2 * shadowRadius / shadowSize;
   const LR = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), SUN).normalize();
@@ -103,6 +103,18 @@ async function boot() {
     C.phys.updateSceneQueries();
   }
 
+  // Draw the whole level once, very small and out of sight, so that every model and picture in it is already on the
+  // graphics card when the run starts. Left to itself each is sent the first time it comes into view, mid-run, and
+  // on a phone that shows as a stutter all the way down the first run.
+  function warm() {
+    const hidden = [], culled = [];
+    scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } if ((o.isMesh || o.isPoints) && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+    const target = new T.WebGLRenderTarget(8, 8);
+    try { renderer.setRenderTarget(target); renderer.render(scene, camera); } finally { renderer.setRenderTarget(null); target.dispose(); }
+    for (const o of hidden) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
+  }
+
   C.loadLevel = async id => {
     const game = C.game, level = LEVELS.find(option => option.id === id);
     if (!level || !game.save.levels[id].unlocked || game.state === 'loading') return;
@@ -115,7 +127,7 @@ async function boot() {
       disposeLevel();
       game.level = level; assemble(level, builder);
       acc = gameAcc = 0;
-      game.toMenu('select'); renderer.compile(scene, camera); dirty = true;
+      game.toMenu('select'); renderer.compile(scene, camera); warm(); dirty = true;
     } catch (e) {
       console.error(e);
       disposeLevel(); game.level = null;
@@ -180,7 +192,25 @@ async function boot() {
   // One frame. The next one is booked before anything else happens, so whatever goes wrong in this one, the game goes on.
   function loop(now) {
     requestAnimationFrame(loop);
+    if (pace(now)) return;
     try { frame(now); troubles = 0; } catch (e) { trouble(e); }
+  }
+  // A steady pace. Screens that refresh 120 times a second ask for a frame every 8 ms, and a phone that can only
+  // sometimes manage that gives an uneven picture, which looks worse than a steady 60. So the time between the
+  // screen's calls is watched, and if too many frames in a run are arriving late, every other call is passed up
+  // for the rest of the visit. (true: pass this one up)
+  const tempo = { last: 0, period: 16.7, n: 0, late: 0, bad: 0, half: false, ran: 0 };
+  function pace(now) {
+    const gap = tempo.last ? now - tempo.last : 0; tempo.last = now;
+    if (tempo.half) { if (now - tempo.ran < tempo.period * 1.5) return true; tempo.ran = now; return false; } // (by the clock, not by counting: a slow frame has already cost a call)
+    const game = C.game;
+    if (!gap || gap > 250 || !game || game.state !== 'run' || game.paused || document.hidden) { tempo.n = tempo.late = 0; return false; }
+    // the screen's own beat is the shortest gap that keeps turning up
+    if (gap < tempo.period) tempo.period += (gap - tempo.period) * 0.2; else if (gap < tempo.period * 1.25) tempo.period += (gap - tempo.period) * 0.02;
+    if (tempo.period > 10.5) { tempo.n = tempo.late = 0; return false; } // an ordinary screen: nothing to decide
+    tempo.n++; if (gap > tempo.period * 1.6) tempo.late++;
+    if (tempo.n >= 240) { tempo.bad = tempo.late > 14 ? tempo.bad + 1 : 0; tempo.n = tempo.late = 0; if (tempo.bad >= 2) tempo.half = true; }
+    return false;
   }
   function frame(now) {
     const elapsed = last ? (now - last) / 1000 : 0; last = now;

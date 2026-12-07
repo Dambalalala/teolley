@@ -1,9 +1,9 @@
-import { C } from './core.js?v=flick';
-import { clamp, lerp, angDiff } from './util.js?v=flick';
-import { ITEMS, VARIANTS } from './models.js?v=flick';
-import { Trolley } from './trolley.js?v=flick';
+import { C } from './core.js?v=smooth';
+import { clamp, lerp, angDiff } from './util.js?v=smooth';
+import { ITEMS, VARIANTS } from './models.js?v=smooth';
+import { Trolley } from './trolley.js?v=smooth';
 
-import { grumbleton } from './levels/grumbleton.js?v=flick';
+import { grumbleton } from './levels/grumbleton.js?v=smooth';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
