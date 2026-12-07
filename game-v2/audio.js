@@ -1,5 +1,5 @@
-import { C } from './core.js?v=smooth';
-import { clamp } from './util.js?v=smooth';
+import { C } from './core.js?v=aisle';
+import { clamp } from './util.js?v=aisle';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.

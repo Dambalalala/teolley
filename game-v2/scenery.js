@@ -1,10 +1,10 @@
-import { C } from './core.js?v=smooth';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=smooth';
+import { C } from './core.js?v=aisle';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=aisle';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=smooth';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=smooth';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=smooth';
-import { makeTrolley, makeCar } from './models.js?v=smooth';
+import { addRamp, rampPower, signPost } from './course.js?v=aisle';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=aisle';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=aisle';
+import { makeTrolley, makeCar } from './models.js?v=aisle';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -260,6 +260,13 @@ function parkedCars(scene) {
 }
 
 // ---------------- roadworks ----------------
+// The sand: where it is, how big, and how high it stands `f` metres along from its middle and `u` across.
+const SAND = { s: 268.4, d: 2.55, w: 2.1, len: 5.2, h: 0.95, crest: 0.72 };
+function sandH(u, f) {
+  const v = clamp((f + SAND.len / 2) / SAND.len, 0, 1), across = Math.pow(Math.max(0, 1 - (2 * u / SAND.w) ** 2), 0.75);
+  const along = v < SAND.crest ? (1 - Math.cos(Math.PI * v / SAND.crest)) / 2 : (1 + Math.cos(Math.PI * (v - SAND.crest) / (1 - SAND.crest))) / 2;
+  return SAND.h * along * across;
+}
 function roadworks(scene) {
   // barriered-off right lane with a hole and a sand pile, well up the hill from the plank
   // Taper from the right kerb to the inside edge of the work area.
@@ -270,7 +277,7 @@ function roadworks(scene) {
     const p = P(s, d, 0.36);
     W.dyn.push({ type: 'cone', x: p.x, y: p.y, z: p.z, yaw: 0 });
   }
-  for (const [s, d] of [[244, 2.3], [247, 3], [263, 3.15], [266, 2.9]]) {
+  for (const [s, d] of [[244, 2.3], [247, 3]]) { // (none at the bottom end: that is where anyone who rides up the sand comes down)
     const p = P(s, d, 0.51);
     W.dyn.push({ type: 'barrier', x: p.x, y: p.y, z: p.z, yaw: -p.th });
   }
@@ -279,14 +286,19 @@ function roadworks(scene) {
   for (let s = 246; s < 264; s++) for (let d = 1.1; d < 3.05; d += 0.5) {
     patch.quad(at(s, d), at(s, d + 0.5), at(s + 1, d + 0.5), at(s + 1, d), 0x3a322c);
   }
-  // sand pile (static, rideable)
-  { const c = P(268, 2.72), g = new T.SphereGeometry(1, 10, 6, 0, TAU, 0, Math.PI / 2);
-    g.scale(0.84, 0.82, 1.4); g.rotateY(-c.th); g.translate(c.x, 0, c.z);
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + W.groundY(pos.getX(i), pos.getZ(i)) - 0.01);
+  // The sand: a long mound with its easy side up the hill, so that anyone who has got in among the works can ride up
+  // it and off the end. (The mesh and the collider are the same shape.)
+  { const c = P(SAND.s, SAND.d), g = new T.PlaneGeometry(SAND.w, SAND.len, 6, 12); g.rotateX(-Math.PI / 2);
+    const pos = g.attributes.position, lift = [];
+    for (let i = 0; i < pos.count; i++) lift.push(sandH(pos.getX(i), -pos.getZ(i)));
+    g.rotateY(-c.th); g.translate(c.x, 0, c.z);
+    for (let i = 0; i < pos.count; i++) pos.setY(i, W.groundY(pos.getX(i), pos.getZ(i)) + lift[i] - 0.012);
     g.computeVertexNormals();
+    // (every material here is tinted by its mesh's own colours, so it needs some: a sandy tint over the earth texture)
+    const tint = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) tint.set([1.4, 1.28, 0.98], i * 3);
+    g.setAttribute('color', new T.BufferAttribute(tint, 3));
     const m = new T.Mesh(g, mats().dirt); m.receiveShadow = true; m.castShadow = true; scene.add(m);
-    staticMeshCol(g, { kind: 'ground', name: 'SAND PILE' }); }
+    staticMeshCol(g, { kind: 'ground', name: 'SAND PILE' }, { friction: 0.8, rest: 0 }); }
   // Two signal heads face their respective approaches on the nearside kerb.
   for (const [s, side] of [[220, -1], [292, 1]]) {
     const R = roadAt(s, {}), p = P(s, side * (R.w + 0.75));
@@ -321,6 +333,27 @@ function plankAndSkip(scene) {
     metal.add(GEO.ico, rubble, pick(rng(i), [0x8a7a6a, 0xa4523a, 0x6a6a6a, 0x9b7148]));
   }
   colBox(F, -c.th, skipWidth, skipHeight, skipLength, 0, skipHeight / 2, 0, { kind: 'wall', name: 'SKIP' });
+}
+
+// ---------------- fly-tipping ----------------
+// A double mattress dumped at the side of the road, lower down. A trolley that runs over it is thrown into the air
+// (the trolley asks whatever is under its wheels whether it is springy). It is drawn into the street's own mesh.
+const MATTRESS = { s: 690, d: 2.2, w: 1.5, len: 2.1, h: 0.24, yaw: 0.14 };
+function mattress() {
+  const c = P(MATTRESS.s, MATTRESS.d), th = c.th + MATTRESS.yaw, fx = Math.sin(th), fz = -Math.cos(th), rx = Math.cos(th), rz = Math.sin(th);
+  const NU = 6, NV = 8, edge = t => sstep(0, 0.34, t);
+  const at = (i, j) => {
+    const u = (i / NU - 0.5) * MATTRESS.w, v = (j / NV - 0.5) * MATTRESS.len, x = c.x + rx * u + fx * v, z = c.z + rz * u + fz * v;
+    const h = MATTRESS.h * edge(MATTRESS.w / 2 - Math.abs(u)) * edge(MATTRESS.len / 2 - Math.abs(v));
+    return [x, W.groundY(x, z) + h + 0.004, z];
+  };
+  const skin = sb(chunkOf(MATTRESS.s), 'lam'), CB = new Batch();
+  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+    const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+    skin.quad(...q, i === 4 && j > 4 ? 0xb9a98a : j % 2 ? 0xb7c4d8 : 0xe9e4d8); // ticking stripes, and a stain
+    CB.quad(...q);
+  }
+  staticMeshCol(CB.geometry(), { kind: 'ground', name: 'MATTRESS', bounce: 1 }, { friction: 0.85, rest: 0 });
 }
 
 // ---------------- roundabout ----------------
@@ -540,6 +573,16 @@ function placePickups() {
   { const p = P(136, -1.04, 1.17); add('loo', p.x, p.y, p.z); } // road hump on the hill
   { const p = P(PLANK.s + PLANK.length / 2 - 0.4, PLANK.d, PLANK.height + 0.45); add('tampons', p.x, p.y, p.z); } // on the plank ramp itself
   // pineapple: on the roundabout island (placed with the island); sausage roll: off the car transporter (extras)
+  // Five pound coins. None is where a list item is, and each wants something doing: a hop off the first hump; the
+  // sand in the roadworks; a ride along the pavement; the mattress; and the bank round Harrisons' car park.
+  const coin = (p, reach = 1.0) => W.pickups.push({ k: 'coin', x: p.x, y: p.y, z: p.z, reach });
+  coin(P(72.6, 1.3, 2.3));
+  coin(P(SAND.s + SAND.len / 2 + 0.9, SAND.d, 2.15));
+  coin(P(514, 4.75, 1.15));
+  coin(P(MATTRESS.s + 4.5, MATTRESS.d, 2.8), 1.35);
+  { const lx = 36 + 2.2, lf = 76, p = botToWorld(lx, lf); coin({ x: p.x, y: botH(lx, lf) + 0.7 + 1.45, z: p.z }); }
+  // And something from the middle aisle, which is in the shop: by the doors at Spendwells, behind where you start.
+  W.pickups.push({ k: 'gnome', x: 0, y: TOP.y + 0.95, z: 59.2, reach: 1.25 });
 }
 
 // ---------------- pedestrians ----------------
@@ -562,6 +605,7 @@ export function buildScenery(scene) {
   parkedCars(scene);
   roadworks(scene);
   plankAndSkip(scene);
+  mattress();
   roundabout(scene);
   greens(scene);
   bottomScenery(scene);

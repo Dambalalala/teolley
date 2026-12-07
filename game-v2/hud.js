@@ -1,6 +1,6 @@
-import { C } from './core.js?v=smooth';
-import { clamp, fmt } from './util.js?v=smooth';
-import { LIST_NAMES } from './game.js?v=smooth';
+import { C } from './core.js?v=aisle';
+import { clamp, fmt } from './util.js?v=aisle';
+import { LIST_NAMES } from './game.js?v=aisle';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.

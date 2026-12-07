@@ -22,14 +22,21 @@ export const grumbleton = {
     { id: 'camera', label: 'Trip the speed camera (over 30 mph)', short: 'SPEED CAMERA', pts: 500 },
     { id: 'lollipop', label: 'Hit the lollipop lady', short: 'LOLLIPOP LADY', pts: 700 },
     { id: 'slide', label: 'Powerslide 15 metres', short: 'POWERSLIDE', pts: 600 },
+    { id: 'two', label: 'Ride on two wheels for 4 seconds', short: 'TWO WHEELS', pts: 600 },
     { id: 'flip', label: 'Land a flip', short: 'FLIP LANDED', pts: 800 },
+    { id: 'spin', label: 'Land a 360', short: '360 LANDED', pts: 800 },
+    { id: 'combo', label: 'Bank a combo of 20,000', short: 'BIG COMBO', pts: 1000 },
+    { id: 'coins', label: 'Collect the 5 pound coins', short: 'POUND COINS', n: 5, pts: 1500 },
+    { id: 'aisle', label: 'Find something from the middle aisle', short: 'MIDDLE AISLE', pts: 2000 },
+    { id: 'bigshop', label: 'Do a big shop: score 150,000', short: 'BIG SHOP', pts: 2000 },
+    { id: 'express', label: 'Express checkout: return inside 70 seconds', short: 'EXPRESS CHECKOUT', pts: 2000 },
     { id: 'return', label: 'Return the trolley at Harrisons', short: 'TROLLEY RETURNED', pts: 5000 },
   ],
   light: LIGHT.neutral,
   previewStops: stops,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=smooth'), import('../scenery.js?v=smooth'), import('../extras.js?v=smooth'),
+      import('../world.js?v=aisle'), import('../scenery.js?v=aisle'), import('../extras.js?v=aisle'),
     ]);
     return {
       build(scene) {

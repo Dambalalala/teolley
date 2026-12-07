@@ -1,6 +1,6 @@
-import { C } from './core.js?v=smooth';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=smooth';
-import { TX, labelTex, signTex } from './textures.js?v=smooth';
+import { C } from './core.js?v=aisle';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=aisle';
+import { TX, labelTex, signTex } from './textures.js?v=aisle';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -116,6 +116,8 @@ export const ITEMS = {
   tampons: { name: 'TAMPONS', pts: 110, mass: 0.15, shape: ['cuboid', 0.05, 0.06, 0.035] },
   pineapple: { name: 'PINEAPPLE', pts: 500, mass: 1.2, shape: ['cuboid', 0.07, 0.15, 0.07], bargain: true },
   sausage: { name: 'EMERGENCY SAUSAGE ROLL', pts: 750, mass: 0.4, shape: ['cuboid', 0.115, 0.045, 0.055], bargain: true },
+  // not on anybody's list: the thing from the middle aisle. It stands up in the basket and faces the way it is going.
+  gnome: { name: 'GARDEN GNOME', pts: 1000, mass: 3, shape: ['cuboid', 0.09, 0.2, 0.08], stand: true, goal: 'aisle' },
 };
 
 const labelMats = {};
@@ -135,11 +137,33 @@ export function makeItemMesh(k) {
     for (const x of [-0.063, 0, 0.063]) B.add(GEO.box, M(x, 0.05, 0, -0.1, -0.3, 0, 0.013, 0.009, 0.063), 0x9b521a);
     for (const x of [-0.114, 0.114]) B.add(GEO.cyl8, M(x, 0.006, 0, 0, 0, Math.PI / 2, 0.03, 0.006, 0.029), 0x975335);
   }
+  else if (k === 'gnome') {
+    // boots at the bottom (y = -0.2), the point of his hat at the top; he faces -z, which is the trolley's front
+    B.add(GEO.cyl8, M(0, -0.175, 0, 0, 0, 0, 0.085, 0.05, 0.075), 0x4a3626);
+    B.add(GEO.cyl8, M(0, -0.07, 0, 0, 0, 0, 0.09, 0.17, 0.08), 0x2f5fa8);
+    B.add(GEO.cyl8, M(0, -0.085, 0, 0, 0, 0, 0.094, 0.028, 0.084), 0x1c1c1e);
+    B.add(GEO.sph, M(0, 0.06, 0, 0, 0, 0, 0.07, 0.065, 0.07), 0xe8b48a);
+    B.add(GEO.cone8, M(0, -0.01, -0.045, Math.PI, 0, 0, 0.065, 0.15, 0.04), 0xf2f2ee);
+    B.add(GEO.sph, M(0, 0.065, -0.068, 0, 0, 0, 0.02, 0.02, 0.02), 0xd8907a);
+    B.add(GEO.cone8, M(0, 0.2, 0, 0, 0, 0, 0.08, 0.2, 0.08), 0xc8202a);
+  }
   if (!B.empty) { const m = new T.Mesh(B.geometry(), mv); g.add(m); }
   if (ITEMS[k].bargain) { const st = new T.Mesh(new T.PlaneGeometry(0.12, 0.06), new T.MeshBasicMaterial({ map: labelTex('reduced'), transparent: true, alphaTest: 0.3, side: T.DoubleSide })); st.position.set(0, 0.02, 0.08); g.add(st); }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   itemModels.set(k, g);
   return g.clone();
+}
+
+// a pound coin, the twelve-sided sort, standing on its edge (it is shown a good deal bigger than life)
+let coinModel = null;
+export function makeCoinMesh() {
+  if (!coinModel) {
+    const B = new Batch();
+    B.add(GEO.cyl12, M(0, 0, 0, Math.PI / 2, 0, 0, 0.17, 0.036, 0.17), 0xe8c44a);
+    B.add(GEO.cyl12, M(0, 0, 0, Math.PI / 2, 0, 0, 0.105, 0.044, 0.105), 0xd8dade);
+    coinModel = new T.Mesh(B.geometry(), lam()); coinModel.castShadow = true;
+  }
+  return coinModel.clone();
 }
 
 // ======================= PROPS =======================

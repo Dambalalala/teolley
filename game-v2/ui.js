@@ -1,6 +1,7 @@
-import { C } from './core.js?v=smooth';
-import { fmt } from './util.js?v=smooth';
-import { LEVELS, LIST_NAMES } from './game.js?v=smooth';
+import { C } from './core.js?v=aisle';
+import { fmt } from './util.js?v=aisle';
+import { LEVELS, LIST_NAMES } from './game.js?v=aisle';
+const ITEM_NAMES = { gnome: 'Garden gnome' }; // things that can turn up in the basket without being on the list
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -81,7 +82,7 @@ export class UI {
   // what the buttons do beyond the obvious, where someone who has stopped to look will find it
   tricksHTML() {
     const [push, stop, steer, hop, arrow] = C.touch ? ['PUSH', 'STOP', 'the arrows', 'HOP', 'an arrow'] : ['W', 'S', 'A and D', 'Space', 'A or D'];
-    return `<section class="tricks"><h3>Tricks</h3><p>Powerslide: ${stop} and ${arrow} together at speed. It slides for as long as ${stop} is held, and ${steer} bend its line. The longer the slide, the more it pays.</p><p>Spins: ${hop}, then hold ${arrow}. It turns for as long as you hold. Land sideways and it slides. Land backwards and it rolls on backwards.</p><p>Flips: off a big jump, hold ${push} to flip forwards or ${stop} to flip back. Begin too late and it lands short, which is a crash.</p><p>Two wheels: ${C.touch ? 'tap one arrow and then the other' : 'tap A and then D (or D and then A)'}, quickly, at speed. Or clip a kerb with one side. It stays up while you steer.</p></section>`;
+    return `<section class="tricks"><h3>Tricks</h3><p>Powerslide: ${stop} and ${arrow} together at speed. It slides for as long as ${stop} is held, and ${steer} bend its line. The longer the slide, the more it pays.</p><p>Spins: ${hop}, then hold ${arrow}. It turns for as long as you hold. Land sideways and it slides. Land backwards and it rolls on backwards.</p><p>Flips: off a big jump, hold ${push} to flip forwards or ${stop} to flip back. Begin too late and it lands short, which is a crash.</p><p>Two wheels: ${C.touch ? 'tap one arrow and then the other' : 'tap A and then D (or D and then A)'}, quickly, at speed, and keep tapping to hold it up. Or clip a kerb with one side.</p></section>`;
   }
   // how fast the game has been running this run (small print on the pause screen)
   paceHTML() { const P = C.pace; return P && P.time > 3 ? `<section class="pace"><p>${Math.round(P.frames / P.time)} frames a second</p></section>` : ''; }
@@ -96,7 +97,7 @@ export class UI {
   toggleMute() { const S = C.game.save; S.muted = !S.muted; C.game.persist(); C.audio.setMuted(S.muted); this.setMuteBtn(); }
   setMuteBtn() { const m = C.game && C.game.save.muted; $('bMute').setAttribute('aria-pressed', String(!!m)); $('bMute').innerHTML = m ? '×' : NOTE; }
   receipt(d) {
-    const R = d.R;
+    const R = d.R, clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
     const head = { returned: 'TROLLEY RETURNED', pond: 'TROLLEY FOUND IN POND', crash: 'TROLLEY ABANDONED', stopped: 'TROLLEY GAVE UP', void: 'TROLLEY LOST TO THE VOID' }[R.end] || 'RUN OVER';
     const { shopping: list, shop } = C.game.level;
     const listCount = list.filter(k => R.got[k]).length;
@@ -110,8 +111,13 @@ export class UI {
       <hr><dl>
         <div><dt>This run</dt><dd>${fmt(d.total)}</dd></div>
         <div><dt>Shopping list</dt><dd>${shopping}</dd></div>
+        ${R.extras.map(k => `<div><dt>${esc(ITEM_NAMES[k] || k)}</dt><dd>not on list</dd></div>`).join('')}
+        <div><dt>Best combo</dt><dd>${fmt(R.bestCombo)}</dd></div>
         <div><dt>Top speed</dt><dd>${Math.round(R.maxMph)} mph</dd></div>
+        ${R.end === 'returned' ? `<div><dt>Time</dt><dd>${clock(R.time)}</dd></div>` : ''}
       </dl>
+      ${R.doneOrder.length ? `<hr><dl class="lines">${R.doneOrder.map(id => { const t = d.goals.find(goal => goal.id === id); return `<div><dt>${esc(t.short)}</dt><dd>${fmt(t.pts)}</dd></div>`; }).join('')}</dl>` : ''}
+      <hr><dl><div><dt>Challenges</dt><dd>${d.goalsDone} of ${d.goals.length}</dd></div></dl>
       ${R.end === 'returned' ? '<p class="refund">£1 deposit refunded</p>' : ''}
       ${d.unlocked.map(name => `<p class="stamp">${esc(name)} unlocked</p>`).join('')}`;
     receipt.scrollTop = 0;

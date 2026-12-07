@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=smooth';
-import { buildTextures, TX } from './textures.js?v=smooth';
-import { flushStatics, mats } from './terrain.js?v=smooth';
-import { FX } from './fx.js?v=smooth';
-import { Props } from './props.js?v=smooth';
-import { Shopping } from './shopping.js?v=smooth';
-import { Audio } from './audio.js?v=smooth';
-import { Game, LEVELS } from './game.js?v=smooth';
-import { Input } from './input.js?v=smooth';
-import { Cam } from './camera.js?v=smooth';
-import { HUD } from './hud.js?v=smooth';
-import { UI } from './ui.js?v=smooth';
-import { Select } from './select.js?v=smooth';
-import { makeContactShadow } from './shadows.js?v=smooth';
+import { C } from './core.js?v=aisle';
+import { buildTextures, TX } from './textures.js?v=aisle';
+import { flushStatics, mats } from './terrain.js?v=aisle';
+import { FX } from './fx.js?v=aisle';
+import { Props } from './props.js?v=aisle';
+import { Shopping } from './shopping.js?v=aisle';
+import { Audio } from './audio.js?v=aisle';
+import { Game, LEVELS } from './game.js?v=aisle';
+import { Input } from './input.js?v=aisle';
+import { Cam } from './camera.js?v=aisle';
+import { HUD } from './hud.js?v=aisle';
+import { UI } from './ui.js?v=aisle';
+import { Select } from './select.js?v=aisle';
+import { makeContactShadow } from './shadows.js?v=aisle';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

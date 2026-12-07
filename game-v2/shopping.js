@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=smooth';
-import { TAU } from './util.js?v=smooth';
-import { ITEMS, makeItemMesh } from './models.js?v=smooth';
+import { C, G, ig, ALL } from './core.js?v=aisle';
+import { TAU } from './util.js?v=aisle';
+import { ITEMS, makeItemMesh, makeCoinMesh } from './models.js?v=aisle';
 const T = C.T;
 
 // Floating pickups along the route, and the shopping in the basket. The shopping rides in the basket as part of the
@@ -15,7 +15,7 @@ export class Shopping {
     this.ringMat = new T.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.85 });
     for (const sp of C.world.pickups) {
       const g = new T.Group(); g.position.set(sp.x, sp.y, sp.z); C.scene.add(g);
-      const m = makeItemMesh(sp.k); m.scale.setScalar(2.3); g.add(m); // shown bigger than life, so it can be seen coming
+      const coin = sp.k === 'coin', m = coin ? makeCoinMesh() : makeItemMesh(sp.k); m.scale.setScalar(coin ? 1.5 : 2.3); g.add(m); // shown bigger than life, so it can be seen coming
       const ring = new T.Mesh(ringG, this.ringMat); ring.position.y = -0.45; g.add(ring);
       this.pickups.push({ k: sp.k, g, m, ring, x: sp.x, y: sp.y, z: sp.z, reach: sp.reach ?? 0.95, taken: false, ph: Math.random() * TAU });
     }
@@ -34,7 +34,11 @@ export class Shopping {
   addToBasket(k) {
     const tr = C.trolley, n = this.basketCount(), slot = SLOTS[n % SLOTS.length], layer = Math.floor(n / SLOTS.length);
     const mesh = makeItemMesh(k), y0 = tr.cargoFloor - 0.5 + ITEMS[k].shape[2] + 0.012 + layer * 0.14;
-    mesh.position.set(slot[0], y0, slot[1]); mesh.rotation.y = Math.random() * TAU; tr.vis.root.add(mesh);
+    if (ITEMS[k].stand) { // stood at the front of the basket, looking where it is going, and big enough to be seen over the side
+      const big = 1.8; mesh.scale.setScalar(big); mesh.position.set(0, y0 + ITEMS[k].shape[2] * (big - 1), -0.2); mesh.rotation.y = 0;
+    }
+    else { mesh.position.set(slot[0], y0, slot[1]); mesh.rotation.y = Math.random() * TAU; }
+    tr.vis.root.add(mesh);
     const it = { k, mesh, state: 'basket', y0, ph: Math.random() * TAU, body: null, handle: null };
     this.items.push(it); return it;
   }
@@ -63,6 +67,7 @@ export class Shopping {
       const dx = p.x - mouth.x, dy = p.y - mouth.y, dz = p.z - mouth.z, r = p.reach * Math.max(1, s);
       if (dx * dx + dy * dy + dz * dz < r * r) {
         p.taken = true; p.g.visible = false;
+        if (p.k === 'coin') { C.game.ev('coin', { x: p.x, y: p.y, z: p.z }); continue; } // (a coin goes in a pocket, not in the basket)
         this.addToBasket(p.k);
         C.game.ev('collect', { k: p.k, x: p.x, y: p.y, z: p.z });
       }
