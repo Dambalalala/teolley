@@ -1,6 +1,6 @@
-import { C, G, ig } from './core.js?v=dave11';
-import { clamp } from './util.js?v=dave11';
-import { ctex } from './textures.js?v=dave11';
+import { C, G, ig } from './core.js?v=dave12';
+import { clamp } from './util.js?v=dave12';
+import { ctex } from './textures.js?v=dave12';
 
 const T = C.T;
 
