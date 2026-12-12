@@ -22,9 +22,9 @@ export const grumbleton = {
     { id: 'cones', label: 'Knock over 10 traffic cones', short: '10 CONES', n: 10, pts: 500 },
     { id: 'camera', label: 'Trip the speed camera (over 30 mph)', short: 'SPEED CAMERA', pts: 500 },
     { id: 'lollipop', label: 'Hit the lollipop lady', short: 'LOLLIPOP LADY', pts: 700 },
-    { id: 'combo', label: 'Bank a combo of 50,000', short: 'BIG COMBO', pts: 1000 },
+    { id: 'combo', label: 'Bank a combo of 15,000', short: 'BIG COMBO', pts: 1000 },
     { id: 'aisle', label: 'Find something from the middle aisle', short: 'MIDDLE AISLE', pts: 2000 },
-    { id: 'bigshop', label: 'Do a big shop: score 200,000', short: 'BIG SHOP', pts: 2000 },
+    { id: 'bigshop', label: 'Do a big shop: score 50,000', short: 'BIG SHOP', pts: 2000 },
     { id: 'express', label: 'Express checkout: return inside 65 seconds', short: 'EXPRESS CHECKOUT', pts: 2000 },
     { id: 'return', label: 'Return the trolley to Spendwells', short: 'TROLLEY RETURNED', pts: 5000 },
   ],
@@ -32,7 +32,7 @@ export const grumbleton = {
   previewStops: stops,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=dave6'), import('../scenery.js?v=dave6'), import('../extras.js?v=dave6'),
+      import('../world.js?v=dave7'), import('../scenery.js?v=dave7'), import('../extras.js?v=dave7'),
     ]);
     return {
       build(scene) {

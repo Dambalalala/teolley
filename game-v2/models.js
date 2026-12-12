@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave6';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=dave6';
-import { TX, labelTex, signTex } from './textures.js?v=dave6';
+import { C } from './core.js?v=dave7';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=dave7';
+import { TX, labelTex, signTex } from './textures.js?v=dave7';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -14,9 +14,9 @@ export const TD = {
 };
 
 export const VARIANTS = {
-  dave: { name: 'Standard Dave', blurb: 'A Spendwells trolley, left in the Harrisons car park. Handles better than it has any right to.', scale: 1, metal: 0xc5c9cf, plastic: 0xf26a1b, plate: 'plate' },
+  dave: { name: 'Standard Dave', blurb: 'Handles better than it has any right to.', scale: 1, metal: 0xc5c9cf, plastic: 0xf26a1b, plate: 'plate' },
   pensioner: { name: 'The Pensioner', blurb: 'Pulls to the right. Rolls faster than it should.', scale: 1, metal: 0x9a5a3a, plastic: 0x5a4a3a, plate: 'plateP' },
-  gold: { name: 'Golden Dave', blurb: 'For ticking every box. Handles like a dream, looks like a mid-life crisis.', scale: 1, metal: 0xe6bb4e, plastic: 0x8a5a14, plate: 'plateAu' },
+  gold: { name: 'Golden Dave', blurb: 'Handles like a dream. Looks like a mid-life crisis.', scale: 1, metal: 0xe6bb4e, plastic: 0x8a5a14, plate: 'plateAu' },
 };
 // The basket: the space your shopping lives in, and what it is made of as far as the physics goes.
 // floor / top: heights above the ground; mount: where a new item appears (above the trolley's middle); mouth: where

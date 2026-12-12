@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=dave6">
+<link rel="modulepreload" href="game-v2/main.js?v=dave7">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -77,9 +77,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .segs i{height:12px;background:rgba(246,242,231,.22);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
 .segs i.on{background:var(--yellow);box-shadow:inset 0 -4px 0 #c47a0a,inset 0 4px 0 #fff1a6}
 .selNav{display:flex;align-items:center;gap:clamp(6px, 3vw, 12px);flex-wrap:wrap}
-.selIdx{font-family:var(--label);font-size:16px;line-height:1;min-width:56px;text-align:center}
 .selNav .btn{margin-left:8px}
-.best{font-family:var(--label);font-size:16px;line-height:1;color:var(--yellow);text-shadow:2px 2px 0 rgba(0,0,0,.6)}
 .selKeys{font-size:16px;line-height:1;opacity:.85;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
 #fade{position:fixed;inset:0;background:#0c0c0e;opacity:0;pointer-events:none;z-index:4}
 
@@ -104,6 +102,11 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .receipt dl{padding:3px 0}
 .receipt dl div{display:flex;justify-content:space-between;gap:8px;margin:4px 0}
 .receipt dd{text-align:right}
+.receipt .items .miss{opacity:.45}
+.receipt .total{font-family:var(--display);font-size:clamp(18px,6vw,24px);line-height:1.2;margin:6px 0 2px}
+.receipt .total dd{font-size:inherit}
+.receipt .rbest{text-align:center;font:700 14px/1.3 var(--label);color:var(--ink);margin:2px 0 4px}
+.receipt .rbest.new{background:var(--yellow);padding:4px 0}
 .receipt .refund{border-top:2px dashed #6b6b6b;padding-top:8px;margin-top:6px;text-align:center}
 .receipt .stamp{font:700 16px/1.3 var(--label);color:#b3221b;border:3px solid #b3221b;text-align:center;padding:5px 8px;margin:8px auto 0;width:max-content;max-width:100%}
 .resbtns{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;justify-content:center}
@@ -119,7 +122,8 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .plist ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
 .plist section+section{border-top:2px solid rgba(22,22,26,.22);margin-top:8px;padding-top:8px}
 .plist li{display:flex;align-items:center;gap:8px}
-.plist .tricks p{font-size:14px;line-height:1.35;margin:0 0 4px;max-width:34em}
+.plist .how p{font-size:14px;line-height:1.35;margin:0 0 3px;max-width:34em}
+.plist .how b{font-family:var(--label);font-weight:700}
 .plist .pace p{font-size:12px;line-height:1.35;margin:0;color:#4a4a52}
 .plist li::before{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2316161a' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7z'/%3E%3C/svg%3E") 0 0/100% 100%}
 .plist li.done{color:#4a4a52}
@@ -128,7 +132,12 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 #hudBtns{position:fixed;top:calc(8px + var(--safe-t));right:calc(8px + var(--safe-r));z-index:4;display:flex;gap:8px}
 .hb{min-width:44px;height:44px;padding:0 8px;background:rgba(22,22,26,.6);border:2px solid rgba(246,242,231,.85);color:var(--paper);font-family:var(--display);font-size:16px;line-height:1;display:grid;place-items:center}
 #touch{position:fixed;inset:0;z-index:3;pointer-events:none}
-.pad{position:absolute;pointer-events:auto;display:grid;place-items:center;width:var(--pad);height:var(--pad);background:rgba(22,22,26,.45);border:4px solid rgba(246,242,231,.75);color:var(--paper);font-family:var(--label);font-weight:700;font-size:16px;line-height:1;touch-action:none;text-align:center}
+.pad{position:absolute;pointer-events:none;display:grid;place-items:center;width:var(--pad);height:var(--pad);background:rgba(22,22,26,.45);border:4px solid rgba(246,242,231,.75);color:var(--paper);font-family:var(--label);font-weight:700;font-size:clamp(16px,5vw,20px);line-height:1;text-align:center}
+.pad .px{width:calc(var(--pad) * .26);height:auto}
+/* each bottom corner is one thumb's: a touch anywhere in it counts as on the nearest button there, so a thumb can slide between them */
+.zone{position:absolute;bottom:0;width:50%;pointer-events:auto;touch-action:none;-webkit-touch-callout:none}
+#zL{left:0;height:calc(72px + var(--pad) + var(--lift) + var(--safe-b))}
+#zR{right:0;height:calc(60px + 2 * var(--pad) + var(--lift) + var(--safe-b))}
 .pad.on{background:rgba(242,106,27,.9);color:var(--ink);border-color:var(--ink)}
 .pad.spent{opacity:.4}
 #touch.away{visibility:hidden}
@@ -190,7 +199,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
   .receipt .stamp{margin-top:5px;padding:3px 6px}
 }
 @media (max-width:559px){.pad{border-width:2px}.selNav .btn{margin-left:0}}
-@media (max-width:369px){#selName{font-size:16px;--fp:2px}.selNav .btn{padding-inline:12px}.selIdx{min-width:46px}}
+@media (max-width:369px){#selName{font-size:16px;--fp:2px}.selNav .btn{padding-inline:12px}}
 #gl{touch-action:none;outline:none}
 .touch .key-hint{display:none}
 .touch #selKeys{display:none}
@@ -221,11 +230,9 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
     <div class="selStats" id="selStats"></div>
     <div class="selNav">
       <button id="selPrev" class="hb" aria-label="Previous trolley"><svg class="px" viewBox="0 0 5 9" width="10" height="18"><path d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM1 3h4v1h-4zM0 4h5v1h-5zM1 5h4v1h-4zM2 6h3v1h-3zM3 7h2v1h-2zM4 8h1v1h-1z"/></svg></button>
-      <span id="selIdx" class="selIdx"></span>
       <button id="selNext" class="hb" aria-label="Next trolley"><svg class="px" viewBox="0 0 5 9" width="10" height="18"><path d="M0 0h1v1h-1zM0 1h2v1h-2zM0 2h3v1h-3zM0 3h4v1h-4zM0 4h5v1h-5zM0 5h4v1h-4zM0 6h3v1h-3zM0 7h2v1h-2zM0 8h1v1h-1z"/></svg></button>
       <button id="bSelDone" class="btn">Start run</button>
     </div>
-    <p class="best" id="bestLine"></p>
     <p class="selKeys" id="selKeys">A / D to browse</p>
   </div>
 </div>
@@ -237,9 +244,9 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 
 <div id="pause" class="screen hidden" role="dialog" aria-label="Paused">
   <h2 class="metal">Paused</h2>
+  <div class="row"><button id="bResume" class="btn">Resume</button><button id="bRestart" class="btn alt">Restart</button></div>
   <div class="plist" id="pauseList"></div>
   <p id="lastWords" class="hidden"></p>
-  <div class="row"><button id="bResume" class="btn">Resume</button><button id="bRestart" class="btn alt">Restart</button></div>
 </div>
 
 <div id="hudBtns" class="hidden">
@@ -252,11 +259,12 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
   <button id="tG" class="pad" aria-label="Push">PUSH</button>
   <button id="tB" class="pad" aria-label="Brake">STOP</button>
   <button id="tH" class="pad" aria-label="Hop">HOP</button>
+  <div id="zL" class="zone" aria-hidden="true"></div><div id="zR" class="zone" aria-hidden="true"></div>
 </div>
 <div id="loading" role="status"><span>FETCHING A <span class="loading-tail">TROLLEY<span class="dots" aria-hidden="true">...</span></span></span></div>
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=dave6"></script>
+<script type="module" src="game-v2/main.js?v=dave7"></script>
 </body>
 </html>

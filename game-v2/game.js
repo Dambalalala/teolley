@@ -1,9 +1,9 @@
-import { C } from './core.js?v=dave6';
-import { clamp, lerp, angDiff } from './util.js?v=dave6';
-import { ITEMS, VARIANTS } from './models.js?v=dave6';
-import { Trolley } from './trolley.js?v=dave6';
+import { C } from './core.js?v=dave7';
+import { clamp, lerp, angDiff } from './util.js?v=dave7';
+import { ITEMS, VARIANTS } from './models.js?v=dave7';
+import { Trolley } from './trolley.js?v=dave7';
 
-import { grumbleton } from './levels/grumbleton.js?v=dave6';
+import { grumbleton } from './levels/grumbleton.js?v=dave7';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -34,7 +34,8 @@ function trickName(halfSpins, flips, back, fakie) {
   else name = deg + ' ' + many + (back ? 'BACKFLIP' : 'FRONTFLIP');
   return (fakie ? 'FAKIE ' : '') + name;
 }
-const BIG_COMBO = 50000, BIG_SHOP = 200000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for
+const BIG_COMBO = 15000, BIG_SHOP = 50000, EXPRESS = 65, // (points are for tricks and shopping only, so these are smaller than they were)
+      TWO_SECONDS = 4; // what four of the challenges ask for
 // the only messages the game prints, each at most once a run
 const QUIPS = { lost: 'UNEXPECTED ITEM IN BAGGING AREA' };
 const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });
@@ -167,12 +168,12 @@ export class Game {
         if (this.collectTimes.length >= 3) this.countCombo('spree', 'SHOPPING ×' + this.collectTimes.length, 150);
         break;
       }
-      case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); if (d.v > 5.5 && active) this.addCombo('KERB', 80); this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
+      case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
       case 'hop': C.audio.sfx('hop'); break;
       case 'flick': C.audio.sfx('kerb', 0.45); break;
       case 'push': C.audio.sfx('push'); break;
-      case 'nearMiss': R.nearMisses++; this.addCombo('NEAR MISS', d.pts || 200); break;
-      case 'ducks': R.ducks = true; this.addCombo('DUCKS', 500); break;
+      case 'nearMiss': R.nearMisses++; break;
+      case 'ducks': R.ducks = true; break;
     }
   }
   // Rapier contact events (called after each physics step)
@@ -199,7 +200,7 @@ export class Game {
       if (ts <= 1.2) return;
       if (C.props.knock(p, ts, tv)) this.broke(p, ts); else this.sfxFor(p.type, ts);
     }
-    else if ((pp = pair('trolley', 'ped'))) { const pd = pp[1].ped; if (ts > 1.6 && C.props.hitPed(pd, tv)) { this.run.peds++; this.addCombo('LOLLIPOP LADY', 700); this.task('lollipop'); } }
+    else if ((pp = pair('trolley', 'ped'))) { const pd = pp[1].ped; if (ts > 1.6 && C.props.hitPed(pd, tv)) { this.run.peds++; this.task('lollipop'); } }
     else if ((pp = pair('prop', 'prop'))) { const a = pp[0].prop, b = pp[1].prop; const moving = p => !p.body.isFixed() && !p.body.isSleeping() && (C.time - p.hitT < 3); const src = moving(a) ? a : moving(b) ? b : null, dst = src === a ? b : a; if (src && dst && !dst.hit) { const v = src.body.linvel(), rs = Math.hypot(v.x, v.y, v.z); if (rs > 1.5 && C.props.knock(dst, rs, v)) { this.broke(dst, rs, true); } } }
   }
   grazeCones(from, to, velocity, speed, scale) {
@@ -224,9 +225,7 @@ export class Game {
     this.sfxFor(p.type, sp);
     const t = C.time; if (t - this.chain.t < 1.5) this.chain.n++; else this.chain.n = 1; this.chain.t = t;
     if (this.state === 'run' || this.state === 'push') {
-      this.addCombo(p.S.name, p.S.pts);
       if (p.type === 'cone') { R.cones++; this.goalCount('cones'); }
-      if (this.chain.n >= 3) this.countCombo('chain', 'CHAIN REACTION ×' + this.chain.n, 60);
     }
   }
   trolleyImpact(mine, other, F, mh, oh) {
@@ -252,9 +251,8 @@ export class Game {
     if (!active) return;
     // run hard into something solid and that is the end of it (tr.knock: how much speed it has just had taken off it)
     if (kind !== 'prop' && kind !== 'ped' && kind !== 'debris' && tr.knock > 6.5 && !tr.wreck && !tr.submerged) tr.crash('hit');
-    if (kind === 'car' && F > F0 * 0.5) { if (C.props.alarm(other.car)) this.addCombo('CAR ALARM', 250); }
-    if ((kind === 'sign' || kind === 'pole') && F > F0 * 0.4) { if (other.wob != null) C.props.wobble(other.wob, sp * 0.5); if (!this.run.flags['pole' + oh]) { this.run.flags['pole' + oh] = true; this.addCombo(other.name || 'STREET FURNITURE', 100); } }
-    if (kind === 'bus' && F > F0) { if (!this.run.flags.bus) { this.run.flags.bus = true; this.addCombo('HIT BY A BUS', 750); } }
+    if (kind === 'car' && F > F0 * 0.5) C.props.alarm(other.car);
+    if ((kind === 'sign' || kind === 'pole') && F > F0 * 0.4) { if (other.wob != null) C.props.wobble(other.wob, sp * 0.5); }
   }
   // ---------- per-frame run logic ----------
   update(dt, t) {
@@ -286,8 +284,7 @@ export class Game {
     // speed
     // (it starts over 30 and lasts until it has dropped under 27, so that a trolley sitting at about 30 is not for ever
     // starting again; and only the first time in a combo does it add to the multiplier)
-    if (mph > (this.combo.live.speed ? 27 : 30) && tr.nWheels > 0) { if (!this.combo.live.speed && this.combo.list.some(e => e.name === 'SPEEDING')) this.combo.mult -= 1; this.liveCombo('speed', 'SPEEDING', 55, dt); } else this.endLive('speed');
-    if (W.speedCam && !R.speedCam && Math.abs(s - W.speedCam.s) < 2.5 && mph > 30 && Math.abs(L.d) < W.roadAt(s).w) { R.speedCam = true; this.flash = 1; C.audio.sfx('flash'); this.addCombo(`SPEED CAMERA ${Math.round(mph)} MPH`, 400); this.task('camera'); }
+    if (W.speedCam && !R.speedCam && Math.abs(s - W.speedCam.s) < 2.5 && mph > 30 && Math.abs(L.d) < W.roadAt(s).w) { R.speedCam = true; this.flash = 1; C.audio.sfx('flash'); this.task('camera'); }
     // air and landing
     const air = tr.flying;
     if (air) {
@@ -351,8 +348,9 @@ export class Game {
     if (L.sideways) halfSpins = Math.floor(turned + 0.15);
     else { const odd = !!L.fakie !== !!a.fakie; halfSpins = Math.round(turned); if ((halfSpins % 2 === 1) !== odd) halfSpins += turned >= halfSpins || halfSpins === 0 ? 1 : -1; }
     const flips = Math.floor((Math.abs(a.pitch) + 0.9) / (Math.PI * 2)), rolls = Math.floor((Math.abs(a.roll) + 0.9) / (Math.PI * 2));
-    if (a.t > 0.52) this.addCombo(a.t > 1.2 ? 'BIG AIR' : 'AIR', Math.round(120 * a.t + 60 * a.t * a.t + (a.maxH > 4 ? a.maxH * 40 : 0)), { trick: a.t > 1.2 });
-    const dist = Math.hypot(p.x - a.x0, p.z - a.z0); if (dist > 9) this.addCombo(`${Math.round(dist)} M`, Math.round(dist * 14));
+    const dist = Math.hypot(p.x - a.x0, p.z - a.z0), far = dist > 9 ? Math.round(dist) : 0;
+    if (a.t > 0.52) this.addCombo((a.t > 1.2 ? 'BIG AIR' : 'AIR') + (far ? ` ${far} M` : ''), Math.round(120 * a.t + 60 * a.t * a.t + (a.maxH > 4 ? a.maxH * 40 : 0) + far * 14), { trick: a.t > 1.2 });
+    else if (far) this.addCombo(`${far} M`, far * 14);
     // A spin and a flip in the same jump are one trick with one name (see trickName, at the top).
     let tricks = 0;
     if (halfSpins || flips) {
@@ -370,7 +368,6 @@ export class Game {
     // the bus: over the top of it, or down on its roof
     if (tr.onBus) this.addCombo('TOP DECK', 1500, { trick: true, big: true });
     else if (a.bus) this.addCombo('OVER THE BUS', 2500, { trick: true, big: true });
-    if (!hop && !L.sideways && L.off < 0.45 && L.level > 0.9 && (tricks || a.t > 0.9)) this.addCombo('CLEAN LANDING', 150 + tricks * 150);
     C.audio.sfx('land', clamp(a.t / 1.5, 0.3, 1.2)); this.shake = Math.max(this.shake, Math.min(0.6, a.t * 0.25));
     const q = tr.pos(); C.fx.emit('dust', q.x, q.y - 0.4 * tr.s, q.z, 0, 0.3, 0, 8, 1.2);
   }

@@ -1,8 +1,8 @@
-import { C } from './core.js?v=dave6';
-import { clamp, lerp, sstep, fmt } from './util.js?v=dave6';
-import { makeTrolley, VARIANTS } from './models.js?v=dave6';
-import { trolleyStats } from './trolley.js?v=dave6';
-import { UNLOCKS } from './game.js?v=dave6';
+import { C } from './core.js?v=dave7';
+import { clamp, lerp, sstep, fmt } from './util.js?v=dave7';
+import { makeTrolley, VARIANTS } from './models.js?v=dave7';
+import { trolleyStats } from './trolley.js?v=dave7';
+import { UNLOCKS } from './game.js?v=dave7';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.
@@ -131,9 +131,9 @@ export class Select {
     $('bSelDone').textContent = st.locked ? 'Locked' : 'Start run'; $('bSelDone').classList.toggle('off', st.locked); $('bSelDone').setAttribute('aria-disabled', String(!!st.locked));
     $('selStats').innerHTML = [['Speed', S.speed], ['Stability', S.stability], ['Handling', S.handling]].map(([n, v]) =>
       `<div class="sst"><span>${n}</span><span class="segs" role="img" aria-label="${n} ${v} out of 10">${'<i class="on"></i>'.repeat(v)}${'<i></i>'.repeat(10 - v)}</span></div>`).join('');
-    const best = C.game.progress.best; $('bestLine').textContent = best ? `BEST ${fmt(best)}` : '';
+    
     const count = this.S.length;
-    for (const id of ['selPrev', 'selIdx', 'selNext', 'selKeys']) $(id).classList.toggle('hidden', count < 2);
-    $('selIdx').textContent = `${this.idx + 1} / ${count}`;
+    for (const id of ['selPrev', 'selNext', 'selKeys']) $(id).classList.toggle('hidden', count < 2);
+    
   }
 }

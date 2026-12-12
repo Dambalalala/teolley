@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=dave6';
-import { buildTextures, TX } from './textures.js?v=dave6';
-import { flushStatics, mats } from './terrain.js?v=dave6';
-import { FX } from './fx.js?v=dave6';
-import { Props } from './props.js?v=dave6';
-import { Shopping } from './shopping.js?v=dave6';
-import { Audio } from './audio.js?v=dave6';
-import { Game, LEVELS } from './game.js?v=dave6';
-import { Input } from './input.js?v=dave6';
-import { Cam } from './camera.js?v=dave6';
-import { HUD } from './hud.js?v=dave6';
-import { UI } from './ui.js?v=dave6';
-import { Select } from './select.js?v=dave6';
-import { makeContactShadow } from './shadows.js?v=dave6';
+import { C } from './core.js?v=dave7';
+import { buildTextures, TX } from './textures.js?v=dave7';
+import { flushStatics, mats } from './terrain.js?v=dave7';
+import { FX } from './fx.js?v=dave7';
+import { Props } from './props.js?v=dave7';
+import { Shopping } from './shopping.js?v=dave7';
+import { Audio } from './audio.js?v=dave7';
+import { Game, LEVELS } from './game.js?v=dave7';
+import { Input } from './input.js?v=dave7';
+import { Cam } from './camera.js?v=dave7';
+import { HUD } from './hud.js?v=dave7';
+import { UI } from './ui.js?v=dave7';
+import { Select } from './select.js?v=dave7';
+import { makeContactShadow } from './shadows.js?v=dave7';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -173,6 +173,9 @@ async function boot() {
     // on a phone the thumb pads sit where thumbs are: well up from the bottom edge when it is held upright, a little in landscape
     const lift = C.touch ? Math.round(h > w ? Math.min(120, Math.max(56, h * 0.13)) : h * 0.05) : 0;
     if (lift !== C.padLift) { C.padLift = lift; document.documentElement.style.setProperty('--lift', lift + 'px'); dirty = true; }
+    // (big enough for a thumb: about a fifth of the width of a phone held upright)
+    const padSize = Math.round(Math.min(84, Math.max(60, w >= 560 ? h * 0.17 : w * 0.19)));
+    if (padSize !== C.padSize) { C.padSize = padSize; document.documentElement.style.setProperty('--pad', padSize + 'px'); dirty = true; }
     const maxRatio = Math.min(devicePixelRatio || 1, 1.25, Math.sqrt((touchy ? 550000 : 1600000) / (w * h)));
     const ratio = maxRatio * quality;
     if (w === width && h === height && ratio === pixelRatio) return;
