@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=kicker';
-import { buildTextures, TX } from './textures.js?v=kicker';
-import { flushStatics, mats } from './terrain.js?v=kicker';
-import { FX } from './fx.js?v=kicker';
-import { Props } from './props.js?v=kicker';
-import { Shopping } from './shopping.js?v=kicker';
-import { Audio } from './audio.js?v=kicker';
-import { Game, LEVELS } from './game.js?v=kicker';
-import { Input } from './input.js?v=kicker';
-import { Cam } from './camera.js?v=kicker';
-import { HUD } from './hud.js?v=kicker';
-import { UI } from './ui.js?v=kicker';
-import { Select } from './select.js?v=kicker';
-import { makeContactShadow } from './shadows.js?v=kicker';
+import { C } from './core.js?v=steady';
+import { buildTextures, TX } from './textures.js?v=steady';
+import { flushStatics, mats } from './terrain.js?v=steady';
+import { FX } from './fx.js?v=steady';
+import { Props } from './props.js?v=steady';
+import { Shopping } from './shopping.js?v=steady';
+import { Audio } from './audio.js?v=steady';
+import { Game, LEVELS } from './game.js?v=steady';
+import { Input } from './input.js?v=steady';
+import { Cam } from './camera.js?v=steady';
+import { HUD } from './hud.js?v=steady';
+import { UI } from './ui.js?v=steady';
+import { Select } from './select.js?v=steady';
+import { makeContactShadow } from './shadows.js?v=steady';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -361,7 +361,7 @@ async function boot() {
     renderer.render(scene, camera);
     C.hud.draw(dtR);
     { const tr = C.trolley, g = C.game, on = !!tr && (g.state === 'run' || g.state === 'push') && !g.paused; C.ui.flipPads(on && g.state === 'run' && tr.flipOpen);
-      C.ui.pushPad(on && C.time - tr.shoveT < 0.13, on && tr.mode === 'ride' && tr.pushDead); }
+      C.ui.pushPad(on && tr.mode === 'ride' && tr.pushDead); }
   }
   function updateAudio(dt) {
     if (!C.audio.ok || !C.trolley) return;

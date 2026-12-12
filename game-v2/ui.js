@@ -1,6 +1,6 @@
-import { C } from './core.js?v=kicker';
-import { fmt } from './util.js?v=kicker';
-import { LEVELS, LIST_NAMES } from './game.js?v=kicker';
+import { C } from './core.js?v=steady';
+import { fmt } from './util.js?v=steady';
+import { LEVELS, LIST_NAMES } from './game.js?v=steady';
 const ITEM_NAMES = { gnome: 'Garden gnome' }; // things that can turn up in the basket without being on the list
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
@@ -67,11 +67,8 @@ export class UI {
     const push = $('tG'), stop = $('tB'); push.textContent = on ? 'FRONT' : 'PUSH'; stop.textContent = on ? 'BACK' : 'STOP';
     push.classList.toggle('flip', on); stop.classList.toggle('flip', on);
   }
-  // The push pad lights for each shove as it is given, and goes dim while PUSH has nothing left to give (flat out).
-  pushPad(beat, spent) {
-    if (beat === this.padBeat && spent === this.padSpent) return; this.padBeat = beat; this.padSpent = spent;
-    const push = $('tG'); push.classList.toggle('beat', beat); push.classList.toggle('spent', spent);
-  }
+  // The push pad goes dim while PUSH has nothing left to give (flat out).
+  pushPad(spent) { if (spent === this.padSpent) return; this.padSpent = spent; $('tG').classList.toggle('spent', spent); }
   refreshTouch() { const on = C.touch && (this.cur === 'hud'); $('touch').classList.toggle('hidden', !on); document.querySelectorAll('.only-keys').forEach(e => e.classList.toggle('hidden', !!C.touch)); }
   listHTML(R) {
     const li = (label, done, pts) => `<li${done ? ' class="done"' : ''}><span>${esc(label)}</span>${pts ? `<small>+${fmt(pts)}</small>` : ''}</li>`;
@@ -87,7 +84,7 @@ export class UI {
   // what the buttons do beyond the obvious, where someone who has stopped to look will find it
   tricksHTML() {
     const [push, stop, steer, hop, arrow] = C.touch ? ['PUSH', 'STOP', 'the arrows', 'HOP', 'an arrow'] : ['W', 'S', 'A and D', 'Space', 'A or D'];
-    return `<section class="tricks"><h3>Tricks</h3><p>Push: each press of ${push} is a shove, and it keeps shoving while held. A shove is worth less the faster you go.</p><p>Powerslide: ${stop} and ${arrow} together at speed. It slides while ${stop} is held, and ${steer} bend its line.</p><p>Spins: ${hop}, then hold ${arrow}. It turns while you hold, and faster the longer you hold. Land backwards and it rolls on backwards.</p><p>Flips: off a big jump, hold ${push} to flip forwards or ${stop} to flip back. Add ${arrow} to spin as well. Begin too late and it’s a crash.</p><p>Two wheels: ${C.touch ? 'tap one arrow then the other' : 'tap A then D (or D then A)'}, quickly, at speed, and keep tapping to hold it up. Or clip a kerb with one side.</p></section>`;
+    return `<section class="tricks"><h3>Tricks</h3><p>Push: hold ${push} to go faster. It adds less the faster you’re going, and nothing once you’re flat out.</p><p>Powerslide: ${stop} and ${arrow} together at speed. It slides while ${stop} is held, and ${steer} bend its line.</p><p>Spins: ${hop}, then hold ${arrow}. It turns while you hold, and faster the longer you hold. Land backwards and it rolls on backwards.</p><p>Flips: off a big jump, hold ${push} to flip forwards or ${stop} to flip back. Add ${arrow} to spin as well. Begin too late and it’s a crash.</p><p>Two wheels: ${C.touch ? 'tap one arrow then the other' : 'tap A then D (or D then A)'}, quickly, at speed, and keep tapping to hold it up. Or clip a kerb with one side.</p></section>`;
   }
   // how fast the game has been running this run (small print on the pause screen)
   paceHTML() { const P = C.pace; return P && P.time > 3 ? `<section class="pace"><p>${Math.round(P.frames / P.time)} frames a second</p></section>` : ''; }

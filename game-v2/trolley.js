@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=kicker';
-import { clamp, TAU } from './util.js?v=kicker';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=kicker';
+import { C, G, ig, ALL } from './core.js?v=steady';
+import { clamp, TAU } from './util.js?v=steady';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=steady';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -16,7 +16,7 @@ const T = C.T;
 //   - Crashed, it is a plain tumbling box with nothing steering it, so it falls over, skids and stops.
 
 // How each trolley goes.
-//   push, pushV : what PUSH is worth (m/s2, averaged over its shoves): all of it from a standstill, two fifths of it
+//   push, pushV : what PUSH is worth (m/s2): all of it from a standstill, two fifths of it
 //                 at pushV (m/s), and none at PUSH_TOP times pushV
 //   roll, drag  : what slows it (m/s2, and per (m/s) squared)
 //   turn : how sharply it steers (1 = Standard Dave)      grip : how quickly it stops sliding sideways (per second)
@@ -33,8 +33,7 @@ const REACH = 0.3;       // how far below a wheel that is off the ground the tro
 const ABOVE = 0.3;       // and how far above its mounting the look starts, so that ground that has come up through it is still found
 const SLACK = 0.04;      // a wheel this far clear of the ground still counts as down, and
 const CLEAR = 0.09;      // it is off the ground when the nearest wheel is this far clear of it
-const PUSH_BEAT = 0.45;   // PUSH held: seconds from one shove to the next from a standstill, lengthening to twice that by 30 mph
-const PUSH_TOP = 2.35;    // and it has nothing left to give at this many times a trolley's pushV
+const PUSH_TOP = 2.35;    // PUSH has nothing left to give at this many times a trolley's pushV
 const TURN = 11;         // steering: sideways pull at speed (m/s2)
 const TURN_R = 2.5;      // the tightest circle it will turn, which is what limits it at walking pace (m), and
 const TURN_REST = 0.9;   // how fast it can be swung round standing still (rad/s)
@@ -101,7 +100,7 @@ export class Trolley {
   clear() {
     for (const w of this.wheels) Object.assign(w, { contact: false, seen: false, comp: 0, yaw: 0, roll: 0 });
     this.mode = 'ride'; this.stance = 1; this.sl = null; this.slide = null; this.two = null; this.wreck = null; this.landing = null;
-    this.airT = 0; this.offT = 0; this.downN = 0; this.tipT = 0; this.air = null; this.hopCD = 0; this.hopped = false; this.gripK = 1; this.pushCD = 0; this.shove = 0; this.shoveT = -9; this.pushDead = false;
+    this.airT = 0; this.offT = 0; this.downN = 0; this.tipT = 0; this.air = null; this.hopCD = 0; this.hopped = false; this.gripK = 1; this.pushK = 0; this.pushing = false; this.pushDead = false;
     this.gx = 0; this.gy = 1; this.gz = 0; this.kerbT = -9; this.kerbSide = 0; this.kerbBoth = false; this.kerbDone = true; this.knock = 0; this.sx = 0; this.sz = 0; this.sy = 0;
     this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landIn = 9; this.landCk = 0;
     this.airP = 0; this.airR = 0; this.spinW = 0; this.spunYaw = 0; this.spinHeld = 0;
@@ -150,7 +149,8 @@ export class Trolley {
       this.was[k] = !!ctl[k];
     }
     if (this.hopCD > 0) this.hopCD -= dt;
-    if (this.pushCD > 0) this.pushCD -= dt;
+    // (PUSH comes on and goes off over a moment, never all at once: there must be no jolt in it)
+    this.pushK += ((ctl.push && this.mode !== 'air' ? 1 : 0) - this.pushK) * (1 - Math.exp(-dt / 0.15)); this.pushing = false;
 
     // ---- what is under the wheels ----
     let n = 0, seen = 0, lift = 0, deep = 0, snx = 0, sny = 0, snz = 0, clear = 9, bus = 0;
@@ -225,7 +225,7 @@ export class Trolley {
       if (this.wreck) return; // (the crash has already given it its speeds)
     } else if (clear > CLEAR * s && !this.touching) {
       if ((this.offT += dt) > 0.05) {
-        this.mode = 'air'; this.airT = this.offT; this.downN = 0; this.sl = null; this.slide = null; this.two = null; this.shove = 0;
+        this.mode = 'air'; this.airT = this.offT; this.downN = 0; this.sl = null; this.slide = null; this.two = null;
         this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landCk = 0; this.spunYaw = 0; this.spinHeld = 0;
         // what it was doing as it left carries on, within reason (leaving a ramp lopsided must not set it tumbling):
         // its turning is kept from here as three rates (see the air, below)
@@ -286,16 +286,12 @@ export class Trolley {
           const swing = wyaw * PIVOT * s * st;
           lat = swing + (lat - swing) * Math.exp(-P.grip * this.gripK * dt);
           const V1 = Math.hypot(long, lat); if (V1 > 0.05 && V1 < V0) { const k = (V0 - (V0 - V1) * 0.3) / V1; long *= k; lat *= k; }
-          // PUSH: one shove at a time. The first comes as the button goes down, and while it is held they keep coming:
-          // at a walking beat from a standstill, lengthening to a stride as it gets going. Each is a step up in speed,
-          // biggest from a standstill and smaller the faster it is going, until there is nothing left to give.
+          // PUSH: a steady push for as long as it is held. It is strongest from a standstill and less the faster it is
+          // going, until there is nothing left to give. (A press makes a small sound, and that is all it does.)
           const top = P.pushV * PUSH_TOP, pk = long < P.pushV ? 1 - 0.6 * Math.max(0, long) / P.pushV : 0.4 * Math.max(0, 1 - (long - P.pushV) / (top - P.pushV));
-          this.pushDead = pk <= 0;
-          if ((ctl.push || ctl.pushTap) && this.pushCD <= 0) {
-            const beat = PUSH_BEAT * (1 + clamp(long / 13, 0, 1)); this.pushCD = beat;
-            if (pk > 0) { const dv = P.push * 0.84 * pk * beat; this.shove += dv; this.shoveT = t; C.game && C.game.ev('push', { dv }); }
-          }
-          if (this.shove > 0) { const d = Math.min(this.shove, 12 * dt); long += d; this.shove -= d; } // (given over a tenth of a second: a shove, not a jolt)
+          this.pushDead = pk <= 0; this.pushing = !!ctl.push && pk > 0;
+          long += P.push * 0.84 * pk * this.pushK * dt;
+          if (ctl.pushTap && pk > 0) C.game && C.game.ev('push', {});
           // STOP: the brake, and from a standstill a slow reverse
           if (ctl.brake) { if (long > 0.8) long = Math.max(0.8, long - P.brake * dt); else if (long > -1.5) long -= P.push * 0.55 * dt; }
           if (Math.abs(long) > 0.05) long -= Math.sign(long) * Math.min(Math.abs(long), (P.roll + P.drag * long * long) * dt);
@@ -317,8 +313,7 @@ export class Trolley {
         let roll = -st * clamp(wyaw * V0 * 0.004, -0.09, 0.09);
         if (this.sl && !this.sl.out) roll -= st * Math.sign(phi) * 0.13 * Math.min(1, Math.abs(phi));
         if (this.two) roll -= this.two.side * TWO_ANG * this.two.k;
-        // (STOP dips its nose; a shove lifts it for a moment)
-        const pitch = (ctl.brake && long > 2 && !this.sl ? -0.05 : 0.07 * clamp(1 - (t - this.shoveT) / 0.24, 0, 1)) * st;
+        const pitch = ctl.brake && long > 2 && !this.sl ? -0.05 * st : 0;
         // (the trolley's own right and forward, laid in the ground)
         let rgx = rtx, rgy = rty, rgz = rtz; { const d = rgx * gx + rgy * gy + rgz * gz; rgx -= gx * d; rgy -= gy * d; rgz -= gz * d; const l = Math.hypot(rgx, rgy, rgz) || 1; rgx /= l; rgy /= l; rgz /= l; }
         const fgx = rgy * gz - rgz * gy, fgy = rgz * gx - rgx * gz, fgz = rgx * gy - rgy * gx; // (right x up = back; the sign is taken up below)

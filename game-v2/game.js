@@ -1,9 +1,9 @@
-import { C } from './core.js?v=kicker';
-import { clamp, lerp, angDiff } from './util.js?v=kicker';
-import { ITEMS, VARIANTS } from './models.js?v=kicker';
-import { Trolley } from './trolley.js?v=kicker';
+import { C } from './core.js?v=steady';
+import { clamp, lerp, angDiff } from './util.js?v=steady';
+import { ITEMS, VARIANTS } from './models.js?v=steady';
+import { Trolley } from './trolley.js?v=steady';
 
-import { grumbleton } from './levels/grumbleton.js?v=kicker';
+import { grumbleton } from './levels/grumbleton.js?v=steady';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -161,9 +161,7 @@ export class Game {
       case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); if (d.v > 5.5 && active) this.addCombo('KERB', 80); this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
       case 'hop': C.audio.sfx('hop'); break;
       case 'flick': C.audio.sfx('kerb', 0.45); break;
-      case 'push': { // a shove: heard, seen (a puff of dust behind it) and felt (the picture widens a touch)
-        C.audio.sfx('push', 0.5 + d.dv * 0.7); this.pushKick = Math.min(1.5, (this.pushKick || 0) + d.dv);
-        const tr = C.trolley, q = tr.local(0, -0.42 * tr.s, 0.45 * tr.s * tr.stance, this.scrapePoint); C.fx.emit('dust', q.x, q.y, q.z, 0, 0.4, 0, 2, 0.6); break; }
+      case 'push': C.audio.sfx('push'); break;
       case 'nearMiss': R.nearMisses++; this.addCombo('NEAR MISS', d.pts || 200); break;
       case 'ducks': R.ducks = true; this.addCombo('DUCKS', 500); break;
     }
@@ -256,7 +254,7 @@ export class Game {
     for (let i = this.pops.length - 1; i >= 0; i--) { this.pops[i].t += dt; if (this.pops[i].t > 1.3) this.pops.splice(i, 1); }
     if (this.bankPop) { this.bankPop.t += dt; if (this.bankPop.t > 2) this.bankPop = null; }
     if (this.lostPop) { this.lostPop.t += dt; if (this.lostPop.t > 1.8) this.lostPop = null; }
-    this.shake = Math.max(0, this.shake - dt * 1.8); this.flash = Math.max(0, this.flash - dt * 3); this.pushKick = (this.pushKick || 0) * Math.exp(-dt * 4);
+    this.shake = Math.max(0, this.shake - dt * 1.8); this.flash = Math.max(0, this.flash - dt * 3);
     if (this.state !== 'push' && this.state !== 'run' && this.state !== 'over') return;
     const R = this.run, p = tr.pos(), v = tr.vel(), sp = Math.hypot(v.x, v.y, v.z), mph = sp * 2.237, W = C.world;
     if (this.state === 'over') {
@@ -392,7 +390,7 @@ export class Game {
   }
   resetWorld() {
     C.input.release(); C.props.reset(); C.shopping.reset(); C.fx.clear(); C.world.reset?.();
-    this.shake = 0; this.flash = 0; this.pushKick = 0;
+    this.shake = 0; this.flash = 0;
     C.trolley.reset(C.world.start); C.camera.userData.snap = true;
   }
   startRun() {

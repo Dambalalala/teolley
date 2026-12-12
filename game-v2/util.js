@@ -1,4 +1,4 @@
-import { C } from './core.js?v=kicker';
+import { C } from './core.js?v=steady';
 const T = C.T;
 
 export const TAU = Math.PI * 2;

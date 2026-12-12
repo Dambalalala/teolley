@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=kicker';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=kicker';
-import { TX } from './textures.js?v=kicker';
+import { C, G, ig, ALL } from './core.js?v=steady';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=steady';
+import { TX } from './textures.js?v=steady';
 
 const T = C.T;
 
