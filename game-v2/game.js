@@ -1,15 +1,15 @@
-import { C } from './core.js?v=zoo2';
-import { clamp, lerp, angDiff } from './util.js?v=zoo2';
-import { ITEMS, VARIANTS } from './models.js?v=zoo2';
-import { Trolley } from './trolley.js?v=zoo2';
+import { C } from './core.js?v=post1';
+import { clamp, lerp, angDiff } from './util.js?v=post1';
+import { ITEMS, VARIANTS } from './models.js?v=post1';
+import { Trolley } from './trolley.js?v=post1';
 
-import { grumbleton } from './levels/grumbleton.js?v=zoo2';
-import { primsbury } from './levels/primsbury.js?v=zoo2';
+import { grumbleton } from './levels/grumbleton.js?v=post1';
+import { primsbury } from './levels/primsbury.js?v=post1';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton, primsbury];
 export const LIST_NAMES = { pineapple: 'Pineapple', sausage: 'Sausage roll', milk: 'Milk', tampons: 'Tampons', loo: 'Loo roll',
-  fish: 'Fish', bananas: 'Bananas', hay: 'Hay', cabbage: 'Cabbage', bone: 'Big bone' };
+  postcard: 'Postcard', loveletter: 'Love letter', airmail: 'Air mail', bill: 'Final demand', sternletter: 'Stern letter' };
 const SPIN_NAMES = ['', '180', '360', '540', '720', 'THE 900', '1080', '1260', '1440'];
 // What a spin, a flip, or both in one jump are called.
 //   Spins go by their degrees, as they do in every game of this sort (and two and a half turns is THE 900).
@@ -43,7 +43,7 @@ export class Game {
   constructor() {
     this.state = 'title'; this.paused = false; this.level = null;
     const levels = Object.fromEntries(LEVELS.map(level => [level.id, levelProgress(!level.requires)]));
-    this.save = { unlocked: { dave: true, zookeeper: true }, sel: 'dave', muted: false, levels };
+    this.save = { unlocked: { dave: true, postie: true }, sel: 'dave', muted: false, levels };
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (saved && typeof saved === 'object') {
@@ -159,10 +159,13 @@ export class Game {
         this.addCombo(I.name, I.pts); if (active) this.listTick(d.k);
         if (I.goal) { this.task(I.goal); R.extras.push(d.k); } // (not on the list: the receipt says so)
         const t = C.time; this.collectTimes = this.collectTimes.filter(x => t - x < 4.5); this.collectTimes.push(t);
-        if (this.collectTimes.length >= 3) this.countCombo('spree', 'SHOPPING ×' + this.collectTimes.length, 150);
+        if (this.collectTimes.length >= 3) this.countCombo('spree', (this.level.spree || 'SHOPPING') + ' ×' + this.collectTimes.length, 150);
         break;
       }
-      case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); if (d.v > 5.5 && active) this.addCombo('KERB', 80); this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
+      case 'kerb': { C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2));
+        // (a level can say that a particular bump in the ground is something with a name of its own)
+        const q = C.trolley.pos(), bump = (C.world.namedBumps || []).find(b => Math.hypot(b.x - q.x, b.z - q.z) < b.r);
+        if (d.v > 5.5 && active) this.addCombo(bump ? bump.name : 'KERB', bump ? bump.pts : 80); } this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
       case 'hop': C.audio.sfx('hop'); break;
       case 'flick': C.audio.sfx('kerb', 0.45); break;
       case 'push': C.audio.sfx('push'); break;

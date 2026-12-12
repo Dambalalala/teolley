@@ -1,6 +1,6 @@
-import { C } from './core.js?v=zoo2';
-import { fmt } from './util.js?v=zoo2';
-import { LEVELS, LIST_NAMES } from './game.js?v=zoo2';
+import { C } from './core.js?v=post1';
+import { fmt } from './util.js?v=post1';
+import { LEVELS, LIST_NAMES } from './game.js?v=post1';
 const ITEM_NAMES = { gnome: 'Garden gnome', penguin: 'Penguin' }; // things that can turn up in the basket without being on the list
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
@@ -109,6 +109,34 @@ export class UI {
     const listCount = list.filter(k => R.got[k]).length;
     const shopping = listCount === list.length ? 'Complete' : `${listCount} / ${list.length}`;
     const receipt = $('receipt');
+    receipt.className = level.card === 'postcard' ? 'receipt postcard' : 'receipt';
+    if (level.card === 'postcard') { // (this level sends a postcard and not a till receipt)
+      const frank = { returned: 'DELIVERED', pond: 'FOUND IN CANAL', crash: 'RETURN TO SENDER', stopped: 'ADDRESSEE GONE AWAY', void: 'LOST IN THE POST' }[R.end] || 'RETURN TO SENDER';
+      const say = [{ returned: R.done.express ? 'The post got there early. Nobody will believe it.' : 'The post got there.', pond: 'Weather lovely. Canal cold. The trolley is in it.', crash: 'The post will be late. So will the trolley.', stopped: 'Stopped for a rest. Still resting.' }[R.end] || 'Not sure where I am. Send help.'];
+      if (R.done.canal) say.push('Jumped the canal.'); if (R.done.chimp) say.push('Met a chimp, briefly.'); if (R.extras.includes('penguin')) say.push('Gave a penguin a lift.');
+      const when = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
+      receipt.innerHTML = `
+        <div class="pcPic"${level.preview ? ` style="background-image:url(${esc(level.preview)})"` : ''}><span>Greetings from Primsbury</span></div>
+        <div class="pcTop">
+          <div class="pcMsg"><p>Dear Mum,</p><p>${esc(say.slice(0, 3).join(' '))} Wish you were here.</p><p class="pcSign">The postman x</p></div>
+          <div class="pcRight"><div class="pcStamp"><b>1st</b><i>Royal Snail</i></div><div class="pcMark">PRIMSBURY<br>${esc(when)}</div></div>
+        </div>
+        <p class="pcFrank ${R.end === 'returned' ? 'ok' : ''}">${esc(frank)}</p>
+        <div class="receiptScore${d.newBest ? ' new' : ''}"><h2>${d.newBest ? 'New high score' : 'High score'}</h2><strong>${fmt(d.best)}</strong></div>
+        <dl class="pcLines">
+          <div><dt>This run</dt><dd>${fmt(d.total)}</dd></div>
+          <div><dt>${esc(level.listTitle || 'Shopping list')}</dt><dd>${shopping}</dd></div>
+          ${extras}
+          <div><dt>Best combo</dt><dd>${fmt(R.bestCombo)}</dd></div>
+          <div><dt>Top speed</dt><dd>${Math.round(R.maxMph)} mph</dd></div>
+          ${R.end === 'returned' ? `<div><dt>Time</dt><dd>${clock(R.time)}</dd></div>` : ''}
+          ${R.doneOrder.map(id => { const t = d.goals.find(goal => goal.id === id); return `<div class="pcGoal"><dt>${esc(t.short)}</dt><dd>${fmt(t.pts)}</dd></div>`; }).join('')}
+          <div><dt>Challenges</dt><dd>${d.goalsDone} of ${d.goals.length}</dd></div>
+        </dl>
+        ${R.end === 'returned' ? `<p class="refund">${esc(level.refund || '')}</p>` : ''}
+        ${d.unlocked.map(name => `<p class="stamp">${esc(name)} unlocked</p>`).join('')}`;
+      receipt.scrollTop = 0; return;
+    }
     receipt.innerHTML = `
       <div class="shop">${esc(shop.toUpperCase())}</div><p class="head">${esc(head)}</p><hr>
       <div class="receiptScore${d.newBest ? ' new' : ''}">

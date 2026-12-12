@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=zoo2';
-import { clamp, TAU } from './util.js?v=zoo2';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=zoo2';
+import { C, G, ig, ALL } from './core.js?v=post1';
+import { clamp, TAU } from './util.js?v=post1';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=post1';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -27,7 +27,7 @@ export const VPARAM = {
   pensioner: { mass: 30, push: 3.5, pushV: 9.4, roll: 0.09, drag: 0.00152, turn: 0.86, grip: 10, brake: 6, hop: 3.3, cap: 10, pull: 0.07, stats: [8, 7, 3] },
   gold: { mass: 26, push: 4.0, pushV: 9.8, roll: 0.1, drag: 0.00165, turn: 1.18, grip: 18, brake: 8, hop: 3.7, cap: 12, stats: [8, 6, 8] },
   // (the zoo's garden trolley: fat tyres, so it grips and stops well and hops a little higher, and is a touch slower)
-  zookeeper: { mass: 32, push: 3.3, pushV: 8.3, roll: 0.15, drag: 0.00205, turn: 1.06, grip: 20, brake: 8.5, hop: 3.9, cap: 10, stats: [5, 7, 7] },
+  postie: { mass: 32, push: 3.3, pushV: 8.3, roll: 0.15, drag: 0.00205, turn: 1.06, grip: 20, brake: 8.5, hop: 3.9, cap: 10, stats: [5, 7, 7] },
 };
 export function trolleyStats(key) { const [speed, stability, handling] = VPARAM[key].stats; return { speed, stability, handling }; }
 

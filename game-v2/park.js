@@ -1,15 +1,15 @@
-import { C } from './core.js?v=zoo2';
-import { clamp, sstep, vnoise } from './util.js?v=zoo2';
-import { TX } from './textures.js?v=zoo2';
-import { mats, sb, buildSky, staticBox, staticCyl, staticMeshCol, finishCol } from './terrain.js?v=zoo2';
+import { C } from './core.js?v=post1';
+import { clamp, sstep, vnoise } from './util.js?v=post1';
+import { TX } from './textures.js?v=post1';
+import { mats, sb, buildSky, staticBox, staticCyl, staticMeshCol, finishCol } from './terrain.js?v=post1';
 export { mats, sb, staticBox, staticCyl, staticMeshCol };
 const T = C.T;
 
 // Primsbury Park: the ground. Grumbleton is a road with things beside it. This is open country: how high the ground
 // is at any spot is a plain sum (groundY), and the route is only a line drawn across it.
-//   North is +z and west is +x, so going down the hill is -z and the zoo lies off to the left.
-//   From the top: the hill, the park gate, the road, the canal in its cutting, the zoo's forecourt, and then the zoo,
-//   on ground that falls gently away to the south-east.
+//   North is +z and west is +x, so going down the hill is -z, and the zoo lies straight ahead at the bottom.
+//   From the top: the hill, the park gate, the road, the canal in its cutting, and then the zoo, on ground that
+//   falls gently away to the south.
 export let W;
 export function releasePark() { W = null; }
 
@@ -28,10 +28,13 @@ function pchip(xs, ys) {
 }
 
 // ============ the route ============
-// Straight down the hill, through the gate and over the bridge; left round the forecourt and in at the zoo gate;
-// a wiggle across the lawn; straight through the penguin pool; left again into the keepers' yard.
+// Straight down the hill, through the gate, over the bridge and into the zoo by way of the aviary; a wiggle past
+// the giraffes; straight through the penguin pool; and round to the left to end among the shops.
 // (s is metres along it from the summit; a turn is [from, to, radians], right-handed turns positive)
-const TURNS = [[446, 492, -1.2], [560, 620, 0.45], [620, 680, -0.45], [790, 850, -0.4]];
+const GATE_V = 300;                    // how far down the hill the park gate is
+export const ZOO = GATE_V + 19;        // where the zoo begins: the door of the aviary, at the far end of the bridge
+export const SEC = { AV0: ZOO, AV1: ZOO + 72, WALK1: ZOO + 170, POOL: ZOO + 247, PLAZA: ZOO + 327, END: ZOO + 383 };
+const TURNS = [[SEC.AV1 + 12, SEC.AV1 + 52, 0.35], [SEC.AV1 + 52, SEC.AV1 + 92, -0.35], [SEC.PLAZA - 40, SEC.PLAZA, -0.3]];
 const S0 = -40, S1 = 960, DS = 0.5, NS = Math.round((S1 - S0) / DS) + 1;
 const CX = new Float64Array(NS), CZ = new Float64Array(NS), CTH = new Float64Array(NS);
 (function () {
@@ -40,7 +43,7 @@ const CX = new Float64Array(NS), CZ = new Float64Array(NS), CTH = new Float64Arr
   for (let i = i0 - 1; i >= 0; i--) CZ[i] = CZ[i + 1] + DS;
 })();
 // (how wide the made path is, either side of the line)
-const pathW = s => s < 430 ? 2.5 : 3.5;
+const pathW = s => s < K.CANAL1 + 3 ? 2.5 : 3.5;
 const RS = {};
 export function roadAt(s, o = RS) {
   const f = clamp((s - S0) / DS, 0, NS - 1.001), i = Math.floor(f), t = f - i;
@@ -75,15 +78,15 @@ export function locate(x, z, o = LOC) {
 
 // ============ the lie of the land ============
 // K: what lies where along the first leg, in metres south of the summit, and the heights that matter
-export const K = { TOP: 56, STREET: 20, GATE: 392, ROAD0: 396, ROAD1: 410, CANAL0: 414, CANAL1: 427, WATER: 18.75, BED: 17.6 };
+export const K = { TOP: 56, STREET: 20, GATE: GATE_V, ROAD0: GATE_V + 1.8, ROAD1: GATE_V + 7.4, CANAL0: GATE_V + 8.8, CANAL1: GATE_V + 15.2, WATER: 18.75, BED: 17.6 };
 // The hill. Its height depends on how far a spot is from the summit against how far it is from the gate, so the
 // contours are rings round the summit at the top and rings round the gate at the bottom: leave the summit any way
 // you like and the slope fans you out and then gathers you in again at the gate.
-const HL = K.GATE, ELEV = pchip([0, 10, 60, 130, 200, 280, 340, 378, 392], [K.TOP, 55.92, 52, 43.5, 35.5, 27.5, 22.8, 20.25, K.STREET]);
+const HL = K.GATE, ELEV = pchip([0, 10, 40, 95, 150, 205, 248, 278, 296, 300], [K.TOP, 55.92, 53.3, 45.6, 37.4, 29.2, 23.6, 20.9, 20.05, K.STREET]);
 function hillBase(x, z) {
-  const v = -z; if (v >= 390) return K.STREET;
+  const v = -z; if (v >= HL - 2) return K.STREET;
   const r1 = Math.hypot(x, v), r2 = Math.hypot(x, HL - v), away = v < 0 ? r1 : Math.abs(x);
-  return K.STREET + (ELEV(HL * r1 / (r1 + r2)) - K.STREET) * (1 - sstep(105, 240, away)) * (1 - sstep(372, 390, v));
+  return K.STREET + (ELEV(HL * r1 / (r1 + r2)) - K.STREET) * (1 - sstep(95, 220, away)) * (1 - sstep(HL - 16, HL - 2, v));
 }
 // Mounds: humps in the grass either side of the path, the kind a hill like this collects. Each has a long hollow
 // face on its uphill side, a rounded top and a short steep back: ride up the face and the top throws you off.
@@ -92,11 +95,9 @@ function hillBase(x, z) {
 //   n, c: how steep the back gets, and the length of its rounding-over;
 //   wf, we: half the width of its level middle, and the width of the shoulder either side of that
 export const MOUNDS = [
-  { x: 9.5, v: 76, turn: 0.05, m: 0.33, a: 6, b: 2, n: 0.5, c: 2.5, wf: 2.2, we: 4.3 },
-  { x: -9.5, v: 112, turn: -0.04, m: 0.36, a: 6.5, b: 2, n: 0.5, c: 2.5, wf: 2.3, we: 4.4 },
-  { x: 10, v: 146, turn: -0.03, m: 0.38, a: 7.5, b: 2.2, n: 0.5, c: 3, wf: 2.4, we: 4.5 },
-  { x: -10, v: 184, turn: 0.05, m: 0.38, a: 7.5, b: 2.2, n: 0.5, c: 3, wf: 2.4, we: 4.5 },
-  { x: 9.5, v: 222, turn: 0, m: 0.42, a: 8.5, b: 2.3, n: 0.55, c: 3, wf: 2.6, we: 4.6 },
+  { x: 9, v: 50, turn: 0.06, m: 0.34, a: 6, b: 2, n: 0.5, c: 2.5, wf: 2.2, we: 4.2 },
+  { x: -12, v: 100, turn: -0.07, m: 0.4, a: 7.5, b: 2.2, n: 0.5, c: 3, wf: 2.5, we: 4.6 },
+  { x: 10.5, v: 174, turn: 0.03, m: 0.42, a: 8.5, b: 2.3, n: 0.55, c: 3, wf: 2.7, we: 4.8 },
 ];
 for (const M of MOUNDS) { M.H = M.m * (M.a + M.b) / 2; M.d = M.m * (M.a + M.b) / M.n - M.c; M.L = M.a + M.b + M.c + M.d; M.cs = Math.cos(M.turn); M.sn = Math.sin(M.turn); M.hw = M.wf + M.we; }
 // how far a mound lifts the ground, u metres along it from the foot of its face and w across from its middle line
@@ -119,43 +120,74 @@ function moundAt(x, z) {
 }
 // a place on a mound: u along it and w across, h above it
 export const moundP = (M, u, w = 0, h = 0) => { const x = M.x + u * M.sn + w * M.cs, z = -(M.v + u * M.cs - w * M.sn); return { x, y: hillY(x, z) + h, z }; };
-export function hillY(x, z) { return hillBase(x, z) + moundAt(x, z); }
-// The park is the shape of a leaf, stalk at the summit and tip 350 m down, and from the tip a straight avenue runs
-// the last of the way to the gate: this is how far it reaches either side of the main path, v metres down from the
-// summit. One path runs straight down the middle of it.
+// The flowerbed: the council's display, banked up against the park wall beside the gate so that it can be admired
+// from the hill. It is a mound like the others, but steeper, and it stops dead at the wall: the road is below.
+//   x: its middle line; v: the foot of it; m, a, b: as for a mound; wf, we: half its level middle, and each shoulder
+export const BED = { x: 7.5, v: K.GATE - 10.2, m: 0.6, a: 9, b: 1.2, wf: 1.6, we: 1.8 };
+BED.H = BED.m * (BED.a + BED.b) / 2; BED.end = BED.a + BED.b + 0.3; BED.hw = BED.wf + BED.we; BED.wall = BED.v + BED.end;
+export function bedLift(u, w) {
+  const aw = Math.abs(w); if (u <= 0 || u > BED.end + 1e-6 || aw >= BED.hw) return 0;
+  const { m, a, b } = BED, t = u - a, h = u < a ? m * u * u / (2 * a) : t < b ? m * a / 2 + m * t - m * t * t / (2 * b) : BED.H;
+  return h * (aw <= BED.wf ? 1 : Math.cos(Math.PI / 2 * (aw - BED.wf) / BED.we) ** 2);
+}
+export function hillY(x, z) { return hillBase(x, z) + moundAt(x, z) + bedLift(-z - BED.v, x - BED.x); }
+// The park is the shape of a leaf, stalk at the summit, and from its tip a straight avenue runs the last of the way
+// to the gate: this is how far it reaches either side of the path, v metres down from the summit.
 const bow = (sag, len) => { const R = (len * len / 4 + sag * sag) / (2 * sag); return v => v <= 0 || v >= len ? 0 : Math.sqrt(R * R - (v - len / 2) * (v - len / 2)) - (R - sag); };
-export const AVENUE = { v: 350, hw: 8.6 }, leaf = bow(72, AVENUE.v);
-export const parkHalf = v => v <= 0 || v >= HL ? 0 : Math.max(leaf(v), v > 300 ? AVENUE.hw : 0);
+export const AVENUE = { v: K.GATE - 46, hw: 12 }, leaf = bow(62, AVENUE.v);
+export const parkHalf = v => v <= 0 || v >= HL ? 0 : Math.max(leaf(v), v > AVENUE.v - 44 ? AVENUE.hw : 0);
 export const inPark = (x, z, m = 0) => Math.hypot(x, z) < 11 + m || (z < 0 && z > -HL && Math.abs(x) < parkHalf(-z) + m);
-// The zoo's ground: level across the forecourt, then falling one in twenty to the south-east as far as the yard.
-export const LEG = roadAt_(492), DX = LEG.fx, DZ = LEG.fz, RX = LEG.rx, RZ = LEG.rz;
+// The zoo's ground: level from the canal to a little way into the aviary, then falling one in twenty to the south as
+// far as the shops at the end.
+export const LEG = roadAt_(ZOO - 8), DX = LEG.fx, DZ = LEG.fz, RX = LEG.rx, RZ = LEG.rz;
 function roadAt_(s) { const i = Math.round((s - S0) / DS), th = CTH[i]; return { x: CX[i], z: CZ[i], th, fx: Math.sin(th), fz: -Math.cos(th), rx: Math.cos(th), rz: Math.sin(th) }; }
 export const qOf = (x, z) => (x - LEG.x) * DX + (z - LEG.z) * DZ, rOf = (x, z) => (x - LEG.x) * RX + (z - LEG.z) * RZ;
 const qAt = s => { const R = roadAt_(s); return qOf(R.x, R.z); };
 const ease = q => q <= 0 ? 0 : q < 12 ? q * q / 24 : q - 6;
-const QG = 8, QE = qAt(858), FALL = 0.05;
+const QG = 20, QE = qAt(SEC.PLAZA + 4), FALL = 0.05;
 export const zooPlane = q => K.STREET - FALL * (ease(q - QG) - ease(q - QE));
-// The old penguin pool: a long dish let into the slope, open at both ends. You drop in at the top end and ride out
-// level at the bottom. (a: metres along it from its middle; b: across)
-export const POOL = { s: 735, A: 22, B: 12.5, cut: 18, flat: -9.5 };
-{ const R = roadAt_(POOL.s); POOL.x = R.x; POOL.z = R.z; POOL.q = qOf(R.x, R.z); POOL.r = rOf(R.x, R.z); POOL.y = zooPlane(POOL.q + POOL.cut); POOL.drop = zooPlane(POOL.q - POOL.cut) - POOL.y; }
-export const poolHalf = a => POOL.B * Math.sqrt(Math.max(0, 1 - (a / POOL.A) * (a / POOL.A)));
-export const poolFloor = a => POOL.y + POOL.drop * (1 - sstep(-POOL.cut, POOL.flat, a));
-export const poolAt = (a, b, h = 0) => ({ x: POOL.x + a * DX + b * RX, y: (Math.abs(a) < POOL.cut && Math.abs(b) < poolHalf(a) ? poolFloor(a) : zooPlane(POOL.q + a)) + h, z: POOL.z + a * DZ + b * RZ });
+// The old penguin pool: a bowl let into the slope. You roll in at the top end, and the far wall throws you out.
+// (a: metres along it from where that wall begins to curve up; b: across from its middle line)
+//   in: the roll-in gets as steep as m1, taking c1 metres to get there and c3 to level out again at the bottom
+//   flat: the length of level floor; R, lip: the far wall is part of a circle of this radius, ending at this angle
+//   bf: half the width of the floor (and of the lip); Rs, side: the side walls curve up at this radius to this slope
+export const POOL = { s: SEC.POOL, m1: 0.45, c1: 7, c3: 5.4, flat: 2, R: 13, lip: 40, bf: 5.5, Rs: 6, side: 32, hw: 15 };
+{ const R = roadAt_(POOL.s), B = POOL, th = B.lip * Math.PI / 180, ts = B.side * Math.PI / 180;
+  B.x = R.x; B.z = R.z; B.q = qOf(R.x, R.z); B.r = rOf(R.x, R.z);
+  B.aL = B.R * Math.sin(th); B.F = zooPlane(B.q + B.aL) - B.R * (1 - Math.cos(th));          // the lip is level with the ground beyond it
+  // (how long the straight part of the roll-in must be for it to arrive at the floor)
+  const drop0 = (FALL + B.m1) / 2 * B.c1 + B.m1 / 2 * B.c3, a0 = c2 => -B.flat - B.c1 - c2 - B.c3;
+  B.c2 = 3; for (let k = 0; k < 20; k++) B.c2 = (zooPlane(B.q + a0(B.c2)) - B.F - drop0) / B.m1;
+  B.a0 = a0(B.c2); B.P0 = zooPlane(B.q + B.a0); B.t1 = B.Rs * Math.sin(ts); B.h1 = B.Rs * (1 - Math.cos(ts)); B.ks = Math.tan(ts);
+  B.A0 = B.a0 - 1; B.A1 = B.aL + 1; B.lipY = zooPlane(B.q + B.aL); }
+// the line down the middle of it
+function poolMid(a) {
+  const B = POOL; if (a <= B.a0 || a >= B.aL) return zooPlane(B.q + a);
+  if (a >= 0) return B.F + B.R - Math.sqrt(B.R * B.R - a * a);
+  const t = a - B.a0; if (t < B.c1) return B.P0 - FALL * t - (B.m1 - FALL) * t * t / (2 * B.c1);
+  const y1 = B.P0 - (FALL + B.m1) / 2 * B.c1; if (t < B.c1 + B.c2) return y1 - B.m1 * (t - B.c1);
+  const u = t - B.c1 - B.c2; if (u < B.c3) return y1 - B.m1 * B.c2 - B.m1 * u + B.m1 * u * u / (2 * B.c3);
+  return B.F;
+}
+export function poolY(a, b) {
+  const B = POOL, g = zooPlane(B.q + a); if (a <= B.a0 || a >= B.aL) return g;
+  const t = Math.abs(b) - B.bf; return Math.min(g, poolMid(a) + (t <= 0 ? 0 : t < B.t1 ? B.Rs - Math.sqrt(B.Rs * B.Rs - t * t) : B.h1 + (t - B.t1) * B.ks));
+}
+export const poolAt = (a, b, h = 0) => ({ x: POOL.x + a * DX + b * RX, y: poolY(a, b) + h, z: POOL.z + a * DZ + b * RZ });
 // The footbridge: a low hump of a deck over the canal, in line with the gate.
-export const BRIDGE = { v0: 412, v1: 429, hw: 2.5, rise: 0.6 };
-export const deckY = v => K.STREET + BRIDGE.rise * Math.cos(Math.PI / 2 * clamp((v - 420.5) / 8.5, -1, 1)) ** 2;
+export const BRIDGE = { v0: K.CANAL0 - 1.2, v1: K.CANAL1 + 1.2, hw: 2.5, rise: 0.6 }; BRIDGE.mid = (BRIDGE.v0 + BRIDGE.v1) / 2; BRIDGE.half = (BRIDGE.v1 - BRIDGE.v0) / 2;
+export const deckY = v => K.STREET + BRIDGE.rise * Math.cos(Math.PI / 2 * clamp((v - BRIDGE.mid) / BRIDGE.half, -1, 1)) ** 2;
 
 // How high the ground is. Asked with no height (by anything working out where a jump will come down, or where the
 // camera may go), the canal counts as level with its banks: that is where a trolley that clears it lands. Asked with
 // one (y: how high the asker is), it is the truth: the bed of the canal, unless the asker is up on the bridge.
 export function groundY(x, z, y) {
   const v = -z;
-  if (v < 391) return hillY(x, z);
+  if (v < BED.wall) return hillY(x, z);
   if (v <= K.CANAL0) return K.STREET;
   if (v < K.CANAL1) return Math.abs(x) < BRIDGE.hw && !(y < K.STREET - 0.3) ? deckY(v) : y == null ? K.STREET : K.BED;
   const q = qOf(x, z), a = q - POOL.q;
-  if (Math.abs(a) < POOL.cut && Math.abs(rOf(x, z) - POOL.r) < poolHalf(a)) return poolFloor(a);
+  if (a > POOL.a0 && a < POOL.aL) return poolY(a, rOf(x, z) - POOL.r);
   return zooPlane(q);
 }
 // the water, where there is any (the canal, wall to wall)
@@ -164,16 +196,15 @@ export const waterAt = (x, z) => -z > K.CANAL0 && -z < K.CANAL1 ? K.WATER : null
 const LS = {};
 export function surface(x, z) {
   const v = -z;
-  if (v < 390) {
+  if (v < HL - 2) {
     if (Math.hypot(x, z) < 9) return 'pave';
     return Math.abs(x) < 2.5 && v > 0 ? 'road' : 'grass';
   }
   if (v < K.ROAD0 || (v > K.ROAD1 && v < K.CANAL1 + 2)) return 'pave';
   if (v < K.ROAD1) return 'road';
-  const L = locate(x, z, LS);
-  if (L.s < 500) return 'pave';
-  if (Math.abs(L.s - POOL.s) < POOL.cut && Math.abs(L.d) < POOL.B + 3.5) return 'pave';
-  return Math.abs(L.d) < 3.6 || L.s > 858 ? 'road' : 'grass';
+  const L = locate(x, z, LS), a = L.s - POOL.s;
+  if (a > POOL.A0 - 6 && a < POOL.A1 + 4 && Math.abs(L.d) < POOL.hw + 4) return 'pave';
+  return Math.abs(L.d) < 3.6 ? 'road' : L.s > SEC.PLAZA ? 'pave' : 'grass';
 }
 
 // ============ building it ============
@@ -232,10 +263,10 @@ const hillN = slopeN(hillBase, 0.6), moundN = slopeN(hillY, 0.3);
 function buildHill(G) {
   const xs = []; for (let x = 2.5; x < 81; x += 3) xs.push(x); xs.push(96, 120, 160, 220, 320, 480, 700);
   const X = [...xs.map(x => -x).reverse(), ...xs], Z = [700, 450, 300, 200, 130, 80, 45];
-  for (let z = 21; z > -390.5; z -= 3) Z.push(z);
+  for (let z = 21; z > -(K.GATE - 1.5); z -= 3) Z.push(z);
   for (let i = 0; i < Z.length - 1; i++) for (let j = 0; j < X.length - 1; j++) {
     const x0 = X[j], x1 = X[j + 1], z0 = Z[i], z1 = Z[i + 1], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, v = -cz;
-    const path = x0 === -2.5 && v > 8 && v < 392, near = inPark(cx, cz, 24) && v < 392, mat = path ? 'tarmac' : near ? 'grass' : 'lam';
+    const path = x0 === -2.5 && v > 8 && v < K.GATE, near = inPark(cx, cz, 24) && v < K.GATE, mat = path ? 'tarmac' : near ? 'grass' : 'lam';
     G.quad([x0, hillBase(x0, z0), z0], [x1, hillBase(x1, z0), z0], [x1, hillBase(x1, z1), z1], [x0, hillBase(x0, z1), z1],
       { mat, key: near ? 'h' + Math.floor(v / 80) : 'far', uv: path ? 4 : 5, solid: inPark(cx, cz, 6), nrm: hillN, col: path ? null : near ? grassCol : townCol });
   }
@@ -262,8 +293,8 @@ function band(G, mat, v0, v1, y, o = {}) {
 }
 function buildRoad(G) {
   const y = K.STREET;
-  band(G, 'grass', 390, 392.6, y, { uv: 5 });
-  band(G, 'pave', 392.6, K.ROAD0 - 0.15, y, { uv: 1.8 }); band(G, 'kerb', K.ROAD0 - 0.15, K.ROAD0, y, { uv: 1 });
+  band(G, 'grass', K.GATE - 2, K.GATE + 0.6, y, { uv: 5 });
+  band(G, 'pave', K.GATE + 0.6, K.ROAD0 - 0.15, y, { uv: 1.8 }); band(G, 'kerb', K.ROAD0 - 0.15, K.ROAD0, y, { uv: 1 });
   band(G, 'road', K.ROAD0, K.ROAD1, y);
   band(G, 'kerb', K.ROAD1, K.ROAD1 + 0.15, y, { uv: 1 }); band(G, 'pave', K.ROAD1 + 0.15, K.CANAL0 - 0.4, y, { uv: 1.8 });
   // the canal: stone copings, brick walls, and the bed (which nothing ever sees but the trolley)
@@ -274,35 +305,55 @@ function buildRoad(G) {
   staticBox(0, (K.BED + y) / 2, -(K.CANAL0 - 0.2), 95, (y - K.BED) / 2, 0.2, 0, { kind: 'wall', name: 'CANAL WALL' });
   staticBox(0, (K.BED + y) / 2, -(K.CANAL1 + 0.2), 95, (y - K.BED) / 2, 0.2, 0, { kind: 'wall', name: 'CANAL WALL' });
 }
+// The flowerbed: the same again, but planted, with a brick wall holding up the back of it.
+const BLOOM = [0xd93a3a, 0xf2c81f, 0xf4f1e6, 0x8a4fb3, 0xe88aa6, 0xf0872e].map(h => rgb(h));
+function buildBed(G) {
+  const nu = Math.round((BED.end + 0.6) / 0.75), hw = BED.hw + 0.3, nw = Math.round(2 * hw / 0.8), soil = rgb(0x5a4030), box = rgb(0x3f6a2e);
+  const uw = (i, j) => [-0.6 + (BED.end + 0.6) * i / nu, -hw + 2 * hw * j / nw];
+  const at = (i, j) => { const [u, w] = uw(i, j), x = BED.x + w, z = -(BED.v + u); return [x, hillBase(x, z) + bedLift(u, w) - 0.035, z]; };
+  // rows of bedding across it, chevroned; box edging round the outside; and down the middle, bare earth, where
+  // something with wheels has been before
+  const col = (x, z) => { const u = -z - BED.v, w = Math.abs(x - BED.x);
+    if (u < 0.5 || w > BED.hw - 0.55) return box; if (w < 0.42) return soil;
+    return BLOOM[Math.floor((u + w * 0.7) / 0.95) % BLOOM.length]; };
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nw; j++) {
+    const [u, w] = uw(i + 0.5, j + 0.5), c = col(BED.x + w, -(BED.v + u));
+    G.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), { mat: 'lam', key: 'road', solid: true, col: c });
+  }
+  for (let j = 0; j < nw; j++) { // the wall: as high as the bed is at each place along it, and a coping stone on top
+    const a = at(nu, j), b = at(nu, j + 1), z = -BED.wall, y = K.STREET;
+    G.quad([a[0], y, z], [b[0], y, z], [b[0], b[1] + 0.03, z], [a[0], a[1] + 0.03, z], { mat: 'brick', key: 'road', uv: 1.2, face: [0, -1], solid: true });
+    G.quad([a[0], a[1] + 0.03, z - 0.02], [b[0], b[1] + 0.03, z - 0.02], [b[0], b[1] + 0.03, z + 0.3], [a[0], a[1] + 0.03, z + 0.3], { mat: 'lam', key: 'road', col: rgb(0xd8d2c4) });
+  }
+}
 // Everything south of the canal is one tilted sheet, laid in strips across the way it falls.
 function buildSouth(G) {
-  const edge = q => (-K.CANAL1 - LEG.z - q * DZ) / RZ; // (where a strip meets the canal)
-  const qs = new Set([-700, -400, -200, -120, QE + 30, QE + 60, QE + 120, 450, 700, POOL.q - POOL.cut, POOL.q + POOL.cut]);
-  for (let q = -90; q < QG - 2; q += 15) qs.add(q);
+  const bank = qOf(0, -(K.CANAL1 + 0.4)), qs = new Set([bank, QE + 30, QE + 60, QE + 120, 450, 700, POOL.q + POOL.A0, POOL.q + POOL.A1]);
+  for (let q = bank + 14; q < QG - 2; q += 14) qs.add(q);
   for (let q = QG - 2; q <= QG + 14; q += 2) qs.add(q);
   for (let q = QG + 26; q < QE - 4; q += 15) qs.add(q);
   for (let q = QE - 2; q <= QE + 14; q += 2) qs.add(q);
-  const Q = [...qs].sort((a, b) => a - b), R = [-700, -50, POOL.r - POOL.B, POOL.r + POOL.B, 75, 700];
+  const Q = [...qs].sort((a, b) => a - b), R = [-700, -70, POOL.r - POOL.hw, POOL.r + POOL.hw, 95, 700];
   const at = (q, r) => [LEG.x + q * DX + r * RX, zooPlane(q), LEG.z + q * DZ + r * RZ];
   for (let i = 0; i < Q.length - 1; i++) for (let j = 0; j < R.length - 1; j++) {
-    const q0 = Q[i], q1 = Q[i + 1], lo0 = Math.max(R[j], edge(q0)), hi0 = Math.max(R[j + 1], edge(q0)), lo1 = Math.max(R[j], edge(q1)), hi1 = Math.max(R[j + 1], edge(q1));
-    if (j === 2 && q0 > POOL.q - POOL.cut - 0.01 && q1 < POOL.q + POOL.cut + 0.01) continue; // (the pool goes here)
-    const near = j > 0 && j < 4 && q0 > -130 && q1 < QE + 70;
-    G.quad(at(q0, lo0), at(q0, hi0), at(q1, hi1), at(q1, lo1), { mat: 'grass', key: near ? 'z' + Math.floor((q0 + 90) / 90) : 'far', uv: 5, solid: near, col: grassCol });
+    const q0 = Q[i], q1 = Q[i + 1];
+    if (j === 2 && q0 > POOL.q + POOL.A0 - 0.01 && q1 < POOL.q + POOL.A1 + 0.01) continue; // (the pool goes here)
+    const near = j > 0 && j < 4 && q1 < QE + 70;
+    G.quad(at(q0, R[j]), at(q0, R[j + 1]), at(q1, R[j + 1]), at(q1, R[j]), { mat: 'grass', key: near ? 'z' + Math.floor((q0 + 90) / 90) : 'far', uv: 5, solid: near, col: grassCol });
   }
 }
+// The pool: one piece, cut so that its creases fall where the bowl's do. Painted blue inside, as they always are,
+// with a white rim, and plain concrete round it.
 function buildPool(G) {
-  const N = 22, key = 'pool', white = rgb(0xeeece4), blue = rgb(0x6fb3c9), slab = rgb(0xd9d6cc);
-  for (let k = 0; k < N; k++) {
-    const a0 = -POOL.cut + 2 * POOL.cut * k / N, a1 = -POOL.cut + 2 * POOL.cut * (k + 1) / N, b0 = poolHalf(a0), b1 = poolHalf(a1);
-    const g0 = zooPlane(POOL.q + a0), g1 = zooPlane(POOL.q + a1), f0 = poolFloor(a0), f1 = poolFloor(a1);
-    const pt = (a, b, y) => [POOL.x + a * DX + b * RX, y, POOL.z + a * DZ + b * RZ];
-    G.quad(pt(a0, -b0, f0), pt(a0, b0, f0), pt(a1, b1, f1), pt(a1, -b1, f1), { mat: 'lam', key, col: blue, solid: true });
-    for (const sd of [-1, 1]) {
-      G.quad(pt(a0, sd * POOL.B, g0), pt(a0, sd * b0, g0), pt(a1, sd * b1, g1), pt(a1, sd * POOL.B, g1), { mat: 'pave', key, uv: 1.8, col: slab, solid: true });
-      G.quad(pt(a0, sd * b0, g0), pt(a0, sd * b0, f0), pt(a1, sd * b1, f1), pt(a1, sd * b1, g1), { mat: 'lam', key, col: white, face: [-sd * RX, -sd * RZ], solid: true });
-    }
-  }
+  const B = POOL, cut = (lo, hi, step) => { const n = Math.max(1, Math.round((hi - lo) / step)), o = []; for (let i = 0; i < n; i++) o.push(lo + (hi - lo) * i / n); return o; };
+  const A = [...cut(B.A0, B.a0, 1), ...cut(B.a0, -B.flat, 1.05), ...cut(-B.flat, 0, 1), ...cut(0, B.aL, 0.85), ...cut(B.aL, B.A1, 1), B.A1];
+  const Bs = [...cut(-B.hw, -B.bf, 0.95), ...cut(-B.bf, B.bf, 1.1), ...cut(B.bf, B.hw, 0.95), B.hw];
+  const blue = rgb(0x6fb3c9), white = rgb(0xf2f0e8), slab = rgb(0xd3cfc4);
+  const pt = (a, b) => [B.x + a * DX + b * RX, poolY(a, b), B.z + a * DZ + b * RZ];
+  const col = (x, z) => { const q = qOf(x, z), a = q - B.q, d = zooPlane(q) - poolY(a, rOf(x, z) - B.r); return d < 0.02 ? slab : d < 0.4 ? white : blue; };
+  const nrm = slopeN((x, z) => groundY(x, z), 0.2);
+  for (let i = 0; i < A.length - 1; i++) for (let j = 0; j < Bs.length - 1; j++)
+    G.quad(pt(A[i], Bs[j]), pt(A[i], Bs[j + 1]), pt(A[i + 1], Bs[j + 1]), pt(A[i + 1], Bs[j]), { mat: 'lam', key: 'pool', solid: true, col, nrm });
 }
 function buildDeck(G) {
   const N = 20, hw = BRIDGE.hw;
@@ -318,7 +369,7 @@ export function buildParkBase(scene) {
   // dawn: a peach horizon under a pale sky, and the clouds have caught it
   W.sky.material.uniforms.top.value.set(0x7fa6d6); W.sky.material.uniforms.hor.value.set(0xf4dccb); W.clouds.material.color.set(0xffeadc);
   const G = new Ground();
-  buildHill(G); buildMounds(G); buildRoad(G); buildSouth(G); buildPool(G); buildDeck(G);
+  buildHill(G); buildMounds(G); buildBed(G); buildRoad(G); buildSouth(G); buildPool(G); buildDeck(G);
   G.build(scene);
   const wtex = TX.water; wtex.repeat.set(110, 2);
   const water = new T.Mesh(new T.PlaneGeometry(1400, K.CANAL1 - K.CANAL0), new T.MeshLambertMaterial({ map: wtex, transparent: true, opacity: 0.88, color: 0x9fc4bd }));

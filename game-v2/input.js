@@ -1,4 +1,4 @@
-import { C } from './core.js?v=zoo2';
+import { C } from './core.js?v=post1';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

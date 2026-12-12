@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=zoo2';
-import { clamp, TAU, angDiff } from './util.js?v=zoo2';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeChimp, makeDuck, makeBus } from './models.js?v=zoo2';
+import { C, G, ig, ALL } from './core.js?v=post1';
+import { clamp, TAU, angDiff } from './util.js?v=post1';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeChimp, makeDuck, makeBus } from './models.js?v=post1';
 const T = C.T, PL = {}, PR = {};
 
 const SPEC = {
