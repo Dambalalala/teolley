@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave9';
-import { clamp, fmt } from './util.js?v=dave9';
-import { LIST_NAMES } from './game.js?v=dave9';
+import { C } from './core.js?v=dave10';
+import { clamp, fmt } from './util.js?v=dave10';
+import { LIST_NAMES } from './game.js?v=dave10';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
