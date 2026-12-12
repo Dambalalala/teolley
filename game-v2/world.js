@@ -1,8 +1,8 @@
-import { C } from './core.js?v=dave5';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave5';
-import { TX, ctex } from './textures.js?v=dave5';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave5';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave5';
+import { C } from './core.js?v=dave6';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave6';
+import { TX, ctex } from './textures.js?v=dave6';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave6';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave6';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -438,7 +438,8 @@ function buildBackdrop(scene) {
   for (let k = 0; k < 5; k++) {
     const x = -500 + k * 70 + r() * 30, z = -1150 - r() * 80, y0 = heightAt(x, z);
     bx(BB, null, 1.6, 60, 1.6, x, y0 + 30, z, 0xe8eaee);
-    const hub = new T.Group(); hub.position.set(x, y0 + 60, z + 1.2); scene.add(hub);
+    // (part of the far view like the towers they sit on, so never hidden for being far away: they were, and stopped turning)
+    const hub = new T.Group(); hub.position.set(x, y0 + 60, z + 1.2); hub.userData.background = true; scene.add(hub);
     const bb = new Batch(); for (let b = 0; b < 3; b++) bb.add(GEO.box, M(0, 0, 0, 0, 0, b * TAU / 3, 1.2, 0.5, 0.3), 0xf2f2f2).add(GEO.box, FM(new T.Matrix4().makeRotationZ(b * TAU / 3), 0, 12, 0, 0, 0, 0, 1.4, 24, 0.3), 0xf2f2f2);
     hub.add(new T.Mesh(bb.geometry(), mats().lam)); hub.rotation.z = r() * 3; W.turbines.push(hub);
   }
