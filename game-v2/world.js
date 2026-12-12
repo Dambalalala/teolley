@@ -1,8 +1,8 @@
-import { C } from './core.js?v=dave1';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave1';
-import { TX, ctex } from './textures.js?v=dave1';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave1';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave1';
+import { C } from './core.js?v=dave2';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave2';
+import { TX, ctex } from './textures.js?v=dave2';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave2';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave2';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -127,7 +127,7 @@ function buildCorridor(scene) {
   const phys = { p: [], i: [] }, renderBatches = new Map();
   // lanes: list of d (with explicit y overrides) across the road, left to right
   const lanes = [
-    { mat: 'grass', pts: (w, s) => [[-w - 16, null], [-w - PAVE, null]], uv: (d, s, w) => [d / 5, s / 5] },
+    { mat: 'grass', pts: (w, s) => [[-w - 16, null], [-w - PAVE, gardenH(s, -1)]], uv: (d, s, w) => [d / 5, s / 5] }, // (level with the top of the kerb up to it, as the houses, walls and paths are)
     { mat: 'kerb', pts: (w, s) => [[-w - PAVE, gardenH(s, -1)], [-w - PAVE, kerbHeight(s) + 0.03]], uv: (d, s, w, j) => [s / 1, j * 0.2] },
     { mat: 'pave', pts: (w, s) => [[-w - PAVE, null], [-w - 0.15, null]], uv: (d, s, w) => [(Math.abs(d) - w) / 1.8, s / 1.8] },
     { mat: 'kerb', pts: (w, s) => [[-w - 0.15, kerbHeight(s)], [-w, kerbHeight(s)]], uv: (d, s, w, j) => [s / 1, j * 0.25] },
@@ -137,7 +137,7 @@ function buildCorridor(scene) {
     { mat: 'kerb', pts: (w, s) => [[w, kerbHeight(s)], [w + 0.15, kerbHeight(s)]], uv: (d, s, w, j) => [s / 1, j * 0.25] },
     { mat: 'pave', pts: (w, s) => [[w + 0.15, null], [w + PAVE, null]], uv: (d, s, w) => [(Math.abs(d) - w) / 1.8, s / 1.8] },
     { mat: 'kerb', pts: (w, s) => [[w + PAVE, kerbHeight(s) + 0.03], [w + PAVE, gardenH(s, 1)]], uv: (d, s, w, j) => [s / 1, j * 0.2] },
-    { mat: 'grass', pts: (w, s) => [[w + PAVE, null], [w + 16, null]], uv: (d, s, w) => [d / 5, s / 5] },
+    { mat: 'grass', pts: (w, s) => [[w + PAVE, gardenH(s, 1)], [w + 16, null]], uv: (d, s, w) => [d / 5, s / 5] },
   ];
   // chunked render meshes
   const CH = 110;

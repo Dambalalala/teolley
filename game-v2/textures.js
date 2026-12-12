@@ -1,5 +1,5 @@
-import { C } from './core.js?v=dave1';
-import { rng } from './util.js?v=dave1';
+import { C } from './core.js?v=dave2';
+import { rng } from './util.js?v=dave2';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -83,6 +83,11 @@ export function buildTextures() {
 export { TX };
 
 // ---------- signs & labels ----------
+export function crownMark(g, x, y, s, col) {
+  g.fillStyle = col; g.fillRect(x - 9 * s, y, 18 * s, 4 * s);
+  g.beginPath(); g.moveTo(x - 9 * s, y); g.lineTo(x - 9 * s, y - 8 * s); g.lineTo(x - 4.5 * s, y - 3 * s); g.lineTo(x, y - 10 * s); g.lineTo(x + 4.5 * s, y - 3 * s); g.lineTo(x + 9 * s, y - 8 * s); g.lineTo(x + 9 * s, y); g.fill();
+  for (const dx of [-9, 0, 9]) { g.beginPath(); g.arc(x + dx * s, y - (dx ? 9 : 11.5) * s, 1.8 * s, 0, 7); g.fill(); }
+}
 export function signTex(w, h, draw) { return ctex(w, h, draw, { clamp: true, aniso: 8 }); }
 const FONT = '"Barlow Condensed","Arial Narrow",Arial,sans-serif';
 const DISP = '"Bungee","Arial Black",Impact,sans-serif';

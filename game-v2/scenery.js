@@ -1,10 +1,10 @@
-import { C } from './core.js?v=dave1';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave1';
+import { C } from './core.js?v=dave2';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave2';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=dave1';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=dave1';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave1';
-import { makeTrolley, makeCar } from './models.js?v=dave1';
+import { addRamp, rampPower, signPost } from './course.js?v=dave2';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave2';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave2';
+import { makeTrolley, makeCar } from './models.js?v=dave2';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -44,7 +44,8 @@ function house(F, yaw, r, chunk, kind, front = null) {
   for (const dx of [0.28, 0.6]) cy(L, F, 0.085, 0.32, wd / 2 - dx, ht + 2.76, -dp / 2, 0xb5603a, 6);
   // bay window (a shop or a pub has its own front instead, with nothing sticking out over the sign)
   if (!front) {
-    tbox(WB, F, 2.2, 3.0, 0.75, -1.15, 1.5 + low / 2 - 0.2, 0.375, tint, 1.2);
+    tbox(WB, F, 2.2, 2.9 - (low + 0.4), 0.75, -1.15, (2.9 + low + 0.4) / 2, 0.375, tint, 1.2); // (from below the ground up to its roof)
+    bx(L, F, 2.24, 0.1, 0.79, -1.15, 2.55, 0.38, 0xf2f2ee); // (and a lintel over the window)
     bx(L, F, 2.24, 0.12, 0.79, -1.15, 0.85, 0.38, 0xf2f2ee);
     G.quad(tp(F, -2.1, 0.95, 0.755), tp(F, -0.2, 0.95, 0.755), tp(F, -0.2, 2.45, 0.755), tp(F, -2.1, 2.45, 0.755), 0xffffff, [0, 0, 2, 1]);
     bx(L, F, 0.08, 1.5, 0.05, -1.15, 1.7, 0.77, 0xf2f2ee); bx(L, F, 2.0, 0.07, 0.05, -1.15, 2.0, 0.77, 0xf2f2ee);
@@ -67,7 +68,7 @@ function house(F, yaw, r, chunk, kind, front = null) {
   }
   // collider for the body and bay
   colBox(F, yaw, wd, ht - low, dp, 0, (ht + low) / 2, -dp / 2, { kind: 'house', name: 'HOUSE' });
-  if (!front) colBox(F, yaw, 2.2, 2.9, 0.75, -1.15, 1.2, 0.375, { kind: 'house', name: 'BAY WINDOW' });
+  if (!front) colBox(F, yaw, 2.2, 3.15, 0.75, -1.15, 1.325, 0.375, { kind: 'house', name: 'BAY WINDOW' });
 }
 const GARDEN_FRONT = ['wall', 'hedge', 'wall', 'wall', 'hedge', 'picket'];
 // ---------------- graffiti ----------------
@@ -314,6 +315,85 @@ function roadworks(scene) {
   }
 }
 
+// ---------------- the pillar box ----------------
+// The ordinary round kind, the 1879 pattern that is on every other corner: 1.63 m to the top of the cap and 0.39 m
+// through, on a black foot, with an overhanging cap and the slot under it, and a door with the cipher, POST OFFICE
+// and a white plate of collection times. (yaw: the way its door faces, measured from north, which here is up the hill.)
+const PB_RED = 0xcf1f25, PB_BLACK = 0x17181a;
+function pillarBox(scene, x, y, z, yaw, key) {
+  const F = frame(x, y, z, yaw + Math.PI), L = sb(key, 'lam'), r = 0.195;
+  cy(L, F, 0.215, 0.3, 0, 0.15, 0, PB_BLACK, 12); cy(L, F, 0.205, 0.03, 0, 0.315, 0, PB_BLACK, 12);                   // the foot
+  cy(L, F, r, 1.07, 0, 0.865, 0, PB_RED, 12); cy(L, F, 0.2, 0.1, 0, 1.45, 0, PB_RED, 12);                             // the body, and the collar the slot is cut in
+  bx(L, F, 0.23, 0.028, 0.03, 0, 1.455, -0.195, PB_BLACK); bx(L, F, 0.27, 0.02, 0.07, 0, 1.485, -0.185, PB_RED);       // the slot, and its hood
+  cy(L, F, 0.252, 0.06, 0, 1.53, 0, PB_RED, 12); cy(L, F, 0.235, 0.02, 0, 1.495, 0, PB_RED, 12);                     // the cap, and the bead under it
+  L.add(GEO.sph, FM(F, 0, 1.555, 0, 0, 0, 0, 0.245, 0.075, 0.245), PB_RED);
+  const door = signTex(64, 224, (g, w, h) => {
+    const hi = '#f0666c', lo = '#8f1016', SERIF = 'Georgia,"Times New Roman",serif', SANS = '"Barlow Condensed","Arial Narrow",Arial,sans-serif';
+    g.fillStyle = '#cf1f25'; g.fillRect(0, 0, w, h); g.strokeStyle = lo; g.lineWidth = 2; g.strokeRect(3, 3, w - 6, h - 6);
+    for (const [dx, dy, col] of [[1, 1, lo], [0, 0, hi]]) { crownMark(g, w / 2 + dx, 46 + dy, 1.05, col); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'E II R', w / 2 + dx, 68 + dy, w - 14, 20, SERIF, '700'); }
+    g.fillStyle = hi; textFit(g, 'POST OFFICE', w / 2, 92, w - 12, 9, SANS, '700');
+    const py = h - 96; g.fillStyle = '#f4f1e6'; g.fillRect(12, py, w - 24, 50); g.fillStyle = '#17181a';
+    textFit(g, 'COLLECTIONS', w / 2, py + 8, w - 30, 8, SANS, '700');
+    for (let i = 0; i < 4; i++) g.fillRect(17, py + 16 + i * 7, w - 34 - (i % 2) * 8, 2);
+    g.fillRect(17, py + 44, 14, 2);
+    g.fillStyle = '#f4f1e6'; g.fillRect(w / 2 - 9, py + 56, 18, 15); g.fillStyle = '#17181a'; textFit(g, 'MON', w / 2, py + 64, 15, 9, SANS, '700');
+    g.fillStyle = '#17181a'; g.beginPath(); g.arc(9, h / 2 + 8, 3, 0, 7); g.fill(); // (the keyhole)
+  });
+  const m = new T.Mesh(new T.PlaneGeometry(0.2, 0.86), new T.MeshLambertMaterial({ map: door })); m.applyMatrix4(FM(F, 0, 0.87, -(r + 0.006), 0, Math.PI, 0)); scene.add(m);
+  staticCyl(x, y + 0.82, z, 0.22, 0.82, { kind: 'pole', name: 'POST BOX' }); W.nearTargets.push({ x, z, r: 0.34, kind: 'POST BOX' });
+}
+
+// ---------------- the phone box ----------------
+// A K6, Giles Gilbert Scott's: red, 0.91 m square and 2.5 m high, a domed roof, eight rows of three panes to each side,
+// and TELEPHONE under a crown at the top of each. The phone has gone and the village has filled it with books.
+// (yaw: the way its door faces, from north)
+function libraryBox(scene, x, y, z, yaw, key) {
+  const F = frame(x, y, z, yaw + Math.PI), L = sb(key, 'lam'), RED = 0xc8202a, DARK = 0x9e1820, WOOD = 0x8a6a46;
+  const rot = (f, x0, z0) => { const a = f * Math.PI / 2, c = Math.cos(a), s2 = Math.sin(a); return [x0 * c + z0 * s2, -x0 * s2 + z0 * c]; };
+  const fb = (f, w, h, d, x0, y0, z0, col) => { const [rx, rz] = rot(f, x0, z0); bx(L, F, w, h, d, rx, y0, rz, col, 0, f * Math.PI / 2, 0); };
+  bx(L, F, 1.04, 0.08, 1.04, 0, 0.04, 0, 0x9a9890);                                                                    // the step it stands on
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(L, F, 0.1, 2.18, 0.1, sx * 0.41, 1.17, sz * 0.41, RED);       // the corner posts
+  bx(L, F, 0.78, 0.02, 0.78, 0, 0.09, 0, 0x6a5a4a);                                                                   // its floor
+  for (let f = 0; f < 4; f++) {
+    fb(f, 0.74, 0.3, 0.05, 0, 0.23, -0.43, RED);                                                                     // the panel under the windows
+    fb(f, 0.74, 0.05, 0.06, 0, 0.405, -0.43, RED); fb(f, 0.74, 0.07, 0.06, 0, 1.995, -0.43, RED);                       // the bottom and top of the window frame
+    for (const mx of [-0.125, 0.125]) fb(f, 0.028, 1.56, 0.045, mx, 1.2, -0.43, RED);                                    // the two bars down it
+    for (let k = 1; k < 8; k++) fb(f, 0.74, 0.022, 0.04, 0, 0.43 + k * 1.54 / 8, -0.43, RED);                          // and seven across
+    fb(f, 0.84, 0.28, 0.07, 0, 2.17, -0.42, RED);                                                                     // the band TELEPHONE is in
+    const [rx, rz] = rot(f, 0, -0.42); L.add(GEO.sph, FM(F, rx, 2.31, rz, 0, f * Math.PI / 2, 0, 0.42, 0.14, 0.028), RED); // the arch over it (kept behind the crown)
+  }
+  bx(L, F, 0.92, 0.07, 0.92, 0, 2.33, 0, RED); L.add(GEO.sph, FM(F, 0, 2.37, 0, 0, 0, 0, 0.46, 0.16, 0.46), RED);    // the roof, a shallow dome
+  bx(L, F, 0.025, 0.26, 0.03, 0.3, 1.12, -0.465, 0xc9a23a);                                                          // the brass handle of the door
+  // inside: shelves round the three walls that are not the door, and books on them, of every colour
+  const r = rng(455), COV = [0x8c1d24, 0x1d3d6b, 0x2f5a35, 0xe8dfc8, 0x1c1c1e, 0xc8a03a, 0x5a2a5a, 0xd86a2a, 0x3a7a8a, 0xb8b0a0, 0x7a4a2a];
+  for (const y0 of [0.48, 0.84, 1.2, 1.56, 1.92]) {
+    bx(L, F, 0.74, 0.02, 0.17, 0, y0, 0.29, WOOD); for (const sx of [-1, 1]) bx(L, F, 0.17, 0.02, 0.56, sx * 0.29, y0, 0.02, WOOD);
+    for (const [ax, x0, x1] of [['x', -0.35, 0.35], ['z-', -0.26, 0.36], ['z+', -0.26, 0.36]]) {
+      let t = x0;
+      while (t < x1 - 0.03) {
+        const w = 0.022 + r() * 0.03, h = 0.15 + r() * 0.15, d = 0.11 + r() * 0.04, lean = r() < 0.12 ? (r() - 0.5) * 0.4 : 0, col = pick(r, COV);
+        if (r() < 0.06) { t += 0.04; continue; } // (a gap where one has been borrowed)
+        if (ax === 'x') bx(L, F, w, h, d, t + w / 2, y0 + 0.01 + h / 2, 0.3, col, 0, 0, lean);
+        else bx(L, F, d, h, w, (ax === 'z-' ? -1 : 1) * 0.3, y0 + 0.01 + h / 2, t + w / 2, col, lean, 0, 0);
+        t += w + 0.003;
+      }
+    }
+  }
+  // TELEPHONE, white on each side under a crown
+  const tex = signTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#c8202a'; g.fillRect(0, 0, w, 64); crownMark(g, w / 2 + 1, 44, 2.0, '#9e1820'); crownMark(g, w / 2, 42, 2.0, '#e0464c');
+    g.fillStyle = '#f6f3e8'; g.fillRect(14, 70, w - 28, 50); g.fillStyle = '#16161a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    textFit(g, 'TELEPHONE', w / 2, 96, w - 44, 34, '"Barlow Condensed","Arial Narrow",Arial,sans-serif', '700');
+  });
+  const P4 = [], U4 = [], I4 = [];
+  for (let f = 0; f < 4; f++) { const b = P4.length / 3;
+    for (const [px, py] of [[-0.3, 2.06], [0.3, 2.06], [0.3, 2.36], [-0.3, 2.36]]) { const [rx, rz] = rot(f, px, -0.461); const v = wp(F, rx, py, rz); P4.push(v.x, v.y, v.z); }
+    U4.push(1, 0, 0, 0, 0, 1, 1, 1); I4.push(b, b + 2, b + 1, b, b + 3, b + 2); } // (seen from outside, -x is on the right)
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P4, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U4, 2)); g.setIndex(I4); g.computeVertexNormals();
+  scene.add(new T.Mesh(g, new T.MeshLambertMaterial({ map: tex })));
+  staticBox(x, y + 1.25, z, 0.5, 1.25, 0.5, yaw, { kind: 'wall', name: 'PHONE BOX' });
+}
+
 // ---------------- a long clipped hedge ----------------
 // One continuous hedge along the road from s0 to s1, `off` metres beyond the edge of it on one side: square-sided
 // with rounded shoulders, a touch uneven along its top, and the hedge texture running along it. (seed: its unevenness)
@@ -534,8 +614,9 @@ function greens(scene) {
   }
   // bus shelter, phone box, post box and benches on the green
   { const R = roadAt(404, {}); busShelter(scene, P(404, R.w + 3.2), yawTo(R.rx, R.rz), 'mid'); }
-  { const p = P(455, -(roadAt(455, {}).w + 4.5)), F = frame(p.x, p.y, p.z, -roadAt(455, {}).th - Math.PI / 2), L = sb('ra', 'lam'); bx(L, F, 1.0, 2.5, 1.0, 0, 1.25, 0, 0xc8202a); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) bx(L, F, 0.22, 0.32, 1.02, -0.25 + i * 0.25, 0.7 + j * 0.38, 0, 0x2a3440); bx(L, F, 0.8, 0.15, 1.04, 0, 2.3, 0, 0xf2f2ee); bx(L, F, 1.1, 0.15, 1.1, 0, 2.6, 0, 0xc8202a); staticBox(p.x, p.y + 1.25, p.z, 0.5, 1.25, 0.5, -roadAt(455, {}).th, { kind: 'wall', name: 'PHONE BOX' }); }
-  { const p = P(440, -(roadAt(440, {}).w + 2.0)), L = sb('ra', 'lam'); cy(L, null, 0.28, 1.3, p.x, p.y + 0.65, p.z, 0xc8202a, 12); L.add(GEO.sph, M(p.x, p.y + 1.3, p.z, 0, 0, 0, 0.3, 0.16, 0.3), 0xc8202a); bx(L, null, 0.62, 0.12, 0.62, p.x, p.y + 0.06, p.z, 0x1c1c1e); staticCyl(p.x, p.y + 0.7, p.z, 0.3, 0.7, { kind: 'pole', name: 'POST BOX' }); W.nearTargets.push({ x: p.x, z: p.z, r: 0.35, kind: 'POST BOX' }); }
+  // the phone box, which is the village library now (nobody has rung anybody from it for years), and the pillar box
+  { const R = roadAt(455, {}), p = P(455, -(R.w + 4.5)); libraryBox(scene, p.x, p.y, p.z, Math.atan2(R.rx, R.rz), 'ra'); }
+  { const R = roadAt(440, {}), p = P(440, -(R.w + 2.0)); pillarBox(scene, p.x, p.y, p.z, Math.atan2(R.rx, R.rz), 'ra'); }
   for (const [s, d] of [[392, 9], [448, 9], [430, -10]]) { const R = roadAt(s, {}), p = P(s, Math.sign(d) * (R.w + Math.abs(d) - 3.6)), F = frame(p.x, p.y, p.z, yawTo(-Math.sign(d) * R.rx, -Math.sign(d) * R.rz)), L = sb('ra', 'lam'); bx(L, F, 1.8, 0.06, 0.45, 0, 0.45, 0, 0x9b7148); bx(L, F, 1.8, 0.45, 0.06, 0, 0.7, -0.22, 0x9b7148); for (const sx of [-0.8, 0.8]) bx(L, F, 0.06, 0.45, 0.45, sx, 0.22, 0, 0x2a2a2e); staticBox(p.x, p.y + 0.45, p.z, 0.9, 0.45, 0.25, yawTo(-Math.sign(d) * R.rx, -Math.sign(d) * R.rz), { kind: 'wall', name: 'BENCH' }); }
   { const R = roadAt(462, {}), p = P(462, R.w + 6); signPost(scene, p.x, p.y, p.z, yawTo(R.rx, R.rz) + Math.PI, plainSign(['NO BALL GAMES', ['By order of Grumbleton Council', 18]], { w: 256, h: 110, bg: '#f2f2ee', fg: '#111', border: '#2a6a3a' }), 1.2, 0.52, 1.4, { name: 'NO BALL GAMES SIGN' }); }
 }

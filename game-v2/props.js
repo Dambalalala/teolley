@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=dave1';
-import { clamp, TAU, angDiff } from './util.js?v=dave1';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=dave1';
+import { C, G, ig, ALL } from './core.js?v=dave2';
+import { clamp, TAU, angDiff } from './util.js?v=dave2';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=dave2';
 const T = C.T;
 
 const SPEC = {
