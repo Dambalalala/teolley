@@ -1,10 +1,10 @@
-import { C } from './core.js?v=steady';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=steady';
+import { C } from './core.js?v=park';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=park';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=steady';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=steady';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=steady';
-import { makeTrolley, makeCar } from './models.js?v=steady';
+import { addRamp, rampPower, signPost } from './course.js?v=park';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=park';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=park';
+import { makeTrolley, makeCar } from './models.js?v=park';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -210,7 +210,7 @@ function street(scene) {
     S(RA_S - direction * 54, -direction, roundWarn, 0.85, 0.77, 2, { name: 'ROUNDABOUT SIGN', turn });
     S(RA_S - direction * (RA_ENTRY + 1.5), -direction, yieldSign, 0.9, 0.82, 1.6, { name: 'GIVE WAY SIGN', turn, off: 0.55 });
   }
-  S(468, -1, plainSign(['GRUMBLETON', ['Please drive carefully', 22], ['Twinned with nowhere in particular', 18]], { w: 256, h: 150, bg: '#ffffff', fg: '#111111', border: '#111111' }), 2.0, 1.15, 0.8, { name: 'TOWN SIGN', twin: true, off: 3 });
+  S(388, -1, plainSign(['GRUMBLETON', ['Please drive carefully', 22], ['Twinned with nowhere in particular', 18]], { w: 256, h: 150, bg: '#ffffff', fg: '#111111', border: '#111111' }), 2.0, 1.15, 0.8, { name: 'TOWN SIGN', twin: true, off: 3 });
   S(537, -1, cameraSign(), 0.75, 0.75, 2.0, { name: 'CAMERA SIGN' });
   S(700, -1, warnSign('ducks'), 0.85, 0.77, 1.9, { name: 'DUCKS SIGN' });
   S(120, -1, plainSign(['NEIGHBOURHOOD', 'WATCH', ['You are being watched', 20]], { w: 192, h: 160, bg: '#f2f2ee', fg: '#1d3d8f', border: '#1d3d8f' }), 0.6, 0.5, 2.2, { name: 'NEIGHBOURHOOD WATCH SIGN' });
@@ -344,32 +344,24 @@ function hillRamp(scene) {
   addRamp(scene, c, c.th, HILL_RAMP.width, HILL_RAMP.length, HILL_RAMP.height, 'wood', 'PLANK RAMP', HILL_RAMP.lip, grade, sb(chunkOf(HILL_RAMP.s), 'wood'));
 }
 
-// ---------------- kickers at the ends of the garden runs ----------------
-// Behind the garden walls and hedges there is room to ride the whole length of each terrace, out of sight of the road.
-// Where each of those runs comes out, a trodden path leads across the verge to a plank kicker. The two on the upper
-// hill throw a trolley on towards the roundabout, and along beside the allotments. The two at the bottom are big ones:
-// they throw it over Station Road, and over the bus if the bus is passing, and set it down beside the pond in line
-// with a trolley bay.
-//   from: where the garden run ends (s)   s, d: the middle of the kicker   turn: which way it points, off the road's own line (rad, + right)
-const RUN_D = 7.8; // the middle of a garden run, from the middle of the road
+// ---------------- kickers at the ends of the runs behind the houses ----------------
+// Between the backs of the houses and the fence at the edge of everything there is a gap just wide enough for a
+// trolley, and it runs the length of every terrace: a way down the hill that cannot be seen from the road. Each of
+// the four comes out at a plank kicker standing square in line with it, and nothing says so. The two on the upper
+// hill (the right-hand one after its run has carried on behind the allotment sheds) throw a trolley out onto the
+// green by the roundabout. The two at the bottom are big ones: they throw it over Station Road, and over the bus
+// if the bus is passing.
+export const BACK_D = 18.3; // the middle of a back run, out from the middle of the road
 const KICKERS = [
-  { side: -1, from: 373, s: 386.6, d: 7.8, turn: 0, w: 2.2, len: 4.8, h: 1.0, lip: 26 },
-  { side: 1, from: 295, s: 300.4, d: 7.6, turn: 0, w: 2.2, len: 4.8, h: 1.0, lip: 26 },
-  { side: -1, from: 739.5, s: 775.0, d: 12.7, turn: -0.131, w: 2.8, len: 7.0, h: 2.2, lip: 34 },
-  { side: 1, from: 739.5, s: 775.0, d: 12.7, turn: 0.131, w: 2.8, len: 7.0, h: 2.2, lip: 34 },
+  { side: -1, s: 375.6, w: 2.0, len: 5.2, h: 1.2, lip: 28 },
+  { side: 1, s: 375.6, w: 2.0, len: 5.2, h: 1.2, lip: 28 },
+  { side: -1, s: 775.0, w: 2.4, len: 7.0, h: 2.2, lip: 34 },
+  { side: 1, s: 775.0, w: 2.4, len: 7.0, h: 2.2, lip: 34 },
 ];
-function gardenKickers(scene) {
+function backKickers(scene) {
   for (const K of KICKERS) {
-    const d = K.side * K.d, c = P(K.s, d), th = c.th + K.turn, grade = (prof(K.s + 1, d) - prof(K.s - 1, d)) / 2;
-    addRamp(scene, c, th, K.w, K.len, K.h, 'wood', 'KICKER', K.lip, grade, sb(chunkOf(K.s), 'wood'));
-    // the path: bare earth worn across the grass, from the end of the gardens to the foot of the kicker
-    const s1 = K.s - Math.cos(K.turn) * K.len / 2, d1 = d - Math.sin(K.turn) * K.len / 2, d0 = K.side * RUN_D, n = Math.max(2, Math.ceil((s1 - K.from) / 2));
-    let prev = null;
-    for (let i = 0; i <= n; i++) {
-      const s2 = K.from + (s1 - K.from) * i / n, d2 = d0 + (d1 - d0) * i / n, a = P(s2, d2 - 0.6, 0.035), b = P(s2, d2 + 0.6, 0.035);
-      if (prev) sb(chunkOf(s2), 'dirt').quad([prev.a.x, prev.a.y, prev.a.z], [prev.b.x, prev.b.y, prev.b.z], [b.x, b.y, b.z], [a.x, a.y, a.z], 0xffffff, [0, prev.s / 2, 0.6, s2 / 2]);
-      prev = { a, b, s: s2 };
-    }
+    const d = K.side * BACK_D, c = P(K.s, d), grade = (prof(K.s + 1, d) - prof(K.s - 1, d)) / 2;
+    addRamp(scene, c, c.th, K.w, K.len, K.h, 'wood', 'KICKER', K.lip, grade, sb(chunkOf(K.s), 'wood'));
   }
 }
 
@@ -412,10 +404,12 @@ function roundabout(scene) {
 // green spaces around the roundabout and the allotments
 function greens(scene) {
   const r = rng(17);
-  const tree = (x, z, s = 1) => { const y = C.world.groundY(x, z), L = sb(chunkOf(locS(x, z)), 'lam'); cy(L, null, 0.18 * s, 3 * s, x, y + 1.5 * s, z, 0x6a5038, 6); for (let k = 0; k < 4; k++) L.add(GEO.ico, M(x + (r() - 0.5) * 1.6 * s, y + (3.2 + r() * 1.6) * s, z + (r() - 0.5) * 1.6 * s, r(), r(), 0, (1.4 + r() * 0.8) * s, (1.2 + r() * 0.6) * s, (1.4 + r() * 0.8) * s), pick(r, [0x4c7a35, 0x5a8a3e, 0x3f6a2e, 0x6a9a44])); staticCyl(x, y + 1.5 * s, z, 0.18 * s, 1.5 * s, { kind: 'pole', name: 'TREE' }); W.nearTargets.push({ x, z, r: 0.35, kind: 'TREE' }); };
-  for (const side of [-1, 1]) for (let s = 378; s < 484; s += 9 + r() * 6) { const R = roadAt(s, {}); if (Math.abs(s - RA_S) < 8) continue; const d = side * (R.w + 6 + r() * 6); const p = P(s, d); tree(p.x, p.z, 0.9 + r() * 0.4); }
+  // (skip: one that would stand in the way is left out, but takes its share of the random numbers, so the others don't move)
+  const tree = (x, z, s = 1, skip = false) => { if (skip) { for (let k = 0; k < 36; k++) r(); return; } const y = C.world.groundY(x, z), L = sb(chunkOf(locS(x, z)), 'lam'); cy(L, null, 0.18 * s, 3 * s, x, y + 1.5 * s, z, 0x6a5038, 6); for (let k = 0; k < 4; k++) L.add(GEO.ico, M(x + (r() - 0.5) * 1.6 * s, y + (3.2 + r() * 1.6) * s, z + (r() - 0.5) * 1.6 * s, r(), r(), 0, (1.4 + r() * 0.8) * s, (1.2 + r() * 0.6) * s, (1.4 + r() * 0.8) * s), pick(r, [0x4c7a35, 0x5a8a3e, 0x3f6a2e, 0x6a9a44])); staticCyl(x, y + 1.5 * s, z, 0.18 * s, 1.5 * s, { kind: 'pole', name: 'TREE' }); W.nearTargets.push({ x, z, r: 0.35, kind: 'TREE' }); };
+  for (const side of [-1, 1]) for (let s = 378; s < 484; s += 9 + r() * 6) { const R = roadAt(s, {}); if (Math.abs(s - RA_S) < 8) continue; const d = side * (R.w + 6 + r() * 6); const p = P(s, d); tree(p.x, p.z, 0.9 + r() * 0.4, Math.abs(Math.abs(d) - BACK_D) < 2.9 && s < 440); }
   // boundary hedges on the green
-  for (const side of [-1, 1]) for (let s = 374; s < 486; s += 4) { const R = roadAt(s, {}), d = side * (R.w + 14.5), p = P(s, d), yaw = -R.th; tbox(sb(chunkOf(s), 'hedge'), frame(p.x, p.y, p.z, yaw), 1.2, 1.6, 4.2, 0, 0.8, 0, 0xffffff, 1.2); staticBox(p.x, p.y + 0.8, p.z, 0.6, 0.8, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); }
+  // (it begins a little way on from the ends of the terraces, leaving the runs behind the houses a way out onto the green)
+  for (const side of [-1, 1]) for (let s = 406; s < 486; s += 4) { const R = roadAt(s, {}), d = side * (R.w + 14.5), p = P(s, d), yaw = -R.th; tbox(sb(chunkOf(s), 'hedge'), frame(p.x, p.y, p.z, yaw), 1.2, 1.6, 4.2, 0, 0.8, 0, 0xffffff, 1.2); staticBox(p.x, p.y + 0.8, p.z, 0.6, 0.8, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); }
   for (const side of [-1, 1]) for (let s = 298; s < 376; s += 4) { if (side < 0) continue; const R = roadAt(s, {}), d = side * (R.w + 6.2), p = P(s, d), yaw = -R.th; tbox(sb(chunkOf(s), 'hedge'), frame(p.x, p.y, p.z, yaw), 0.8, 1.3, 4.2, 0, 0.65, 0, 0xffffff, 1.2); staticBox(p.x, p.y + 0.65, p.z, 0.4, 0.65, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); }
   // Allotment sheds sit behind the hedge.
   for (let s = 306; s < 370; s += 16) {
@@ -423,7 +417,7 @@ function greens(scene) {
     bx(L, F, 2.2, 2, 1.8, 0, 1, 0, pick(r, [0x6a8a5a, 0x7a5a3a, 0x5a6a8a]));
     L.add(GEO.prism, FM(F, 0, 2, 0, 0, 0, 0, 2.4, 0.6, 2), 0x3a3a3e);
     colBox(F, yaw, 2.2, 2, 1.8, 0, 1, 0, { kind: 'wall', name: 'ALLOTMENT SHED' });
-    for (let k = 0; k < 4; k++) bx(L, F, 0.5, 0.25, 5, 3 + k * 1.1, 0.12, 0, k % 2 ? 0x5a8a3e : 0x6a5038);
+    for (let k = 0; k < 3; k++) bx(L, F, 0.5, 0.25, 5, 1.75 + k * 0.9, 0.12, 0, k % 2 ? 0x5a8a3e : 0x6a5038); // (beds: kept clear of the strip along the fence, which is a way through)
   }
   // bus shelter, phone box, post box and benches on the green
   { const R = roadAt(404, {}); busShelter(scene, P(404, R.w + 3.2), yawTo(R.rx, R.rz), 'mid'); }
@@ -532,12 +526,14 @@ function bottomScenery(scene) {
     const cartStart = 2.5 - (n - 1) * 0.34;
     for (let k = 0; k < n; k++) {
       const t = tmpl.clone(); t.position.copy(wp(F, 0, 0.5, -(cartStart + k * 0.34)));
-      t.rotation.y = Math.PI; DECOR.add(t, 'bottom');
+      DECOR.add(t, 'bottom'); // (noses in, handles out: the next one goes onto the end nearest the way in)
     }
     colBox(F, 0, 0.57, 0.76, 1.02 + (n - 1) * 0.34, 0, 0.59, -(cartStart + 2.5) / 2, { kind: 'wall', name: 'PARKED TROLLEYS' });
     const entry = BW(lx, lf - 1.65);
-    W.finishes.push({ x: entry.x, z: entry.z, hx: 1.35, hz: 2.45 });
-    const p = BW(lx + 2.1, lf - 3.8);
+    // (dock: where a returned trolley ends up, nested onto the end of the row, and which way it faces)
+    const dock = wp(F, 0, 0, -(cartStart - 0.34));
+    W.finishes.push({ x: entry.x, z: entry.z, hx: 1.35, hz: 2.45, dock: { x: dock.x, y: dock.y, z: dock.z, yaw: 0 } });
+    const p = BW(lx - 2.1, lf - 3.8); // (on the side away from where a returned trolley is watched from)
     signPost(scene, p.x, 0.03, p.z, Math.PI, returnSign, 0.7, 0.7, 1.9, { name: 'TROLLEY SIGN' });
   };
   shelter(-22, 70, 6); shelter(22, 70, 3); shelter(12, 96, 2);
@@ -615,7 +611,7 @@ export function buildScenery(scene) {
   roadworks(scene);
   plankAndSkip(scene);
   hillRamp(scene);
-  gardenKickers(scene);
+  backKickers(scene);
   roundabout(scene);
   greens(scene);
   bottomScenery(scene);

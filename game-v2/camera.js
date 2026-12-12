@@ -1,5 +1,5 @@
-import { C, G, ig } from './core.js?v=steady';
-import { angDiff, clamp } from './util.js?v=steady';
+import { C, G, ig } from './core.js?v=park';
+import { angDiff, clamp } from './util.js?v=park';
 const T = C.T;
 
 // One chase camera.
@@ -12,6 +12,15 @@ export class Cam {
     const snap = cam.userData.snap; cam.userData.snap = false;
     if (G2.state === 'select' && C.select && C.select.open) { C.select.camera(cam); this.setFov(C.touch && cam.aspect < 0.85 ? 61 : 50, 1); this.pos.copy(cam.position); return; }
     if (!dt && !snap) return;
+    // A trolley being put away is watched from beside the bay, a little behind it and low enough to see under the roof,
+    // so that it can be seen running in and nesting onto the end of the row.
+    if (tr.parking) {
+      const to = tr.parking.to, w = this._w.set(to.x + 2.5, to.y + 1.25, to.z + 3.3), l = this._l.set(to.x, to.y - 0.05, to.z - 0.6);
+      if (snap) { this.pos.copy(w); this.look.copy(l); } else { this.pos.lerp(w, 1 - Math.exp(-dt * 3.2)); this.look.lerp(l, 1 - Math.exp(-dt * 6)); }
+      cam.position.copy(this.pos); cam.lookAt(this.look); this.setFov(C.touch && cam.aspect < 0.85 ? 62 : 50, dt * 2.5);
+      if (dt > 0) this.applyShake();
+      return;
+    }
     const p = tr.vis.root.position, v = tr.vel(), sp = Math.hypot(v.x, v.z);
     const f = this.forward.set(0, 0, -1).applyQuaternion(tr.vis.root.quaternion);
     // chase cam: follows the direction of travel, swings round slowly in the air

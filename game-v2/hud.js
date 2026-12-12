@@ -1,6 +1,6 @@
-import { C } from './core.js?v=steady';
-import { clamp, fmt } from './util.js?v=steady';
-import { LIST_NAMES } from './game.js?v=steady';
+import { C } from './core.js?v=park';
+import { clamp, fmt } from './util.js?v=park';
+import { LIST_NAMES } from './game.js?v=park';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -129,9 +129,11 @@ export class HUD {
     const speedSize = width < 375 ? 24 : small ? 32 : 40;
     const lift = C.touch ? C.padLift || 0 : 0; // (it sits between the thumb pads, which are lifted clear of the bottom edge on a phone)
     // (the number is gold while PUSH is adding to it, so the button can be seen to be doing something)
-    const shoved = tr && tr.pushing;
-    this.text(String(mph), mid, H - bottom - pad - lift - (small ? 36 : 48), 'd', speedSize, null, 'center', { metal: shoved ? GOLD : mph > 30 ? HOT : STEEL });
-    this.text('MPH', mid, H - bottom - pad - lift - 8, 'l', 16, PAPER, 'center');
+    if (!(tr && tr.parking)) { // (no speed to read while it is being put away)
+      const shoved = tr && tr.pushing;
+      this.text(String(mph), mid, H - bottom - pad - lift - (small ? 36 : 48), 'd', speedSize, null, 'center', { metal: shoved ? GOLD : mph > 30 ? HOT : STEEL });
+      this.text('MPH', mid, H - bottom - pad - lift - 8, 'l', 16, PAPER, 'center');
+    }
     if (G.flash > 0 && !this.motion.matches) { g.fillStyle = `rgba(255,255,255,${G.flash * 0.5})`; g.fillRect(0, 0, W, H); }
   }
   message(m, W, H, small) {

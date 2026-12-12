@@ -1,5 +1,5 @@
-import { C } from './core.js?v=steady';
-import { clamp } from './util.js?v=steady';
+import { C } from './core.js?v=park';
+import { clamp } from './util.js?v=park';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -72,6 +72,9 @@ export class Audio {
       case 'trick': this.tone(880, 0.08, 'triangle', 0.04); this.tone(1320, 0.12, 'triangle', 0.035, 0, 0.06); break;
       case 'click': this.tone(1400, 0.04, 'square', 0.03); break;
       case 'push': this.hiss(0.09, 0.025, 700, 1.2, 'bandpass'); break;
+      case 'dock': // a trolley run onto the end of the row: the bump and the rattle, and then the pound dropping out
+        this.tone(150, 0.1, 'triangle', 0.1, 70); this.hiss(0.07, 0.07, 2400, 1.2, 'bandpass'); this.sfx('clatter', 0.4);
+        this.tone(1900, 0.05, 'square', 0.03, 0, 0.26); this.tone(2500, 0.3, 'sine', 0.035, 0, 0.32); break;
       case 'crash': {
         // absurdly dramatic: boom + orchestra hit + cymbal + metal
         const A = this.ctx; this.tone(70, 1.6, 'sine', 0.35, 28); this.hiss(2.2, 0.16, 7000, 0.5, 'highpass');

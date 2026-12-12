@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=steady';
-import { clamp, TAU } from './util.js?v=steady';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=steady';
+import { C, G, ig, ALL } from './core.js?v=park';
+import { clamp, TAU } from './util.js?v=park';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=park';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -99,7 +99,7 @@ export class Trolley {
   // everything that is about the run in hand and not about the trolley itself
   clear() {
     for (const w of this.wheels) Object.assign(w, { contact: false, seen: false, comp: 0, yaw: 0, roll: 0 });
-    this.mode = 'ride'; this.stance = 1; this.sl = null; this.slide = null; this.two = null; this.wreck = null; this.landing = null;
+    this.mode = 'ride'; this.stance = 1; this.sl = null; this.slide = null; this.two = null; this.wreck = null; this.landing = null; this.parking = null;
     this.airT = 0; this.offT = 0; this.downN = 0; this.tipT = 0; this.air = null; this.hopCD = 0; this.hopped = false; this.gripK = 1; this.pushK = 0; this.pushing = false; this.pushDead = false;
     this.gx = 0; this.gy = 1; this.gz = 0; this.kerbT = -9; this.kerbSide = 0; this.kerbBoth = false; this.kerbDone = true; this.knock = 0; this.sx = 0; this.sz = 0; this.sy = 0;
     this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landIn = 9; this.landCk = 0;
@@ -111,7 +111,7 @@ export class Trolley {
     const s = this.s, b = this.body;
     b.setTranslation({ x: at.x, y: at.y + 0.5 * s + 0.01, z: at.z }, true); this.setYaw(at.yaw || 0);
     b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); b.setLinearDamping(0); b.setAngularDamping(0);
-    this.full.setEnabled(false); this.hull.setEnabled(true);
+    this.full.setEnabled(false); this.hull.setEnabled(true); b.setGravityScale(1, true);
     this.clear(); this.capturePose(true);
     for (const w of this.vis.wheels) { w.pivot.visible = true; w.pivot.rotation.y = 0; w.wheel.rotation.x = 0; }
   }
@@ -134,6 +134,7 @@ export class Trolley {
   // ---------------- one step of the physics (before the engine's own) ----------------
   step(dt, ctl, t) {
     const b = this.body, R = this.R, s = this.s, P = this.P, W4 = this.wheels;
+    if (this.parking) return this.parkStep(dt);
     this.updR();
     const p = b.translation(), v = this.v.copy(b.linvel()), w = this.w.copy(b.angvel());
     const upx = R[1], upy = R[4], upz = R[7], fwx = -R[2], fwy = -R[5], fwz = -R[8], rtx = R[0], rty = R[3], rtz = R[6];
@@ -380,6 +381,33 @@ export class Trolley {
     if (this.submerged) { v.x *= 1 - 2.5 * dt; v.z *= 1 - 2.5 * dt; v.y = v.y * (1 - 3 * dt) + 7 * dt; w.x *= 1 - 2 * dt; w.y *= 1 - 2 * dt; w.z *= 1 - 2 * dt; }
     this.finish(p, v, w, 0.2);
     if (this.up > 0.8 && n >= 3 && this.mode === 'ride' && (!this.safeT || t - this.safeT > 0.5)) { this.safeT = t; this.safe = this.safePose; this.safe.p.copy(p); this.safe.q.copy(b.rotation()); }
+  }
+  // ---------------- put away ----------------
+  // Returned to a bay, it is put away by hand and not by the physics: from wherever it is and however it is going, it
+  // runs in on one smooth path, squares itself up to the row, and nests onto the end of it with a bump.
+  //   dock: { x, y, z, yaw }: where it ends up (y is the ground there) and which way it faces
+  park(dock) {
+    const b = this.body, p = b.translation(), q = b.rotation(), v = b.linvel(), s = this.s;
+    const to = { x: dock.x, y: dock.y + 0.5 * s, z: dock.z }, fx = -Math.sin(dock.yaw), fz = -Math.cos(dock.yaw); // (the way the row faces)
+    const dist = Math.hypot(to.x - p.x, to.z - p.z), sp = Math.hypot(v.x, v.z), T2 = clamp(2 * dist / Math.max(sp, 1.2), 0.75, 1.7);
+    // (its speed is carried into the path, but no more of it than the path can use up without running on past the row)
+    const k = sp * T2 > 2.6 * dist ? 2.6 * dist / (sp * T2) : 1;
+    this.parking = { t: 0, T: T2, hit: false, to, fx, fz, p0: { x: p.x, y: p.y, z: p.z }, v0: { x: v.x * k, z: v.z * k }, v1: { x: fx * 1.1, z: fz * 1.1 },
+      q0: new T.Quaternion(q.x, q.y, q.z, q.w), q1: new T.Quaternion().setFromEuler(new T.Euler(0, dock.yaw, 0)) };
+    this.hull.setEnabled(false); this.full.setEnabled(false); b.setGravityScale(0, true);
+    this.mode = 'ride'; this.sl = null; this.slide = null; this.two = null; this.pushing = false;
+  }
+  parkStep(dt) {
+    const K = this.parking, b = this.body; K.t += dt;
+    const u = Math.min(1, K.t / K.T), u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = 3 * u2 - 2 * u3, h11 = u3 - u2;
+    let x = h00 * K.p0.x + h10 * K.T * K.v0.x + h01 * K.to.x + h11 * K.T * K.v1.x, z = h00 * K.p0.z + h10 * K.T * K.v0.z + h01 * K.to.z + h11 * K.T * K.v1.z;
+    if (u >= 1) { // it has met the row: knocked back a couple of centimetres, and settles
+      K.hit = true; const a = (K.t - K.T) / 0.09, back = 0.028 * a * Math.exp(1 - a); x -= K.fx * back; z -= K.fz * back;
+    }
+    _q.copy(K.q0).slerp(K.q1, h01);
+    b.setTranslation({ x, y: K.p0.y + (K.to.y - K.p0.y) * h01, z }, true); b.setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }, true);
+    b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.nWheels = 4; this.onBus = false;
   }
   // write the speeds back, sanely
   finish(p, v, w, floor) {

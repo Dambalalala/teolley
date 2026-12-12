@@ -1,6 +1,6 @@
-import { C } from './core.js?v=steady';
-import { fmt } from './util.js?v=steady';
-import { LEVELS, LIST_NAMES } from './game.js?v=steady';
+import { C } from './core.js?v=park';
+import { fmt } from './util.js?v=park';
+import { LEVELS, LIST_NAMES } from './game.js?v=park';
 const ITEM_NAMES = { gnome: 'Garden gnome' }; // things that can turn up in the basket without being on the list
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
@@ -69,6 +69,8 @@ export class UI {
   }
   // The push pad goes dim while PUSH has nothing left to give (flat out).
   pushPad(spent) { if (spent === this.padSpent) return; this.padSpent = spent; $('tG').classList.toggle('spent', spent); }
+  // (the thumb pads stand aside while the trolley is being put away: there is nothing for them to do)
+  awayPads(on) { if (on === this.padsAway) return; this.padsAway = on; $('touch').classList.toggle('away', on); }
   refreshTouch() { const on = C.touch && (this.cur === 'hud'); $('touch').classList.toggle('hidden', !on); document.querySelectorAll('.only-keys').forEach(e => e.classList.toggle('hidden', !!C.touch)); }
   listHTML(R) {
     const li = (label, done, pts) => `<li${done ? ' class="done"' : ''}><span>${esc(label)}</span>${pts ? `<small>+${fmt(pts)}</small>` : ''}</li>`;

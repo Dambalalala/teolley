@@ -1,9 +1,9 @@
-import { C } from './core.js?v=steady';
-import { clamp, lerp, angDiff } from './util.js?v=steady';
-import { ITEMS, VARIANTS } from './models.js?v=steady';
-import { Trolley } from './trolley.js?v=steady';
+import { C } from './core.js?v=park';
+import { clamp, lerp, angDiff } from './util.js?v=park';
+import { ITEMS, VARIANTS } from './models.js?v=park';
+import { Trolley } from './trolley.js?v=park';
 
-import { grumbleton } from './levels/grumbleton.js?v=steady';
+import { grumbleton } from './levels/grumbleton.js?v=park';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -110,7 +110,8 @@ export class Game {
     }
     R.taskPts += task.pts; R.doneOrder.push(id);
     C.audio.sfx('kaching');
-    if (this.state !== 'results' && !task.quiet) this.say(task.short, { kind: 'cheer', dur: id === 'return' ? 3 : 2 });
+    // (no message for a trick, which the combo line has already named, nor while the trolley is being put away, which says it better)
+    if (this.state !== 'results' && !task.quiet && !(C.trolley && C.trolley.parking)) this.say(task.short, { kind: 'cheer', dur: id === 'return' ? 3 : 2 });
   }
   goalCount(id) {
     const goal = this.level.goals.find(task => task.id === id);
@@ -258,8 +259,12 @@ export class Game {
     if (this.state !== 'push' && this.state !== 'run' && this.state !== 'over') return;
     const R = this.run, p = tr.pos(), v = tr.vel(), sp = Math.hypot(v.x, v.y, v.z), mph = sp * 2.237, W = C.world;
     if (this.state === 'over') {
+      // a returned trolley is being put away: when it meets the row it is heard, the pound drops out, and only then is it counted as returned
+      const K = tr.parking;
+      if (K && K.hit && !R.docked) { R.docked = true; C.audio.sfx('dock'); this.shake = Math.max(this.shake, 0.12); }
+      if (R.docked && !R.done.return && (!K || K.t > K.T + 0.3)) this.returned();
       this.overT -= dt;
-      if (this.overT <= 0) this.showResults();
+      if (this.overT <= 0) { if (R.end === 'returned') this.returned(); this.showResults(); }
       return;
     }
     if (this.state === 'push') { this.pushT -= dt; if (this.pushT <= 0 || (W.carParkCamera && p.z < 4)) this.beginRun(); }
@@ -303,7 +308,7 @@ export class Game {
     if (this.combo.live.chain && t - this.chain.t > 1.5) this.endLive('chain');
     if (this.combo.live.spree && (!this.collectTimes.length || t - this.collectTimes[this.collectTimes.length - 1] > 4.5)) this.endLive('spree');
     // run endings
-    if (W.finishes?.some(f => p.y < (f.y ?? 0) + 3 && Math.abs(p.x - f.x) < f.hx && Math.abs(p.z - f.z) < f.hz)) return this.endRun('returned');
+    { const bay = W.finishes?.find(f => p.y < (f.y ?? 0) + 3 && Math.abs(p.x - f.x) < f.hx && Math.abs(p.z - f.z) < f.hz); if (bay) return this.endRun('returned', bay); }
     if (tr.submerged) {
       if (this.wetT === 0) {
         C.fx.pondSplash(p.x, p.z, clamp(0.85 + sp * 0.045, 0.85, 1.5));
@@ -406,16 +411,19 @@ export class Game {
     if (this.state !== 'push') return; this.state = 'run';
   }
   pushTap() { if (this.state === 'push' || this.state === 'run') C.input.pushQ = true; }
-  endRun(why) {
+  // (bay: the trolley bay it was returned to, which puts it away before the receipt comes up)
+  endRun(why, bay = null) {
     if (this.state !== 'run' && this.state !== 'push') return;
     const R = this.run; R.end = why; this.state = 'over'; this.overT = why === 'returned' ? 2.2 : 2.6;
+    if (bay && bay.dock && C.trolley && !C.trolley.wreck) { C.trolley.park(bay.dock); this.overT = C.trolley.parking.T + 1.6; }
     R.basketPts = C.shopping.inBasket().reduce((pts, it) => pts + ITEMS[it.k].pts, 0);
     this.endLive('speed'); this.endLive('two'); this.endLive('scrape'); this.endLive('slide');
     this.msgs = [];
     if (why === 'crash' || why === 'void') { this.loseCombo(); C.audio.sfx('crash'); this.slowmo = 1.4; this.say(QUIPS.lost, { dur: 2.6, now: true }); }
     else { this.bank(why !== 'returned'); }
-    if (why === 'returned') { this.task('return'); if (R.time <= EXPRESS) this.task('express', true); }
+    if (why === 'returned' && !(C.trolley && C.trolley.parking)) this.returned(); // (one being put away is counted when it is in)
   }
+  returned() { const R = this.run; if (R.done.return) return; this.task('return'); if (R.time <= EXPRESS) this.task('express', true); }
   showResults() {
     const R = this.run; this.state = 'results'; C.audio.alarm(false);
     const tally = () => R.score + (R.basketPts ?? 0) * 2 + (R.end === 'pond' ? 1500 : 0) + Math.round(R.dist * 2)
