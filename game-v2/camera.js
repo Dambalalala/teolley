@@ -1,5 +1,5 @@
-import { C, G, ig } from './core.js?v=dave10';
-import { angDiff, clamp } from './util.js?v=dave10';
+import { C, G, ig } from './core.js?v=dave11';
+import { angDiff, clamp } from './util.js?v=dave11';
 const T = C.T;
 
 // One chase camera.

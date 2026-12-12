@@ -1,10 +1,10 @@
-import { C } from './core.js?v=dave10';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave10';
+import { C } from './core.js?v=dave11';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave11';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=dave10';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave10';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave10';
-import { makeTrolley, makeCar } from './models.js?v=dave10';
+import { addRamp, rampPower, signPost } from './course.js?v=dave11';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave11';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave11';
+import { makeTrolley, makeCar } from './models.js?v=dave11';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -797,92 +797,9 @@ function clearBinSites() {
     posts.every(post => (post.x - prop.x) ** 2 + (post.z - prop.z) ** 2 > 0.58 ** 2));
 }
 
-// ============ Christmas billboards ============
+// ============ billboards ============
 // Two 48-sheet posters on the end walls of the first two houses, which look straight up at the car park, so they are
-// the first thing seen on every run. Both are send-ups of the adverts that mean Christmas is on its way in Britain.
-const SERIF = 'Georgia,"Times New Roman","Noto Serif",serif', SANS = '"Barlow Condensed","Arial Narrow",Arial,sans-serif', BLOCK = '"Bungee","Arial Black",Impact,sans-serif';
-// a trolley side on, in outline: u is the length of its basket; (x, y) is the top of its nose, and it turns about there
-function trolleySide(g, x, y, u, rot, col, lw) {
-  g.save(); g.translate(x, y); g.rotate(rot); g.strokeStyle = col; g.lineJoin = 'round'; g.lineCap = 'round';
-  g.lineWidth = lw; g.beginPath(); g.moveTo(0, 0); g.lineTo(u, 0); g.lineTo(0.9 * u, 0.52 * u); g.lineTo(0.12 * u, 0.52 * u); g.closePath(); g.stroke();
-  g.lineWidth = lw * 0.5;
-  for (let i = 1; i < 10; i++) { const t = i / 10; g.beginPath(); g.moveTo(t * u, 0); g.lineTo(0.12 * u + t * 0.78 * u, 0.52 * u); g.stroke(); }
-  g.beginPath(); g.moveTo(0.06 * u, 0.26 * u); g.lineTo(0.95 * u, 0.26 * u); g.stroke();
-  g.lineWidth = lw; g.beginPath(); g.moveTo(u, 0); g.lineTo(1.15 * u, -0.16 * u); g.stroke();
-  g.fillStyle = '#e8622a'; g.fillRect(1.11 * u, -0.23 * u, 0.1 * u, 0.09 * u); // (the handle, end on)
-  g.beginPath(); g.moveTo(0.14 * u, 0.62 * u); g.lineTo(0.95 * u, 0.62 * u); g.moveTo(0.2 * u, 0.52 * u); g.lineTo(0.2 * u, 0.74 * u); g.moveTo(0.86 * u, 0.52 * u); g.lineTo(0.86 * u, 0.74 * u); g.stroke();
-  for (const wx of [0.2, 0.86]) { g.beginPath(); g.arc(wx * u, 0.8 * u, 0.06 * u, 0, TAU); g.stroke(); }
-  g.restore();
-}
-const snowfall = (g, w, h, n, seed) => { const r = rng(seed); g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(r() * w, r() * h, 1.5 + r() * 2.5, 0, TAU); g.fill(); } };
-// John Lewis does a sad animal every year. Ours is Barry, who has been in the pond since August.
-function barryPoster(g, w, h) {
-  const sky = g.createLinearGradient(0, 0, 0, h * 0.64); sky.addColorStop(0, '#0d1a36'); sky.addColorStop(1, '#5a7899');
-  g.fillStyle = sky; g.fillRect(0, 0, w, h);
-  g.fillStyle = 'rgba(255,248,225,.16)'; g.beginPath(); g.arc(w * 0.83, h * 0.22, 78, 0, TAU); g.fill();
-  g.fillStyle = '#f6f1df'; g.beginPath(); g.arc(w * 0.83, h * 0.22, 46, 0, TAU); g.fill();
-  // rooftops along the skyline, a few windows lit
-  const r = rng(12); g.fillStyle = '#1f2e4a'; let x = 0;
-  while (x < w) { const bw = 90 + r() * 70, top = h * 0.64 - 40 - r() * 26; g.beginPath(); g.moveTo(x, h * 0.65); g.lineTo(x, top + 18); g.lineTo(x + bw / 2, top); g.lineTo(x + bw, top + 18); g.lineTo(x + bw, h * 0.65); g.fill(); g.fillRect(x + bw * 0.7, top - 6, 12, 22); x += bw - 2; }
-  for (let i = 0; i < 9; i++) { g.fillStyle = r() < 0.6 ? '#ffd27a' : '#e9a94a'; g.fillRect(r() * w, h * 0.64 - 22 + r() * 8, 10, 12); }
-  const snow = g.createLinearGradient(0, h * 0.64, 0, h); snow.addColorStop(0, '#e3eaf2'); snow.addColorStop(1, '#b9c6d5');
-  g.fillStyle = snow; g.fillRect(0, h * 0.64, w, h * 0.36);
-  // the pond, frozen at the edges, and Barry: nose down in it, handle to the sky
-  const px = w * 0.64, py = h * 0.8, rx = 236, ry = 60;
-  g.fillStyle = '#a9bccf'; g.beginPath(); g.ellipse(px, py, rx + 22, ry + 10, 0, 0, TAU); g.fill();
-  g.fillStyle = '#2c4563'; g.beginPath(); g.ellipse(px, py, rx, ry, 0, 0, TAU); g.fill();
-  const tx = px - 175, ty = py - 14, tu = 230, tr = -0.33; // (where Barry is, how big, and how far over)
-  g.save(); g.beginPath(); g.rect(0, 0, w, py - 6); g.ellipse(px, py, rx, ry, 0, 0, TAU); g.clip(); // (none of him shows through the snow)
-  trolleySide(g, tx, ty, tu, tr, '#d6dde5', 9); g.restore();
-  g.save(); g.beginPath(); g.ellipse(px, py, rx, ry, 0, 0, TAU); g.clip(); g.fillStyle = 'rgba(44,69,99,.9)'; g.fillRect(px - rx, py - 6, rx * 2, ry * 2); g.restore(); // (the water over the half of him that has gone under)
-  g.strokeStyle = 'rgba(220,232,244,.7)'; g.lineWidth = 3; for (const k of [1, 1.7]) { g.beginPath(); g.ellipse(px - 70, py - 2, 70 * k, 12 * k, 0, 0, TAU); g.stroke(); }
-  // a robin on his handle, keeping him company
-  const bx2 = tx + Math.cos(tr) * tu * 1.17 + Math.sin(tr) * 0.2 * tu, by2 = ty + Math.sin(tr) * tu * 1.17 - Math.cos(tr) * 0.2 * tu - 30;
-  g.fillStyle = '#6b4a2b'; g.beginPath(); g.ellipse(bx2, by2, 24, 18, 0, 0, TAU); g.fill();
-  g.fillStyle = '#d9472b'; g.beginPath(); g.ellipse(bx2 - 9, by2 + 3, 13, 12, 0, 0, TAU); g.fill();
-  g.fillStyle = '#6b4a2b'; g.beginPath(); g.arc(bx2 - 16, by2 - 14, 11, 0, TAU); g.fill();
-  g.fillStyle = '#111'; g.beginPath(); g.arc(bx2 - 20, by2 - 16, 2.5, 0, TAU); g.fill();
-  g.fillStyle = '#e0a030'; g.beginPath(); g.moveTo(bx2 - 27, by2 - 15); g.lineTo(bx2 - 36, by2 - 12); g.lineTo(bx2 - 27, by2 - 10); g.fill();
-  g.fillStyle = '#4b3420'; g.beginPath(); g.moveTo(bx2 + 18, by2 - 4); g.lineTo(bx2 + 40, by2 - 14); g.lineTo(bx2 + 22, by2 + 6); g.fill();
-  snowfall(g, w, h, 140, 7);
-  // the words
-  g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.font = `400 132px ${SERIF}`; g.fillText('Barry', 56, 156);
-  g.font = `italic 400 44px ${SERIF}`; g.fillText('This Christmas,', 62, 222); g.fillText('bring someone home.', 62, 272);
-  g.fillStyle = '#26364f'; g.font = `700 30px ${SANS}`; g.fillText('SPENDWELLS & PARTNERS', 40, h - 52);
-  g.font = `600 26px ${SANS}`; g.fillText('#BringBarryHome', 40, h - 20);
-}
-// The lorries that mean the holidays are coming, but full of trolleys, for a cola that is nearly the real thing
-function lorryPoster(g, w, h) {
-  const sky = g.createLinearGradient(0, 0, 0, h * 0.7); sky.addColorStop(0, '#08102a'); sky.addColorStop(1, '#22386a');
-  g.fillStyle = sky; g.fillRect(0, 0, w, h);
-  const snow = g.createLinearGradient(0, h * 0.7, 0, h); snow.addColorStop(0, '#d9e2ee'); snow.addColorStop(1, '#a9b9cd');
-  g.fillStyle = snow; g.fillRect(0, h * 0.7, w, h * 0.3);
-  g.fillStyle = 'rgba(40,52,74,.35)'; g.fillRect(0, h * 0.8, w, 44); // (the road under the snow)
-  // headlight beams
-  const beam = g.createLinearGradient(930, 0, w, 0); beam.addColorStop(0, 'rgba(255,236,170,.55)'); beam.addColorStop(1, 'rgba(255,236,170,0)');
-  g.fillStyle = beam; g.beginPath(); g.moveTo(925, 372); g.lineTo(w, 330); g.lineTo(w, 430); g.lineTo(925, 392); g.fill();
-  // the lorry, side on: trailer, cab, wheels
-  const rr = (x, y, bw, bh, rad, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + bw, y, x + bw, y + bh, rad); g.arcTo(x + bw, y + bh, x, y + bh, rad); g.arcTo(x, y + bh, x, y, rad); g.arcTo(x, y, x + bw, y, rad); g.fill(); };
-  rr(96, 196, 672, 196, 14, '#c8102e'); rr(780, 240, 150, 152, 18, '#c8102e');
-  g.fillStyle = '#9fc4e8'; g.fillRect(842, 256, 70, 56); g.fillStyle = '#7a0a1c'; g.fillRect(770, 300, 14, 90);
-  g.fillStyle = '#fff3c4'; g.fillRect(918, 370, 14, 24);
-  g.fillStyle = '#2a2a2e'; g.fillRect(96, 392, 836, 12);
-  for (const wx of [170, 252, 620, 700, 860]) { g.fillStyle = '#16161a'; g.beginPath(); g.arc(wx, 410, 30, 0, TAU); g.fill(); g.fillStyle = '#9a9ea6'; g.beginPath(); g.arc(wx, 410, 11, 0, TAU); g.fill(); }
-  // on the side: a trolley and the name
-  trolleySide(g, 130, 236, 150, 0, '#ffffff', 7);
-  g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.font = `italic 700 74px ${SANS}`; textFit(g, 'HARRISONS COLA', 352, 300, 400, 74, SANS, 'italic 700');
-  g.font = `italic 600 34px ${SANS}`; g.fillText('Almost the real thing.', 356, 352);
-  // fairy lights all round it
-  const bulb = (x, y) => { const gl = g.createRadialGradient(x, y, 0, x, y, 14); gl.addColorStop(0, 'rgba(255,226,140,.9)'); gl.addColorStop(1, 'rgba(255,226,140,0)'); g.fillStyle = gl; g.fillRect(x - 14, y - 14, 28, 28); g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); };
-  for (let x = 106; x <= 758; x += 26) { bulb(x, 196); bulb(x, 392); }
-  for (let y = 222; y <= 370; y += 26) { bulb(96, y); bulb(768, y); }
-  for (let x = 790; x <= 922; x += 26) bulb(x, 240);
-  snowfall(g, w, h, 120, 9);
-  // the headline
-  g.textAlign = 'center'; g.fillStyle = 'rgba(255,214,120,.35)'; g.font = `400 72px ${BLOCK}`; g.fillText('TROLLEYS ARE COMING', w / 2 + 3, 124);
-  g.fillStyle = '#ffffff'; textFit(g, 'TROLLEYS ARE COMING', w / 2, 120, w - 80, 72, BLOCK, '400');
-}
+// the first thing seen on every run. Both are Dan's own.
 // (draw: either a function that paints the poster on a canvas, or the address of a picture of one)
 function billboard(scene, s, side, draw, name) {
   const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01;
@@ -899,10 +816,8 @@ function billboard(scene, s, side, draw, name) {
   m.name = name; m.applyMatrix4(FM(F, wall + sx * 0.15, cy0, cz, 0, sx * Math.PI / 2, 0)); scene.add(m);
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, barryPoster, 'BARRY BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave10', 'BUY SOMETHING BILLBOARD'); // (Dan's own, from the eighties)
-  // and the lorries on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, lorryPoster, 'LORRY BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave11', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave11', 'BUY SOMETHING BILLBOARD');
 }
 
 export function buildScenery(scene) {
