@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=dave7';
-import { clamp, TAU } from './util.js?v=dave7';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=dave7';
+import { C, G, ig, ALL } from './core.js?v=dave8';
+import { clamp, TAU } from './util.js?v=dave8';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=dave8';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -23,7 +23,7 @@ const T = C.T;
 //   brake : STOP, in m/s2     hop : how hard it jumps (m/s)     pull : a steady drift to the right (rad/s)
 //   stats : the three bars on the select screen (speed, stability, handling), out of 10
 export const VPARAM = {
-  dave: { mass: 26, push: 4.0, pushV: 9.8, roll: 0.1, drag: 0.00165, turn: 1.18, grip: 18, brake: 8, hop: 3.7, cap: 12, stats: [8, 6, 8] }, // (handles as Golden Dave does)
+  dave: { mass: 28, push: 3.4, pushV: 8.6, roll: 0.13, drag: 0.00195, turn: 1.0, grip: 14, brake: 7, hop: 3.5, cap: 10, stats: [6, 6, 6] },
   pensioner: { mass: 30, push: 3.5, pushV: 9.4, roll: 0.09, drag: 0.00152, turn: 0.86, grip: 10, brake: 6, hop: 3.3, cap: 10, pull: 0.07, stats: [8, 7, 3] },
   gold: { mass: 26, push: 4.0, pushV: 9.8, roll: 0.1, drag: 0.00165, turn: 1.18, grip: 18, brake: 8, hop: 3.7, cap: 12, stats: [8, 6, 8] },
 };
@@ -99,7 +99,7 @@ export class Trolley {
   // everything that is about the run in hand and not about the trolley itself
   clear() {
     for (const w of this.wheels) Object.assign(w, { contact: false, seen: false, comp: 0, yaw: 0, roll: 0 });
-    this.mode = 'ride'; this.stance = 1; this.sl = null; this.slide = null; this.two = null; this.wreck = null; this.landing = null; this.parking = null;
+    this.mode = 'ride'; this.stance = 1; this.sl = null; this.slide = null; this.two = null; this.twoAir = 0; this.wreck = null; this.landing = null; this.parking = null;
     this.airT = 0; this.offT = 0; this.downN = 0; this.tipT = 0; this.air = null; this.hopCD = 0; this.hopped = false; this.gripK = 1; this.pushK = 0; this.pushing = false; this.pushDead = false;
     this.gx = 0; this.gy = 1; this.gz = 0; this.kerbT = -9; this.kerbSide = 0; this.kerbBoth = false; this.kerbDone = true; this.knock = 0; this.sx = 0; this.sz = 0; this.sy = 0;
     this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landIn = 9; this.landCk = 0;
@@ -141,12 +141,15 @@ export class Trolley {
     // when each button went down (one that has been down a while when it leaves the ground is not a trick)
     // (and a flick: one arrow tapped and the other pressed straight after it, which is how it is put up on two wheels)
     let flick = 0;
+    // (let-gos first: a thumb slid straight from one arrow onto the other lets go and presses in the same moment, and
+    // it has to count as a flick whichever way round it goes)
+    for (const k of ['push', 'brake', 'left', 'right']) if (!ctl[k] && this.was[k]) this.upAt[k] = t;
     for (const k of ['push', 'brake', 'left', 'right']) {
       if (ctl[k] && !this.was[k]) {
         const o = k === 'left' ? 'right' : k === 'right' ? 'left' : null;
         if (o && (ctl[o] ? t - this.at[o] < FLICK : t - this.upAt[o] < FLICK && this.upAt[o] - this.at[o] < FLICK + 0.05)) flick = k === 'right' ? 1 : -1;
         this.at[k] = t;
-      } else if (!ctl[k] && this.was[k]) this.upAt[k] = t;
+      }
       this.was[k] = !!ctl[k];
     }
     if (this.hopCD > 0) this.hopCD -= dt;
@@ -226,11 +229,15 @@ export class Trolley {
       if (this.wreck) return; // (the crash has already given it its speeds)
     } else if (clear > CLEAR * s && !this.touching) {
       if ((this.offT += dt) > 0.05) {
+        const fromTwo = !!this.two; // (up on two wheels as it went: see below)
         this.mode = 'air'; this.airT = this.offT; this.downN = 0; this.sl = null; this.slide = null; this.two = null;
         this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landCk = 0; this.spunYaw = 0; this.spinHeld = 0;
         // what it was doing as it left carries on, within reason (leaving a ramp lopsided must not set it tumbling):
         // its turning is kept from here as three rates (see the air, below)
         this.airP = clamp(w.x * rtx + w.y * rty + w.z * rtz, -3, 3); this.airR = clamp(-(w.x * fwx + w.y * fwy + w.z * fwz), -1.5, 1.5); this.spinW = clamp(w.y - (rty * this.airP - fwy * this.airR), -2, 2);
+        // Off a jump on two wheels it goes straight: none of the wheels' roll or turn is kept, it is brought level fast,
+        // and for a moment the arrows (still being tapped to keep it up) don't spin it.
+        this.twoAir = fromTwo ? 0.4 : 0; if (fromTwo) { this.airR = 0; this.spinW = 0; }
         for (const k of ['push', 'brake', 'left', 'right']) this.stale[k] = !!ctl[k] && t - this.at[k] > 0.3;
       }
     } else this.offT = 0;
@@ -319,7 +326,10 @@ export class Trolley {
         let rgx = rtx, rgy = rty, rgz = rtz; { const d = rgx * gx + rgy * gy + rgz * gz; rgx -= gx * d; rgy -= gy * d; rgz -= gz * d; const l = Math.hypot(rgx, rgy, rgz) || 1; rgx /= l; rgy /= l; rgz /= l; }
         const fgx = rgy * gz - rgz * gy, fgy = rgz * gx - rgx * gz, fgz = rgx * gy - rgy * gx; // (right x up = back; the sign is taken up below)
         let tx = gx + rgx * roll + fgx * pitch, ty = gy + rgy * roll + fgy * pitch, tz = gz + rgz * roll + fgz * pitch; { const l = Math.hypot(tx, ty, tz); tx /= l; ty /= l; tz /= l; }
-        const ex = upy * tz - upz * ty, ey = upz * tx - upx * tz, ez = upx * ty - upy * tx; // the turn that would bring its upright to where it should be
+        let ex = upy * tz - upz * ty, ey = upz * tx - upx * tz, ez = upx * ty - upy * tx; // the turn that would bring its upright to where it should be
+        // (up on two wheels, none of it about the ground's upright, which is the steering's: its upright and the ground's
+        // are far apart then, and as the ground under it tipped up a ramp, squaring it to that swung it round off the jump)
+        if (this.two) { const eg = ex * gx + ey * gy + ez * gz; ex -= gx * eg; ey -= gy * eg; ez -= gz * eg; }
         wtx += (ex * 380 - wtx * 31) * dt; wty += (ey * 380 - wty * 31) * dt; wtz += (ez * 380 - wtz * 31) * dt;
       }
       w.x = wtx + gx * wyaw; w.y = wty + gy * wyaw; w.z = wtz + gz * wyaw;
@@ -332,7 +342,7 @@ export class Trolley {
       if (this.touching) { this.airP = w.x * rtx + w.y * rty + w.z * rtz; this.airR = -(w.x * fwx + w.y * fwy + w.z * fwz); this.spinW = clamp(w.y - (rty * this.airP - fwy * this.airR), -SPIN, SPIN); }
       for (const k of ['push', 'brake', 'left', 'right']) if (this.stale[k] && !ctl[k]) this.stale[k] = false;
       const pin = ((ctl.brake && !this.stale.brake ? 1 : 0) - (ctl.push && !this.stale.push ? 1 : 0)) * this.stance; // BACK tips it over backwards the way it is going
-      const yin = (ctl.left && !this.stale.left ? 1 : 0) - (ctl.right && !this.stale.right ? 1 : 0);
+      const yin = this.twoAir > 0 ? 0 : (ctl.left && !this.stale.left ? 1 : 0) - (ctl.right && !this.stale.right ? 1 : 0);
       if ((this.landCk -= dt) <= 0) { this.landCk = 0.05; this.landIn = this.timeToLand(p, v); } else this.landIn -= dt;
       if (this.landIn > FLIP_ROOM) this.bigAir = true;
       // spins: it turns while an arrow is held and stops when it is let go. Held past half a second it winds up,
@@ -371,9 +381,13 @@ export class Trolley {
         else { const want = clamp(-Math.asin(clamp(pitchErr, -1, 1)) / Math.max(0.06, this.landIn - 0.08), -FLIP_MAX, FLIP_MAX); nlx += clamp(want - nlx, -60 * dt, 60 * dt); }
       } else { const want = way * clamp(togo / Math.max(0.08, this.landIn - 0.1), 5, FLIP_MAX); nlx += clamp(want - nlx, -60 * dt, 60 * dt); }
       this.flipA += nlx * dt;
-      nlz += -rollErr * 24 * dt; nlz *= 1 - 7 * dt; // the roll levels itself
+      if (this.twoAir > 0) { this.twoAir -= dt; nlz += -rollErr * 70 * dt; nlz *= 1 - 14 * dt; } // (off two wheels: level, and quickly)
+      else { nlz += -rollErr * 24 * dt; nlz *= 1 - 7 * dt; } // the roll levels itself
       this.airP = nlx; this.airR = nlz;
-      w.x = rtx * nlx - fwx * nlz; w.y = rty * nlx - fwy * nlz + this.spinW; w.z = rtz * nlx - fwz * nlz;
+      // (just off two wheels, still leaning, its nose goes up and down about the level line across it and not its own
+      // leaning one, which would swing it round)
+      let ax = rtx, ay = rty, az = rtz; if (this.twoAir > 0 && Math.abs(rty) < 0.6) { const l = Math.hypot(rtx, rtz) || 1; ax = rtx / l; ay = 0; az = rtz / l; }
+      w.x = ax * nlx - fwx * nlz; w.y = ay * nlx - fwy * nlz + this.spinW; w.z = az * nlx - fwz * nlz;
       if (this.air) { this.air.pitch += nlx * dt; this.air.yaw += this.spinW * dt; this.air.roll += nlz * dt; }
       const dk = P.drag * Math.hypot(v.x, v.y, v.z) * dt; v.x -= v.x * dk; v.y -= v.y * dk; v.z -= v.z * dk;
     }
