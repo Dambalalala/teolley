@@ -1,9 +1,9 @@
-import { C } from './core.js?v=zoo';
-import { TAU, clamp, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=zoo';
-import { addRamp, rampPower, signPost } from './course.js?v=zoo';
-import { signTex, plainSign, limitSign, textFit, fascia } from './textures.js?v=zoo';
-import { W, K, LEG, DX, DZ, RX, RZ, POOL, BRIDGE, AVENUE, groundY, roadAt, P, hillY, parkHalf, sidePath, inPark, zooPlane, qOf, poolHalf, poolFloor, poolAt, deckY, mats, sb, staticBox, staticCyl, staticMeshCol } from './park.js?v=zoo';
-import { makeTrolley, makeCar } from './models.js?v=zoo';
+import { C } from './core.js?v=zoo2';
+import { TAU, clamp, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=zoo2';
+import { addRamp, rampPower, signPost } from './course.js?v=zoo2';
+import { signTex, plainSign, limitSign, textFit, fascia } from './textures.js?v=zoo2';
+import { W, K, LEG, DX, DZ, RX, RZ, POOL, BRIDGE, AVENUE, groundY, roadAt, P, hillY, parkHalf, MOUNDS, moundP, inPark, zooPlane, qOf, poolHalf, poolFloor, poolAt, deckY, mats, sb, staticBox, staticCyl, staticMeshCol } from './park.js?v=zoo2';
+import { makeTrolley, makeCar } from './models.js?v=zoo2';
 const T = C.T, DECOR = new Baker();
 
 // Primsbury Park: everything that stands on the ground. It is dawn and nobody is about.
@@ -116,42 +116,35 @@ function summit(scene) {
 }
 
 // ---------------- the hill ----------------
-const MOUND = { v: 214, w: 5.4, len: 8.5, h: 1.5, lip: 24 };
+// One path, straight down the middle, with lamps and the odd bench. The rest is open grass, and the mounds in it
+// (which are part of the ground: see park.js). Trees keep to the edges.
 function hill(scene) {
   const r = rng(23);
-  // two side paths, bowing out from the summit and back in to the gate, and a walk across the middle
-  for (const sd of [-1, 1]) { const pts = []; for (let v = 9; v <= AVENUE.v - 8; v += 3) pts.push([sd * sidePath(v), -v]); ribbon(pts, 3.2, 'tarmacO', (x, z) => hk(z)); }
-  { const pts = []; for (let x = -parkHalf(176) + 1; x <= parkHalf(176) - 1; x += 4) pts.push([x, -176]); ribbon(pts, 3, 'tarmacO', 'h2'); }
-  // lamps down the main path, on one side and then the other, and along the outside of each side path
-  for (let v = 20, k = 0; v < 345; v += 25, k++) lamp((k % 2 ? 1 : -1) * (v < 280 ? 3.35 : 7.6), -v, hk(-v)); // (lower down they stand outside the side paths as well)
-  for (const [x, v] of [[-5.4, 58], [5.4, 133], [5.4, 232]]) bench(x, -v, x < 0 ? -Math.PI / 2 : Math.PI / 2, hk(-v));
+  // lamps down the path: each stands on the side away from the next mound, so that nobody turning off the path for
+  // one has a lamp post in the way; below the last mound they take it in turns. Benches and bins beside it.
+  for (let v = 20, k = 0; v < 345; v += 25, k++) { const next = MOUNDS.find(m => m.v >= v - 5); lamp((next ? -Math.sign(next.x) : k % 2 ? -1 : 1) * 3.35, -v, hk(-v)); }
+  for (const [x, v] of [[-3.75, 24], [3.75, 24], [-3.75, 318]]) bench(x, -v, x < 0 ? -Math.PI / 2 : Math.PI / 2, hk(-v));
   for (const [x, v] of [[3.3, 70], [-3.3, 146], [3.4, 222], [-3.3, 272], [-3.4, 322]]) W.dyn.push({ type: 'bin', x, y: hillY(x, -v) + 0.53, z: -v, yaw: x > 0 ? -Math.PI / 2 : Math.PI / 2, lid: 0x1f4d36 });
-  for (const sd of [-1, 1]) for (let v = 64; v < 250; v += 58) { if (sd < 0 && Math.abs(v - (MOUND.v + 14)) < 30) continue; lamp(sd * (sidePath(v) + 2.4), -v, hk(-v)); }
-  for (const x of [-52, -18, 18, 52]) bench(x, -173.2, 0, 'h2');
-  for (const [sd, v] of [[1, 96], [-1, 128], [1, 204]]) bench(sd * (sidePath(v) + 3.4), -v, sd * Math.PI / 2, hk(-v));
   // the hedge round the edge of it, from the summit railings down to the gate
   for (const sd of [-1, 1]) { let prev = [sd * 7.2, -7.8]; for (let v = 14; v <= 392; v += 7) { const p = [sd * (parkHalf(Math.min(v, K.GATE - 2)) + 0.6), -Math.min(v, K.GATE - 1)]; hedge(prev, p, 'bg-hedge'); prev = p; } }
-  // trees: a scatter inside, kept off the paths and out of the way of anyone landing off the mound, and a belt outside
-  const clear = (x, v) => Math.abs(x) > 7 && Math.abs(Math.abs(x) - sidePath(v)) > 6 && Math.abs(v - 176) > 7 && !(x < 0 && x > -36 && v > MOUND.v - 30 && v < MOUND.v + 70);
-  for (let k = 0, n = 0; k < 600 && n < 42; k++) { const v = 34 + r() * 296, x = (r() * 2 - 1) * (parkHalf(v) - 6), s = 1.2 + r() * 0.9; if (clear(x, v)) { tree(r, x, -v, s); n++; } }
+  // trees: a few near the top, then only towards the edges, so that the middle of the hill is open; and a belt outside
+  const clear = (x, v) => Math.abs(x) > (v < 66 ? 17 : 23);
+  for (let k = 0, n = 0; k < 900 && n < 40; k++) { const v = 30 + r() * 296, x = (r() * 2 - 1) * (parkHalf(v) - 6), s = 1.2 + r() * 0.9; if (clear(x, v)) { tree(r, x, -v, s); n++; } }
   for (const sd of [-1, 1]) for (let v = -6; v < 388; v += 15 + r() * 14) tree(r, sd * (parkHalf(Math.max(v, 12)) + 7 + r() * 16), -v, 1.4 + r() * 1.1, 'bg-trees', false);
   // the avenue: limes down both sides of the last of the path, and a line worn in the grass by people who do not hold with bridges
   for (const sd of [-1, 1]) for (let v = AVENUE.v + 4; v < K.GATE - 4; v += 9) tree(r, sd * (AVENUE.hw + 1.7), -v, 1.3, 'bg-trees', false);
   ribbon([[3.4, -(AVENUE.v + 2)], [4.2, -(AVENUE.v + 14)], [4.4, -(AVENUE.v + 26)], [4.4, -(K.GATE + 0.6)]], 1.5, 'dirtO', 'h4', 0.03, 2);
-  // the mound: on the left-hand path, where sledges have worn the grass away
-  { const v = MOUND.v, x = -sidePath(v), th = Math.atan2(sidePath(v - 1) - sidePath(v + 1), 2), fx = Math.sin(th), fz = -Math.cos(th);
-    const grade = (hillY(x + fx, -v + fz) - hillY(x - fx, -v - fz)) / 2;
-    addRamp(scene, { x, y: hillY(x, -v), z: -v }, th, MOUND.w, MOUND.len, MOUND.h, 'grass', 'THE MOUND', MOUND.lip, grade, sb('h2', 'grass'));
-    const at = (u, h) => ({ x: x + fx * u, y: hillY(x + fx * u, -v + fz * u) + h, z: -v + fz * u });
-    W.mound = { x, z: -v, th, lip: at(MOUND.len / 2, 0) };
-    const hay = at(MOUND.len / 2 + 6.5, 3.75); W.pickups.push({ k: 'hay', x: hay.x, y: hay.y, z: hay.z, reach: 2.8, reachY: 1.7 }); // (anything that jumps the mound gets it)
-    signPost(scene, x - 4.4, hillY(x - 4.4, -v + 9), -v + 9, facing(th), notice(['THIS MOUND', 'IS NOT A RAMP'], { h: 110 }), 1.2, 0.52, 1.1, { name: 'MOUND SIGN' }); }
+  // what is to be had off the mounds, and a word from the council about the biggest
+  { const M1 = MOUNDS[1], p = moundP(M1, M1.a + M1.b + PICK.cabbage[0], 0, PICK.cabbage[1]); W.pickups.push({ k: 'cabbage', x: p.x, y: p.y, z: p.z, reach: 2.8, reachY: 1.7 }); }
+  { const M4 = MOUNDS[4], p = moundP(M4, M4.a + M4.b + PICK.hay[0], 0, PICK.hay[1]); W.pickups.push({ k: 'hay', x: p.x, y: p.y, z: p.z, reach: 2.8, reachY: 1.7 }); // (anything that jumps it gets it)
+    const q = moundP(M4, 1.5, 3.7 - M4.x); signPost(scene, q.x, q.y, q.z, facing(0), notice(['THIS MOUND', 'IS NOT A RAMP'], { h: 110 }), 1.2, 0.52, 1.1, { name: 'MOUND SIGN' }); }
   // signs
   signPost(scene, 4.3, hillY(4.3, -32), -32, facing(0), notice(['KEEP OFF', 'THE GRASS'], { w: 192, h: 110, bg: '#1f4d36', fg: '#f4f1e6', border: '#f4f1e6' }), 0.9, 0.52, 0.7, { name: 'KEEP OFF THE GRASS' });
-  signPost(scene, -4.6, hillY(-4.6, -186), -186, facing(0), notice(['PRIMSBURY PARK', ['A list of things you may not do', 22], ['is available on request', 22]], { h: 150 }), 1.5, 0.88, 1.1, { name: 'PARK NOTICE', twin: true });
-  signPost(scene, 9.6, hillY(9.6, -306), -306, facing(0), limitSign(5), 0.6, 0.6, 1.9, { name: 'SPEED LIMIT SIGN' });
-  W.pickups.push({ k: 'cabbage', x: sidePath(140), y: hillY(sidePath(140), -140) + 0.95, z: -140 });
+  signPost(scene, -4.6, hillY(-4.6, -170), -170, facing(0), notice(['PRIMSBURY PARK', ['A list of things you may not do', 22], ['is available on request', 22]], { h: 150 }), 1.5, 0.88, 1.1, { name: 'PARK NOTICE', twin: true });
+  signPost(scene, 3.6, hillY(3.6, -306), -306, facing(0), limitSign(5), 0.6, 0.6, 1.9, { name: 'SPEED LIMIT SIGN' });
 }
+// (where each of those hangs: how far past the top of its mound, and how high above the ground there)
+const PICK = { cabbage: [4, 2.3], hay: [4.5, 2.9] };
 
 // ---------------- the gate, the road, the canal ----------------
 function gateAndRoad(scene) {
@@ -362,7 +355,7 @@ function zoo(scene) {
     const q = P(650, 2.3), F = frame(q.x, q.y, q.z, -q.th + 1.1), Tt = sb(zk(q.x, q.z), 'lam');
     Tt.add(GEO.sph, FM(F, 0, 0.16, 0, 0, 0, 0, 0.3, 0.2, 0.38), 0x6a7a3a); Tt.add(GEO.sph, FM(F, 0, 0.14, -0.42, 0, 0, 0, 0.08, 0.07, 0.11), 0x8a9a5a); for (const [x, z] of [[-0.24, -0.22], [0.24, -0.22], [-0.24, 0.24], [0.24, 0.24]]) bx(Tt, F, 0.1, 0.1, 0.12, x, 0.05, z, 0x8a9a5a);
     staticBox(q.x, q.y + 0.1, q.z, 0.26, 0.12, 0.34, -q.th + 1.1, { kind: 'ground', name: 'TORTOISE' }); }
-  W.peds.push({ kind: 'chimp', s: 612, walk: { d0: -14, d1: 14, v: 1.3 }, name: 'CHIMP MY RIDE', pts: 700, goal: 'chimp', big: true });
+  W.peds.push({ kind: 'chimp', s: 612, walk: { d0: -13, d1: 13, v: 1.3 }, runs: { see: 72, stop: 25, off: 3, v: 7.5, back: 30 }, name: 'CHIMP MY RIDE', pts: 700, goal: 'chimp', big: true });
   { const p = P(612, 6, 0.95); W.pickups.push({ k: 'bananas', x: p.x, y: p.y, z: p.z }); }
   { const p = P(652, -9.5, 0.36); W.pickups.push({ k: 'penguin', x: p.x, y: p.y, z: p.z, reach: 1.25, stand: true }); }
   // ---- after the pool: what the zoo sells, and what it sells it out of ----

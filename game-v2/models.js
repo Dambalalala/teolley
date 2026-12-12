@@ -1,6 +1,6 @@
-import { C } from './core.js?v=zoo';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=zoo';
-import { TX, labelTex, signTex } from './textures.js?v=zoo';
+import { C } from './core.js?v=zoo2';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=zoo2';
+import { TX, labelTex, signTex } from './textures.js?v=zoo2';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================

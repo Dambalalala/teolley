@@ -1,10 +1,10 @@
-import { C } from './core.js?v=zoo';
-import { clamp, lerp, angDiff } from './util.js?v=zoo';
-import { ITEMS, VARIANTS } from './models.js?v=zoo';
-import { Trolley } from './trolley.js?v=zoo';
+import { C } from './core.js?v=zoo2';
+import { clamp, lerp, angDiff } from './util.js?v=zoo2';
+import { ITEMS, VARIANTS } from './models.js?v=zoo2';
+import { Trolley } from './trolley.js?v=zoo2';
 
-import { grumbleton } from './levels/grumbleton.js?v=zoo';
-import { primsbury } from './levels/primsbury.js?v=zoo';
+import { grumbleton } from './levels/grumbleton.js?v=zoo2';
+import { primsbury } from './levels/primsbury.js?v=zoo2';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton, primsbury];

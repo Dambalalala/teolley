@@ -1,8 +1,8 @@
-import { C } from './core.js?v=zoo';
-import { clamp, lerp, sstep, fmt } from './util.js?v=zoo';
-import { makeTrolley, VARIANTS } from './models.js?v=zoo';
-import { trolleyStats } from './trolley.js?v=zoo';
-import { UNLOCKS } from './game.js?v=zoo';
+import { C } from './core.js?v=zoo2';
+import { clamp, lerp, sstep, fmt } from './util.js?v=zoo2';
+import { makeTrolley, VARIANTS } from './models.js?v=zoo2';
+import { trolleyStats } from './trolley.js?v=zoo2';
+import { UNLOCKS } from './game.js?v=zoo2';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.

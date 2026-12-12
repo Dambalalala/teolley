@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=zoo';
-import { buildTextures, TX } from './textures.js?v=zoo';
-import { flushStatics, mats } from './terrain.js?v=zoo';
-import { FX } from './fx.js?v=zoo';
-import { Props } from './props.js?v=zoo';
-import { Shopping } from './shopping.js?v=zoo';
-import { Audio } from './audio.js?v=zoo';
-import { Game, LEVELS } from './game.js?v=zoo';
-import { Input } from './input.js?v=zoo';
-import { Cam } from './camera.js?v=zoo';
-import { HUD } from './hud.js?v=zoo';
-import { UI } from './ui.js?v=zoo';
-import { Select } from './select.js?v=zoo';
-import { makeContactShadow } from './shadows.js?v=zoo';
+import { C } from './core.js?v=zoo2';
+import { buildTextures, TX } from './textures.js?v=zoo2';
+import { flushStatics, mats } from './terrain.js?v=zoo2';
+import { FX } from './fx.js?v=zoo2';
+import { Props } from './props.js?v=zoo2';
+import { Shopping } from './shopping.js?v=zoo2';
+import { Audio } from './audio.js?v=zoo2';
+import { Game, LEVELS } from './game.js?v=zoo2';
+import { Input } from './input.js?v=zoo2';
+import { Cam } from './camera.js?v=zoo2';
+import { HUD } from './hud.js?v=zoo2';
+import { UI } from './ui.js?v=zoo2';
+import { Select } from './select.js?v=zoo2';
+import { makeContactShadow } from './shadows.js?v=zoo2';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

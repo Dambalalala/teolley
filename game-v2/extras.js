@@ -1,6 +1,6 @@
-import { C } from './core.js?v=zoo';
-import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=zoo';
-import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=zoo';
+import { C } from './core.js?v=zoo2';
+import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=zoo2';
+import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=zoo2';
 const T = C.T;
 
 // ---------------- speed bump in the Spendwells car park ----------------

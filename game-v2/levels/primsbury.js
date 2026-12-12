@@ -34,7 +34,7 @@ export const primsbury = {
   light: DAWN, sunDir: [-0.62, 0.5, -0.6],
   previewStops: stops,
   async load() {
-    const [park, scenery] = await Promise.all([import('../park.js?v=zoo'), import('../parkscenery.js?v=zoo')]);
+    const [park, scenery] = await Promise.all([import('../park.js?v=zoo2'), import('../parkscenery.js?v=zoo2')]);
     return {
       build(scene) { park.buildParkBase(scene); scenery.buildParkScenery(scene); },
       release: park.releasePark,

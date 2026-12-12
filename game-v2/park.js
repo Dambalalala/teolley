@@ -1,7 +1,7 @@
-import { C } from './core.js?v=zoo';
-import { clamp, sstep, vnoise } from './util.js?v=zoo';
-import { TX } from './textures.js?v=zoo';
-import { mats, sb, buildSky, staticBox, staticCyl, staticMeshCol, finishCol } from './terrain.js?v=zoo';
+import { C } from './core.js?v=zoo2';
+import { clamp, sstep, vnoise } from './util.js?v=zoo2';
+import { TX } from './textures.js?v=zoo2';
+import { mats, sb, buildSky, staticBox, staticCyl, staticMeshCol, finishCol } from './terrain.js?v=zoo2';
 export { mats, sb, staticBox, staticCyl, staticMeshCol };
 const T = C.T;
 
@@ -80,18 +80,51 @@ export const K = { TOP: 56, STREET: 20, GATE: 392, ROAD0: 396, ROAD1: 410, CANAL
 // contours are rings round the summit at the top and rings round the gate at the bottom: leave the summit any way
 // you like and the slope fans you out and then gathers you in again at the gate.
 const HL = K.GATE, ELEV = pchip([0, 10, 60, 130, 200, 280, 340, 378, 392], [K.TOP, 55.92, 52, 43.5, 35.5, 27.5, 22.8, 20.25, K.STREET]);
-export function hillY(x, z) {
+function hillBase(x, z) {
   const v = -z; if (v >= 390) return K.STREET;
   const r1 = Math.hypot(x, v), r2 = Math.hypot(x, HL - v), away = v < 0 ? r1 : Math.abs(x);
   return K.STREET + (ELEV(HL * r1 / (r1 + r2)) - K.STREET) * (1 - sstep(105, 240, away)) * (1 - sstep(372, 390, v));
 }
+// Mounds: humps in the grass either side of the path, the kind a hill like this collects. Each has a long hollow
+// face on its uphill side, a rounded top and a short steep back: ride up the face and the top throws you off.
+//   x, v: the foot of its face, on its middle line; turn: how far it is slewed round;
+//   m: how steep the face gets; a: the length of the hollow part of the face; b: of the rounding-over at the top;
+//   n, c: how steep the back gets, and the length of its rounding-over;
+//   wf, we: half the width of its level middle, and the width of the shoulder either side of that
+export const MOUNDS = [
+  { x: 9.5, v: 76, turn: 0.05, m: 0.33, a: 6, b: 2, n: 0.5, c: 2.5, wf: 2.2, we: 4.3 },
+  { x: -9.5, v: 112, turn: -0.04, m: 0.36, a: 6.5, b: 2, n: 0.5, c: 2.5, wf: 2.3, we: 4.4 },
+  { x: 10, v: 146, turn: -0.03, m: 0.38, a: 7.5, b: 2.2, n: 0.5, c: 3, wf: 2.4, we: 4.5 },
+  { x: -10, v: 184, turn: 0.05, m: 0.38, a: 7.5, b: 2.2, n: 0.5, c: 3, wf: 2.4, we: 4.5 },
+  { x: 9.5, v: 222, turn: 0, m: 0.42, a: 8.5, b: 2.3, n: 0.55, c: 3, wf: 2.6, we: 4.6 },
+];
+for (const M of MOUNDS) { M.H = M.m * (M.a + M.b) / 2; M.d = M.m * (M.a + M.b) / M.n - M.c; M.L = M.a + M.b + M.c + M.d; M.cs = Math.cos(M.turn); M.sn = Math.sin(M.turn); M.hw = M.wf + M.we; }
+// how far a mound lifts the ground, u metres along it from the foot of its face and w across from its middle line
+function moundLift(M, u, w) {
+  if (u <= 0 || u >= M.L) return 0;
+  const aw = Math.abs(w) / (0.72 + 0.28 * Math.sin(Math.PI * u / M.L)); if (aw >= M.hw) return 0; // (it is narrower at its two ends)
+  const { m, a, b, n, c, d } = M; let h;
+  if (u < a) h = m * u * u / (2 * a);
+  else if (u < a + b) { const t = u - a; h = m * a / 2 + m * t - m * t * t / (2 * b); }
+  else if (u < a + b + c) { const t = u - a - b; h = M.H - n * t * t / (2 * c); }
+  else { const t = u - a - b - c; h = M.H - n * c / 2 - n * t + n * t * t / (2 * d); }
+  return h * (aw <= M.wf ? 1 : Math.cos(Math.PI / 2 * (aw - M.wf) / M.we) ** 2);
+}
+const moundUW = (M, x, z, o) => { const dx = x - M.x, dv = -z - M.v; o.u = dv * M.cs + dx * M.sn; o.w = dx * M.cs - dv * M.sn; return o; };
+const UW = {};
+function moundAt(x, z) {
+  const v = -z; let h = 0;
+  for (const M of MOUNDS) { if (Math.abs(x - M.x) > M.hw + 6 || v < M.v - 6 || v > M.v + M.L + 6) continue; moundUW(M, x, z, UW); h += moundLift(M, UW.u, UW.w); }
+  return h;
+}
+// a place on a mound: u along it and w across, h above it
+export const moundP = (M, u, w = 0, h = 0) => { const x = M.x + u * M.sn + w * M.cs, z = -(M.v + u * M.cs - w * M.sn); return { x, y: hillY(x, z) + h, z }; };
+export function hillY(x, z) { return hillBase(x, z) + moundAt(x, z); }
 // The park is the shape of a leaf, stalk at the summit and tip 350 m down, and from the tip a straight avenue runs
 // the last of the way to the gate: this is how far it reaches either side of the main path, v metres down from the
-// summit. (The two side paths leave the summit at an angle, swing out as far as 34 m, and come back in to run
-// alongside the main path and join it without a corner, in time for the avenue.)
+// summit. One path runs straight down the middle of it.
 const bow = (sag, len) => { const R = (len * len / 4 + sag * sag) / (2 * sag); return v => v <= 0 || v >= len ? 0 : Math.sqrt(R * R - (v - len / 2) * (v - len / 2)) - (R - sag); };
 export const AVENUE = { v: 350, hw: 8.6 }, leaf = bow(72, AVENUE.v);
-export const sidePath = v => { const u = v / (AVENUE.v - 6); return u <= 0 || u >= 1 ? 0 : 34 * 6.75 * u * (1 - u) * (1 - u); };
 export const parkHalf = v => v <= 0 || v >= HL ? 0 : Math.max(leaf(v), v > 300 ? AVENUE.hw : 0);
 export const inPark = (x, z, m = 0) => Math.hypot(x, z) < 11 + m || (z < 0 && z > -HL && Math.abs(x) < parkHalf(-z) + m);
 // The zoo's ground: level across the forecourt, then falling one in twenty to the south-east as far as the yard.
@@ -133,8 +166,7 @@ export function surface(x, z) {
   const v = -z;
   if (v < 390) {
     if (Math.hypot(x, z) < 9) return 'pave';
-    const ax = Math.abs(x);
-    return (ax < 2.5 && v > 0) || (v < AVENUE.v - 6 && Math.abs(ax - sidePath(v)) < 1.6) || (Math.abs(v - 176) < 1.6 && ax < parkHalf(v)) ? 'road' : 'grass';
+    return Math.abs(x) < 2.5 && v > 0 ? 'road' : 'grass';
   }
   if (v < K.ROAD0 || (v > K.ROAD1 && v < K.CANAL1 + 2)) return 'pave';
   if (v < K.ROAD1) return 'road';
@@ -193,7 +225,8 @@ const TOWN = [[0.66, 0.63, 0.58], [0.5, 0.48, 0.46], [0.44, 0.52, 0.38], [0.6, 0
 // (close to the park it is all one quiet colour, streets and gardens; the patchwork only begins well away from it)
 const townCol = (x, z) => { const i = Math.floor(x / 58 + noise(x * 0.01, z * 0.01) * 1.3) * 7 + Math.floor(z / 46 + noise2(x * 0.012, z * 0.012) * 1.3) * 13, c = TOWN[Math.abs(i) % TOWN.length], k = 0.94 + 0.1 * noise2(x * 0.05, z * 0.05), f = sstep(170, 330, Math.max(Math.abs(x), z - 60));
   return [(0.6 + (c[0] - 0.6) * f) * k, (0.62 + (c[1] - 0.62) * f) * k, (0.56 + (c[2] - 0.56) * f) * k]; };
-const hillN = (x, z) => { const e = 0.6, hx = hillY(x + e, z) - hillY(x - e, z), hz = hillY(x, z + e) - hillY(x, z - e), l = Math.hypot(hx, 2 * e, hz); return [-hx / l, 2 * e / l, -hz / l]; };
+const slopeN = (f, e) => (x, z) => { const hx = f(x + e, z) - f(x - e, z), hz = f(x, z + e) - f(x, z - e), l = Math.hypot(hx, 2 * e, hz); return [-hx / l, 2 * e / l, -hz / l]; };
+const hillN = slopeN(hillBase, 0.6), moundN = slopeN(hillY, 0.3);
 
 // The hill: a grid, fine where the park is and coarse beyond. Its middle lane is the main path.
 function buildHill(G) {
@@ -203,8 +236,21 @@ function buildHill(G) {
   for (let i = 0; i < Z.length - 1; i++) for (let j = 0; j < X.length - 1; j++) {
     const x0 = X[j], x1 = X[j + 1], z0 = Z[i], z1 = Z[i + 1], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, v = -cz;
     const path = x0 === -2.5 && v > 8 && v < 392, near = inPark(cx, cz, 24) && v < 392, mat = path ? 'tarmac' : near ? 'grass' : 'lam';
-    G.quad([x0, hillY(x0, z0), z0], [x1, hillY(x1, z0), z0], [x1, hillY(x1, z1), z1], [x0, hillY(x0, z1), z1],
+    G.quad([x0, hillBase(x0, z0), z0], [x1, hillBase(x1, z0), z0], [x1, hillBase(x1, z1), z1], [x0, hillBase(x0, z1), z1],
       { mat, key: near ? 'h' + Math.floor(v / 80) : 'far', uv: path ? 4 : 5, solid: inPark(cx, cz, 6), nrm: hillN, col: path ? null : near ? grassCol : townCol });
+  }
+}
+// The mounds: each a finer piece of ground laid over the hill, sunk a finger's width so that its edge is lost in
+// the grass. Where people have walked up one the grass is worn.
+function buildMounds(G) {
+  for (const M of MOUNDS) {
+    const nu = Math.round((M.L + 1.2) / 0.8), hw = M.hw + 0.4, nw = Math.round(2 * hw / 1.25), o = {};
+    const at = (i, j) => { const u = -0.6 + (M.L + 1.2) * i / nu, w = -hw + 2 * hw * j / nw, x = M.x + u * M.sn + w * M.cs, z = -(M.v + u * M.cs - w * M.sn); return [x, hillBase(x, z) + moundLift(M, u, w) - 0.035, z]; };
+    const col = (x, z) => { const g = grassCol(x, z); moundUW(M, x, z, o);
+      const t = 0.55 * (1 - sstep(0.5, 2, Math.abs(o.w))) * sstep(M.a * 0.4, M.a + M.b * 0.5, o.u) * (1 - sstep(M.a + M.b + 0.4, M.a + M.b + M.c + 1.2, o.u));
+      return [g[0] * (1 + 0.22 * t), g[1] * (1 - 0.05 * t), g[2] * (1 - 0.42 * t)]; };
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nw; j++)
+      G.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), { mat: 'grass', key: 'h' + Math.floor((M.v + M.L / 2) / 80), uv: 5, solid: true, nrm: moundN, col });
   }
 }
 // A level strip running east and west, in three lengths: the middle one is the one that can be reached.
@@ -267,12 +313,12 @@ function buildDeck(G) {
 }
 
 export function buildParkBase(scene) {
-  W = { potholes: [], bumps: [], nearTargets: [], pickups: [], dyn: [], peds: [], wobblers: [], cars: [], turbines: [], finishes: [], zones: [], gaps: [] };
+  W = { potholes: [], bumps: [], nearTargets: [], pickups: [], dyn: [], peds: [], wobblers: [], cars: [], turbines: [], finishes: [], zones: [], gaps: [], mounds: MOUNDS };
   mats(); buildSky(scene, W);
   // dawn: a peach horizon under a pale sky, and the clouds have caught it
   W.sky.material.uniforms.top.value.set(0x7fa6d6); W.sky.material.uniforms.hor.value.set(0xf4dccb); W.clouds.material.color.set(0xffeadc);
   const G = new Ground();
-  buildHill(G); buildRoad(G); buildSouth(G); buildPool(G); buildDeck(G);
+  buildHill(G); buildMounds(G); buildRoad(G); buildSouth(G); buildPool(G); buildDeck(G);
   G.build(scene);
   const wtex = TX.water; wtex.repeat.set(110, 2);
   const water = new T.Mesh(new T.PlaneGeometry(1400, K.CANAL1 - K.CANAL0), new T.MeshLambertMaterial({ map: wtex, transparent: true, opacity: 0.88, color: 0x9fc4bd }));
