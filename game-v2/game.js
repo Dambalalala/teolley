@@ -1,9 +1,9 @@
-import { C } from './core.js?v=gnome';
-import { clamp, lerp, angDiff } from './util.js?v=gnome';
-import { ITEMS, VARIANTS } from './models.js?v=gnome';
-import { Trolley } from './trolley.js?v=gnome';
+import { C } from './core.js?v=plank';
+import { clamp, lerp, angDiff } from './util.js?v=plank';
+import { ITEMS, VARIANTS } from './models.js?v=plank';
+import { Trolley } from './trolley.js?v=plank';
 
-import { grumbleton } from './levels/grumbleton.js?v=gnome';
+import { grumbleton } from './levels/grumbleton.js?v=plank';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -69,7 +69,7 @@ export class Game {
   }
   hasTrolleyChoice() { return true; }
   resetRun() {
-    this.run = { got: {}, done: {}, doneOrder: [], goalCounts: {}, coins: 0, extras: [], cones: 0, score: 0, taskPts: 0, time: 0, dist: 0, maxSpeed: 0, maxMph: 0, items: {}, lost: 0, broken: 0, brokenBy: {}, peds: 0, nearMisses: 0, wheels: 0, bestCombo: 0, airMax: 0, tricks: 0, ducks: false, end: null, flags: {}, speedCam: false };
+    this.run = { got: {}, done: {}, doneOrder: [], goalCounts: {}, extras: [], cones: 0, score: 0, taskPts: 0, time: 0, dist: 0, maxSpeed: 0, maxMph: 0, items: {}, lost: 0, broken: 0, brokenBy: {}, peds: 0, nearMisses: 0, wheels: 0, bestCombo: 0, airMax: 0, tricks: 0, ducks: false, end: null, flags: {}, speedCam: false };
     this.combo = { list: [], base: 0, mult: 0, timer: 0, live: {} };
     this.collectTimes = []; this.chain = { n: 0, t: -9 }; this.lastHit = { t: -9, x: 0, z: 0 };
     this.near = new Map(); this.stillT = 0; this.tiltT = 0; this.wetT = 0; this.wetN = 0; this.overT = 0; this.trail = []; this.trailT = 0;
@@ -93,7 +93,7 @@ export class Game {
     }
     R.taskPts += task.pts; R.doneOrder.push(id);
     C.audio.sfx('kaching');
-    if (this.state !== 'results') this.say(task.short, { kind: 'cheer', dur: id === 'return' ? 3 : 2 });
+    if (this.state !== 'results' && !task.quiet) this.say(task.short, { kind: 'cheer', dur: id === 'return' ? 3 : 2 });
   }
   goalCount(id) {
     const goal = this.level.goals.find(task => task.id === id);
@@ -142,8 +142,6 @@ export class Game {
         break;
       }
       case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); if (d.v > 5.5 && active) this.addCombo('KERB', 80); this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
-      case 'coin': R.coins++; C.audio.sfx('beep2'); this.addCombo(`POUND COIN ${R.coins} OF 5`, 250); this.goalCount('coins'); break;
-      case 'bounce': C.audio.sfx('hop'); C.audio.sfx('thud', 0.7); if (active) this.addCombo('MATTRESS', 100, { flat: true }); break;
       case 'hop': C.audio.sfx('hop'); break;
       case 'flick': C.audio.sfx('kerb', 0.45); break;
       case 'push': C.audio.sfx('push'); break;

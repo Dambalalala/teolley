@@ -1,4 +1,4 @@
-import { C } from './core.js?v=gnome';
+import { C } from './core.js?v=plank';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

@@ -1,6 +1,6 @@
-import { C } from './core.js?v=gnome';
-import { Batch, cy } from './util.js?v=gnome';
-import { mats, staticCyl, staticMeshCol } from './terrain.js?v=gnome';
+import { C } from './core.js?v=plank';
+import { Batch, cy } from './util.js?v=plank';
+import { mats, staticCyl, staticMeshCol } from './terrain.js?v=plank';
 
 const T = C.T;
 

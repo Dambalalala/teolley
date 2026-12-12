@@ -16,17 +16,17 @@ export const grumbleton = {
   id: 'grumbleton', name: 'Grumbleton', shop: 'Spendwells',
   preview: 'game-v2/grumbleton.webp', previewAlt: 'Grumbleton’s terraced houses and downhill street',
   shopping: ['pineapple', 'sausage', 'milk', 'tampons', 'loo'],
+  // (quiet: a trick, which the combo line names as it is done, so finishing the challenge prints no message of its own)
   goals: [
     { id: 'list', label: 'Complete the shopping list', short: 'SHOPPING LIST', pts: 1000 },
     { id: 'cones', label: 'Knock over 10 traffic cones', short: '10 CONES', n: 10, pts: 500 },
     { id: 'camera', label: 'Trip the speed camera (over 30 mph)', short: 'SPEED CAMERA', pts: 500 },
     { id: 'lollipop', label: 'Hit the lollipop lady', short: 'LOLLIPOP LADY', pts: 700 },
-    { id: 'slide', label: 'Powerslide 15 metres', short: 'POWERSLIDE', pts: 600 },
-    { id: 'two', label: 'Ride on two wheels for 4 seconds', short: 'TWO WHEELS', pts: 600 },
-    { id: 'flip', label: 'Land a flip', short: 'FLIP LANDED', pts: 800 },
-    { id: 'spin', label: 'Land a 360', short: '360 LANDED', pts: 800 },
+    { id: 'slide', label: 'Powerslide 15 metres', short: 'POWERSLIDE', pts: 600, quiet: true },
+    { id: 'two', label: 'Ride on two wheels for 4 seconds', short: 'TWO WHEELS', pts: 600, quiet: true },
+    { id: 'flip', label: 'Land a flip', short: 'FLIP LANDED', pts: 800, quiet: true },
+    { id: 'spin', label: 'Land a 360', short: '360 LANDED', pts: 800, quiet: true },
     { id: 'combo', label: 'Bank a combo of 50,000', short: 'BIG COMBO', pts: 1000 },
-    { id: 'coins', label: 'Collect the 5 pound coins', short: 'POUND COINS', n: 5, pts: 1500 },
     { id: 'aisle', label: 'Find something from the middle aisle', short: 'MIDDLE AISLE', pts: 2000 },
     { id: 'bigshop', label: 'Do a big shop: score 200,000', short: 'BIG SHOP', pts: 2000 },
     { id: 'express', label: 'Express checkout: return inside 65 seconds', short: 'EXPRESS CHECKOUT', pts: 2000 },
@@ -36,7 +36,7 @@ export const grumbleton = {
   previewStops: stops,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=gnome'), import('../scenery.js?v=gnome'), import('../extras.js?v=gnome'),
+      import('../world.js?v=plank'), import('../scenery.js?v=plank'), import('../extras.js?v=plank'),
     ]);
     return {
       build(scene) {

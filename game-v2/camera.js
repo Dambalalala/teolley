@@ -1,5 +1,5 @@
-import { C, G, ig } from './core.js?v=gnome';
-import { angDiff, clamp } from './util.js?v=gnome';
+import { C, G, ig } from './core.js?v=plank';
+import { angDiff, clamp } from './util.js?v=plank';
 const T = C.T;
 
 // One chase camera.

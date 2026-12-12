@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=gnome';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=gnome';
-import { TX } from './textures.js?v=gnome';
+import { C, G, ig, ALL } from './core.js?v=plank';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=plank';
+import { TX } from './textures.js?v=plank';
 
 const T = C.T;
 

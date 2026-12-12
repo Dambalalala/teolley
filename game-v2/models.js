@@ -1,6 +1,6 @@
-import { C } from './core.js?v=gnome';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=gnome';
-import { TX, labelTex, signTex } from './textures.js?v=gnome';
+import { C } from './core.js?v=plank';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=plank';
+import { TX, labelTex, signTex } from './textures.js?v=plank';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -152,18 +152,6 @@ export function makeItemMesh(k) {
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   itemModels.set(k, g);
   return g.clone();
-}
-
-// a pound coin, the twelve-sided sort, standing on its edge (it is shown a good deal bigger than life)
-let coinModel = null;
-export function makeCoinMesh() {
-  if (!coinModel) {
-    const B = new Batch();
-    B.add(GEO.cyl12, M(0, 0, 0, Math.PI / 2, 0, 0, 0.17, 0.036, 0.17), 0xe8c44a);
-    B.add(GEO.cyl12, M(0, 0, 0, Math.PI / 2, 0, 0, 0.105, 0.044, 0.105), 0xd8dade);
-    coinModel = new T.Mesh(B.geometry(), lam()); coinModel.castShadow = true;
-  }
-  return coinModel.clone();
 }
 
 // ======================= PROPS =======================

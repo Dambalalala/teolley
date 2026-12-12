@@ -1,4 +1,4 @@
-import { C } from './core.js?v=gnome';
+import { C } from './core.js?v=plank';
 const T = C.T;
 
 export const TAU = Math.PI * 2;

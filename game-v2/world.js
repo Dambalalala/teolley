@@ -1,8 +1,8 @@
-import { C } from './core.js?v=gnome';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=gnome';
-import { TX, ctex } from './textures.js?v=gnome';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=gnome';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=gnome';
+import { C } from './core.js?v=plank';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=plank';
+import { TX, ctex } from './textures.js?v=plank';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=plank';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=plank';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============

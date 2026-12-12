@@ -1,10 +1,10 @@
-import { C } from './core.js?v=gnome';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=gnome';
+import { C } from './core.js?v=plank';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=plank';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=gnome';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=gnome';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=gnome';
-import { makeTrolley, makeCar } from './models.js?v=gnome';
+import { addRamp, rampPower, signPost } from './course.js?v=plank';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=plank';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=plank';
+import { makeTrolley, makeCar } from './models.js?v=plank';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -335,25 +335,13 @@ function plankAndSkip(scene) {
   colBox(F, -c.th, skipWidth, skipHeight, skipLength, 0, skipHeight / 2, 0, { kind: 'wall', name: 'SKIP' });
 }
 
-// ---------------- fly-tipping ----------------
-// A double mattress dumped at the side of the road, lower down. A trolley that runs over it is thrown into the air
-// (the trolley asks whatever is under its wheels whether it is springy). It is drawn into the street's own mesh.
-const MATTRESS = { s: 690, d: 2.2, w: 1.5, len: 2.1, h: 0.24, yaw: 0.14 };
-function mattress() {
-  const c = P(MATTRESS.s, MATTRESS.d), th = c.th + MATTRESS.yaw, fx = Math.sin(th), fz = -Math.cos(th), rx = Math.cos(th), rz = Math.sin(th);
-  const NU = 6, NV = 8, edge = t => sstep(0, 0.34, t);
-  const at = (i, j) => {
-    const u = (i / NU - 0.5) * MATTRESS.w, v = (j / NV - 0.5) * MATTRESS.len, x = c.x + rx * u + fx * v, z = c.z + rz * u + fz * v;
-    const h = MATTRESS.h * edge(MATTRESS.w / 2 - Math.abs(u)) * edge(MATTRESS.len / 2 - Math.abs(v));
-    return [x, W.groundY(x, z) + h + 0.004, z];
-  };
-  const skin = sb(chunkOf(MATTRESS.s), 'lam'), CB = new Batch();
-  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
-    const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-    skin.quad(...q, i === 4 && j > 4 ? 0xb9a98a : j % 2 ? 0xb7c4d8 : 0xe9e4d8); // ticking stripes, and a stain
-    CB.quad(...q);
-  }
-  staticMeshCol(CB.geometry(), { kind: 'ground', name: 'MATTRESS', bounce: 1 }, { friction: 0.85, rest: 0 });
+// ---------------- the hill ramp ----------------
+// A plank kicker on the steepest part of the hill, where a trolley is going its fastest: the biggest jump on the road
+// itself. It stands in the right-hand lane, so the left is clear for anyone who would sooner not.
+const HILL_RAMP = { s: 690, d: 2.2, width: 2.4, length: 5.2, height: 1.15, lip: 24 };
+function hillRamp(scene) {
+  const c = P(HILL_RAMP.s, HILL_RAMP.d), grade = (prof(HILL_RAMP.s + 1, HILL_RAMP.d) - prof(HILL_RAMP.s - 1, HILL_RAMP.d)) / 2;
+  addRamp(scene, c, c.th, HILL_RAMP.width, HILL_RAMP.length, HILL_RAMP.height, 'wood', 'PLANK RAMP', HILL_RAMP.lip, grade);
 }
 
 // ---------------- roundabout ----------------
@@ -573,14 +561,6 @@ function placePickups() {
   { const p = P(136, -1.04, 1.17); add('loo', p.x, p.y, p.z); } // road hump on the hill
   { const p = P(PLANK.s + PLANK.length / 2 - 0.4, PLANK.d, PLANK.height + 0.45); add('tampons', p.x, p.y, p.z); } // on the plank ramp itself
   // pineapple: on the roundabout island (placed with the island); sausage roll: off the car transporter (extras)
-  // Five pound coins. None is where a list item is, and each wants something doing: a hop off the first hump; the
-  // sand in the roadworks; a ride along the pavement; the mattress; and the bank round Harrisons' car park.
-  const coin = (p, reach = 1.0) => W.pickups.push({ k: 'coin', x: p.x, y: p.y, z: p.z, reach });
-  coin(P(72.6, 1.3, 2.3));
-  coin(P(SAND.s + SAND.len / 2 + 0.9, SAND.d, 2.15));
-  coin(P(514, 4.75, 1.15));
-  coin(P(MATTRESS.s + 4.5, MATTRESS.d, 2.8), 1.35);
-  { const lx = 36 + 2.2, lf = 76, p = botToWorld(lx, lf); coin({ x: p.x, y: botH(lx, lf) + 0.7 + 1.45, z: p.z }); }
   // And something from the middle aisle, which is in the shop: by the doors at Spendwells, behind where you start.
   W.pickups.push({ k: 'gnome', x: 0, y: TOP.y + 0.95, z: 59.2, reach: 1.25 });
 }
@@ -605,7 +585,7 @@ export function buildScenery(scene) {
   parkedCars(scene);
   roadworks(scene);
   plankAndSkip(scene);
-  mattress();
+  hillRamp(scene);
   roundabout(scene);
   greens(scene);
   bottomScenery(scene);

@@ -1,5 +1,5 @@
-import { C } from './core.js?v=gnome';
-import { clamp } from './util.js?v=gnome';
+import { C } from './core.js?v=plank';
+import { clamp } from './util.js?v=plank';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -79,7 +79,6 @@ export class Audio {
         this.sfx('clatter', 1.2); break;
       }
       case 'sting': for (const [f, w] of [[392, 0], [370, 0.32], [349, 0.64], [330, 0.96]]) this.tone(f, w === 0.96 ? 1.1 : 0.3, 'square', 0.04, w === 0.96 ? 300 : 0, w); break; // wah-wah-wah-waaah
-      case 'coin': this.tone(1568, 0.07, 'square', 0.04, 0, 0); this.tone(2093, 0.5, 'square', 0.04, 0, 0.07); this.tone(2637, 0.12, 'sine', 0.02, 0, 0.5); this.tone(2489, 0.12, 'sine', 0.02, 0, 0.58); break;
     }
   }
   alarm(on) { if (!this.ok) return; const t = this.ctx.currentTime; this.alarmO.g.gain.setTargetAtTime(on && !this.muted ? 0.018 : 0, t, 0.05); if (on) this.alarmO.o.frequency.setValueAtTime(Math.sin(t * 12) > 0 ? 1150 : 1500, t); }

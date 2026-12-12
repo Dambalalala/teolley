@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=gnome';
-import { buildTextures, TX } from './textures.js?v=gnome';
-import { flushStatics, mats } from './terrain.js?v=gnome';
-import { FX } from './fx.js?v=gnome';
-import { Props } from './props.js?v=gnome';
-import { Shopping } from './shopping.js?v=gnome';
-import { Audio } from './audio.js?v=gnome';
-import { Game, LEVELS } from './game.js?v=gnome';
-import { Input } from './input.js?v=gnome';
-import { Cam } from './camera.js?v=gnome';
-import { HUD } from './hud.js?v=gnome';
-import { UI } from './ui.js?v=gnome';
-import { Select } from './select.js?v=gnome';
-import { makeContactShadow } from './shadows.js?v=gnome';
+import { C } from './core.js?v=plank';
+import { buildTextures, TX } from './textures.js?v=plank';
+import { flushStatics, mats } from './terrain.js?v=plank';
+import { FX } from './fx.js?v=plank';
+import { Props } from './props.js?v=plank';
+import { Shopping } from './shopping.js?v=plank';
+import { Audio } from './audio.js?v=plank';
+import { Game, LEVELS } from './game.js?v=plank';
+import { Input } from './input.js?v=plank';
+import { Cam } from './camera.js?v=plank';
+import { HUD } from './hud.js?v=plank';
+import { UI } from './ui.js?v=plank';
+import { Select } from './select.js?v=plank';
+import { makeContactShadow } from './shadows.js?v=plank';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

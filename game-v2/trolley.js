@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=gnome';
-import { clamp, TAU } from './util.js?v=gnome';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=gnome';
+import { C, G, ig, ALL } from './core.js?v=plank';
+import { clamp, TAU } from './util.js?v=plank';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=plank';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -40,7 +40,6 @@ const SLIDE_BRAKE = 3.2; // what a skid takes off its speed with STOP held (m/s2
 const SLIDE_GLIDE = 1.6; // without, when it has landed sideways and is only being steered
 const SLIDE_BEND = 0.42; // how fast the arrows bend the line of a skid (rad/s)
 const TWO_ANG = 0.44;    // how far over it rides on two wheels (rad; about 25 degrees)
-const BOUNCE = 4.6;      // what a mattress throws it up with (m/s)
 const FLICK = 0.22;      // one arrow and then the other within this many seconds puts it up on two wheels
 const PIVOT = 0.36;      // it turns about its fixed back wheels, this far behind its middle (m, for a trolley of scale 1)
 const SPIN = 7.5;        // spinning in the air (rad/s)
@@ -98,7 +97,7 @@ export class Trolley {
   clear() {
     for (const w of this.wheels) Object.assign(w, { contact: false, seen: false, comp: 0, yaw: 0, roll: 0 });
     this.mode = 'ride'; this.stance = 1; this.sl = null; this.slide = null; this.two = null; this.wreck = null; this.landing = null;
-    this.airT = 0; this.offT = 0; this.downN = 0; this.tipT = 0; this.sprungT = -9; this.air = null; this.hopCD = 0; this.hopped = false; this.gripK = 1; this.pushPh = 0;
+    this.airT = 0; this.offT = 0; this.downN = 0; this.tipT = 0; this.air = null; this.hopCD = 0; this.hopped = false; this.gripK = 1; this.pushPh = 0;
     this.gx = 0; this.gy = 1; this.gz = 0; this.kerbT = -9; this.kerbSide = 0; this.kerbBoth = false; this.kerbDone = true; this.knock = 0; this.sx = 0; this.sz = 0; this.sy = 0;
     this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landIn = 9; this.landCk = 0;
     this.airP = 0; this.airR = 0; this.spinW = 0; this.spunYaw = 0;
@@ -149,7 +148,7 @@ export class Trolley {
     if (this.hopCD > 0) this.hopCD -= dt;
 
     // ---- what is under the wheels ----
-    let n = 0, seen = 0, lift = 0, deep = 0, snx = 0, sny = 0, snz = 0, clear = 9, springy = 0;
+    let n = 0, seen = 0, lift = 0, deep = 0, snx = 0, sny = 0, snz = 0, clear = 9;
     const stop = 0.028 * s; // (the springs have this much travel; past it the landing is simply stopped)
     const ray = this.wheelRay; ray.dir.x = -upx; ray.dir.y = -upy; ray.dir.z = -upz;
     for (const W of W4) {
@@ -160,7 +159,6 @@ export class Trolley {
       const hit = C.phys.castRayAndGetNormal(ray, this.Ln + REACH * s + above, true, undefined, ig(G.TROLLEY, G.GROUND), undefined, b);
       if (!hit) continue;
       let tt = hit.timeOfImpact - above; const hx0 = ax - upx * tt, hz0 = az - upz * tt; // (measured from the mounting: less than nothing when the ground is above it)
-      const soft = !!(hit.collider && C.colInfo.get(hit.collider.handle)?.bounce); if (soft) springy++;
       // potholes: dips that are drawn on the road and felt, but not modelled
       let dip = 0; for (const ph of C.world.potholes) { const dx = hx0 - ph.x, dz = hz0 - ph.z, d2 = dx * dx + dz * dz; if (d2 < ph.r * ph.r) dip = Math.max(dip, ph.depth * (1 - d2 / (ph.r * ph.r))); }
       tt += dip / Math.max(0.3, upy);
@@ -168,7 +166,7 @@ export class Trolley {
       let nx = hit.normal.x, ny = hit.normal.y, nz = hit.normal.z; if (!(Math.abs(nx) + Math.abs(ny) + Math.abs(nz) > 0.5) || ny < 0.2) { nx = 0; ny = 1; nz = 0; }
       // a kerb: the ground under this wheel has stepped up since a moment ago (measured against where it was lying,
       // and steeper than any ramp, so that neither a bank nor a hard landing reads as one)
-      if (was && !soft && this.mode !== 'air' && !this.wreck) { // (the edge of a mattress is not a kerb)
+      if (was && this.mode !== 'air' && !this.wreck) {
         const rise = (hx - W.px) * W.nx + (hy - W.py) * W.ny + (hz - W.pz) * W.nz;
         if (rise > 0.07 * s && rise < 0.45 && rise > 0.6 * Math.hypot(hx - W.px, hz - W.pz)) this.kerb(W, rise, t, v);
       }
@@ -245,15 +243,8 @@ export class Trolley {
       // Held up by the springs. Past the end of their travel the wheels are rigid: it is put back on top of the ground
       // there and then, and stops going down. (Its speed is left alone, which is what leaves it no bounce; what throws
       // it off a ramp is that its speed is kept lying along whatever its wheels are on.)
-      const grounded0 = grounded;
       vn += lift / this.mass * dt;
       if (deep > 0) { const c = Math.min(deep, 0.35); p.x += upx * c; p.y += upy * c; p.z += upz * c; b.setTranslation(p, true); if (vn < 0) vn = 0; }
-      // a mattress: it throws the trolley back up, harder if it came down onto it
-      let sprung = 0;
-      if (springy >= 2 && grounded0 && t - this.sprungT > 0.6 && !this.submerged) {
-        const fell = this.landing && t - this.landing.t < 0.12 ? this.landing.fall : 0;
-        sprung = BOUNCE + Math.min(2.4, fell * 0.6); this.sprungT = t; this.hopped = false; C.game && C.game.ev('bounce', {});
-      }
       if (grounded && !this.submerged) {
         if (this.gripK < 1) this.gripK = Math.min(1, this.gripK + dt * 3);
         // a kerb met with one side only, at speed: up on two wheels (decided a moment after, once the other side has had its chance to meet it too)
@@ -309,7 +300,6 @@ export class Trolley {
         if (ctl.hop && this.hopCD <= 0) { vn = Math.max(vn, 0) + P.hop * gy; long += P.hop * uy; lat += P.hop * qy; this.hopCD = 0.5; this.hopped = true; C.game && C.game.ev('hop', {}); }
       }
       v.x = gx * vn + ux * long + qx * lat; v.y = gy * vn + uy * long + qy * lat; v.z = gz * vn + uz * long + qz * lat;
-      if (sprung) v.y = sprung; // (thrown straight up: the same height every time, however it met the mattress)
       // ---- how it sits: square to the ground, with a lean into a bend, back from a skid, and over on two wheels ----
       if (n > 0 || seen >= 3) {
         let roll = -st * clamp(wyaw * V0 * 0.004, -0.09, 0.09);
