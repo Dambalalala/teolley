@@ -1,7 +1,7 @@
-import { C } from './core.js?v=verge';
-import { fmt } from './util.js?v=verge';
-import { LEVELS, LIST_NAMES } from './game.js?v=verge';
-const ITEM_NAMES = { gnome: 'Garden gnome' }; // things that can turn up in the basket without being on the list
+import { C } from './core.js?v=zoo';
+import { fmt } from './util.js?v=zoo';
+import { LEVELS, LIST_NAMES } from './game.js?v=zoo';
+const ITEM_NAMES = { gnome: 'Garden gnome', penguin: 'Penguin' }; // things that can turn up in the basket without being on the list
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -55,7 +55,7 @@ export class UI {
           <p class="levelStats"><span>${count}/${level.goals.length} goals</span><span>Best ${fmt(state.best)}</span></p>
           <ul class="levelGoals" aria-label="${esc(level.name)} goals">${goals}</ul>
           ${lock ? `<p class="lockMessage">${esc(requirement)}</p>`
-            : `<p class="levelShopping"><strong>Shopping list</strong> ${level.shopping.map(key => esc(LIST_NAMES[key])).join(' · ')}</p>`}
+            : `<p class="levelShopping"><strong>${esc(level.listTitle || 'Shopping list')}</strong> ${level.shopping.map(key => esc(LIST_NAMES[key])).join(' · ')}</p>`}
           <button id="${level === LEVELS[0] ? 'bLevelPlay' : 'bPlay-' + level.id}" class="btn" data-level="${level.id}"${lock ? ' disabled' : ''}>Choose trolley</button>
         </div>
       </article>`;
@@ -81,7 +81,7 @@ export class UI {
       const label = t.n && count && !R.done[t.id] ? `${t.label} (${count}/${t.n})` : t.label;
       return li(label, R?.done[t.id], R ? 0 : t.pts);
     });
-    return `<section><h3>Shopping list</h3><ul>${items.join('')}</ul></section><section><h3>Challenges</h3><ul>${tasks.join('')}</ul></section>`;
+    return `<section><h3>${esc(level.listTitle || 'Shopping list')}</h3><ul>${items.join('')}</ul></section><section><h3>Challenges</h3><ul>${tasks.join('')}</ul></section>`;
   }
   // what the buttons do beyond the obvious, where someone who has stopped to look will find it
   tricksHTML() {
@@ -102,8 +102,10 @@ export class UI {
   setMuteBtn() { const m = C.game && C.game.save.muted; $('bMute').setAttribute('aria-pressed', String(!!m)); $('bMute').innerHTML = m ? '×' : NOTE; }
   receipt(d) {
     const R = d.R, clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-    const head = { returned: 'TROLLEY RETURNED', pond: 'TROLLEY FOUND IN POND', crash: 'TROLLEY ABANDONED', stopped: 'TROLLEY GAVE UP', void: 'TROLLEY LOST TO THE VOID' }[R.end] || 'RUN OVER';
-    const { shopping: list, shop } = C.game.level;
+    const level = C.game.level, { shopping: list, shop } = level;
+    const head = { returned: 'TROLLEY RETURNED', pond: level.wet || 'TROLLEY FOUND IN POND', crash: 'TROLLEY ABANDONED', stopped: 'TROLLEY GAVE UP', void: 'TROLLEY LOST TO THE VOID' }[R.end] || 'RUN OVER';
+    // (things that were not on the list, counted: three penguins are one line)
+    const extras = [...new Set(R.extras)].map(k => { const n = R.extras.filter(x => x === k).length; return `<div><dt>${esc(ITEM_NAMES[k] || k)}${n > 1 ? ' × ' + n : ''}</dt><dd>not on list</dd></div>`; }).join('');
     const listCount = list.filter(k => R.got[k]).length;
     const shopping = listCount === list.length ? 'Complete' : `${listCount} / ${list.length}`;
     const receipt = $('receipt');
@@ -114,15 +116,15 @@ export class UI {
       </div>
       <hr><dl>
         <div><dt>This run</dt><dd>${fmt(d.total)}</dd></div>
-        <div><dt>Shopping list</dt><dd>${shopping}</dd></div>
-        ${R.extras.map(k => `<div><dt>${esc(ITEM_NAMES[k] || k)}</dt><dd>not on list</dd></div>`).join('')}
+        <div><dt>${esc(level.listTitle || 'Shopping list')}</dt><dd>${shopping}</dd></div>
+        ${extras}
         <div><dt>Best combo</dt><dd>${fmt(R.bestCombo)}</dd></div>
         <div><dt>Top speed</dt><dd>${Math.round(R.maxMph)} mph</dd></div>
         ${R.end === 'returned' ? `<div><dt>Time</dt><dd>${clock(R.time)}</dd></div>` : ''}
       </dl>
       ${R.doneOrder.length ? `<hr><dl class="lines">${R.doneOrder.map(id => { const t = d.goals.find(goal => goal.id === id); return `<div><dt>${esc(t.short)}</dt><dd>${fmt(t.pts)}</dd></div>`; }).join('')}</dl>` : ''}
       <hr><dl><div><dt>Challenges</dt><dd>${d.goalsDone} of ${d.goals.length}</dd></div></dl>
-      ${R.end === 'returned' ? '<p class="refund">£1 deposit refunded</p>' : ''}
+      ${R.end === 'returned' ? `<p class="refund">${esc(level.refund || '£1 deposit refunded')}</p>` : ''}
       ${d.unlocked.map(name => `<p class="stamp">${esc(name)} unlocked</p>`).join('')}`;
     receipt.scrollTop = 0;
   }

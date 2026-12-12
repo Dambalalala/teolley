@@ -1,5 +1,5 @@
-import { C } from './core.js?v=verge';
-import { rng } from './util.js?v=verge';
+import { C } from './core.js?v=zoo';
+import { rng } from './util.js?v=zoo';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -77,6 +77,9 @@ export function buildTextures() {
   });
   TX.wire = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e8e8ea'; for (let i = 0; i < 64; i += 8) { g.fillRect(i, 0, 2, h); g.fillRect(0, i, w, 2); } }, { nearest: false });
   TX.mesh = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#d8dcd6'; for (let i = 0; i < 64; i += 16) { g.fillRect(i, 0, 2, h); g.fillRect(0, i, w, 2); } });
+  // diamond mesh (a garden trolley's sides) and iron railings: both see-through, and tinted by whatever they are put on
+  TX.diamond = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#f0f0f0'; g.lineWidth = 2.6; g.beginPath(); for (let i = -64; i < 128; i += 16) { g.moveTo(i, 0); g.lineTo(i + 64, 64); g.moveTo(i, 64); g.lineTo(i + 64, 0); } g.stroke(); });
+  TX.bars = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f0f0f0'; for (let x = 6; x < w; x += 16) { g.fillRect(x, 6, 4, h - 6); g.beginPath(); g.moveTo(x - 2, 9); g.lineTo(x + 2, 0); g.lineTo(x + 6, 9); g.fill(); } g.fillRect(0, 12, w, 4); g.fillRect(0, h - 8, w, 5); });
   TX.glass = ctex(32, 32, (g, w, h) => { fill(g, w, h, '#9fb9c4'); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(4, 30); g.lineTo(14, 2); g.lineTo(20, 2); g.lineTo(10, 30); g.fill(); });
   return TX;
 }
@@ -157,6 +160,7 @@ export function labelTex(kind) {
     else if (kind === 'plate') { fill(g, w, h, '#f26a1b'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'SPENDWELLS', 64, 34, 116, 28, DISP, '400'); }
     else if (kind === 'tampons') { fill(g, w, h, '#f4f6f8'); g.fillStyle = '#2aa3a0'; g.fillRect(0, 40, w, 24); g.fillStyle = '#1d3d6f'; g.textAlign = 'center'; g.font = `700 19px ${FONT}`; g.fillText('TAMPONS', 64, 28); g.fillStyle = '#fff'; g.font = `700 13px ${FONT}`; g.fillText('REGULAR · 20', 64, 56); }
     else if (kind === 'plateAu') { fill(g, w, h, '#111'); g.fillStyle = '#e6bb4e'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, '24 CARAT', 64, 34, 118, 26, DISP, '400'); }
+    else if (kind === 'plateZ') { fill(g, w, h, '#1c4a33'); g.strokeStyle = '#efe6c8'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#efe6c8'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'PRIMSBURY ZOO', 64, 34, 108, 24, DISP, '400'); }
     else if (kind === 'plateP') { fill(g, w, h, '#7a2f24'); g.fillStyle = '#efe2c2'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'EST. 1987', 64, 34, 118, 26, DISP, '400'); }
   });
 }

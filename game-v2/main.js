@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=verge';
-import { buildTextures, TX } from './textures.js?v=verge';
-import { flushStatics, mats } from './terrain.js?v=verge';
-import { FX } from './fx.js?v=verge';
-import { Props } from './props.js?v=verge';
-import { Shopping } from './shopping.js?v=verge';
-import { Audio } from './audio.js?v=verge';
-import { Game, LEVELS } from './game.js?v=verge';
-import { Input } from './input.js?v=verge';
-import { Cam } from './camera.js?v=verge';
-import { HUD } from './hud.js?v=verge';
-import { UI } from './ui.js?v=verge';
-import { Select } from './select.js?v=verge';
-import { makeContactShadow } from './shadows.js?v=verge';
+import { C } from './core.js?v=zoo';
+import { buildTextures, TX } from './textures.js?v=zoo';
+import { flushStatics, mats } from './terrain.js?v=zoo';
+import { FX } from './fx.js?v=zoo';
+import { Props } from './props.js?v=zoo';
+import { Shopping } from './shopping.js?v=zoo';
+import { Audio } from './audio.js?v=zoo';
+import { Game, LEVELS } from './game.js?v=zoo';
+import { Input } from './input.js?v=zoo';
+import { Cam } from './camera.js?v=zoo';
+import { HUD } from './hud.js?v=zoo';
+import { UI } from './ui.js?v=zoo';
+import { Select } from './select.js?v=zoo';
+import { makeContactShadow } from './shadows.js?v=zoo';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -79,7 +79,9 @@ async function boot() {
     sun.shadow.mapSize.setScalar(shadowSize);
     Object.assign(sun.shadow.camera, { left: -shadowRadius, right: shadowRadius, top: shadowRadius, bottom: -shadowRadius, near: 22, far: 198 });
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.camera.updateProjectionMatrix();
-    sun.position.set(55, 78, 30);
+    // (where the sun stands: high in the south-west unless the level says otherwise)
+    SUN.fromArray(level.sunDir || [0.55, 0.78, 0.3]).normalize(); LR.crossVectors(new T.Vector3(0, 1, 0), SUN).normalize(); LU.crossVectors(SUN, LR).normalize();
+    sun.position.copy(SUN).multiplyScalar(100);
     scene.add(hemi, sun, sun.target); C.lights = { hemi, sun };
     C.phys = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     C.phys.timestep = DT; C.phys.numSolverIterations = 6;
@@ -372,7 +374,7 @@ async function boot() {
       let bump = 0;
       for (const wheel of tr.wheels) if (wheel.contact) bump += Math.abs(wheel.comp - 0.01) * 20;
       const L = active ? W.locate(p.x, p.z, roadPosition) : roadPosition;
-      const surface = active && Math.abs(L.d) > W.roadAt(L.s, road).w ? 'pave' : 'road';
+      const surface = !active ? 'road' : W.surface ? W.surface(p.x, p.z) : Math.abs(L.d) > W.roadAt(L.s, road).w ? 'pave' : 'road';
       audioState.active = active;
       audioState.speed = active ? tr.speed() : 0;
       audioState.air = tr.nWheels === 0;

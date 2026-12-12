@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=verge';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=verge';
-import { TX } from './textures.js?v=verge';
+import { C, G, ig, ALL } from './core.js?v=zoo';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=zoo';
+import { TX } from './textures.js?v=zoo';
 
 const T = C.T;
 
@@ -13,14 +13,17 @@ export function mats() {
     lam: L(), road: L({ map: TX.asphalt }), tarmac: L({ map: TX.tarmac }), pave: L({ map: TX.pavement }), kerb: L({ map: TX.kerb }), grass: L({ map: TX.grass }),
     brick: L({ map: TX.brick }), brickY: L({ map: TX.brickY }), brickB: L({ map: TX.brickB }), render: L({ map: TX.render }), roof: L({ map: TX.roof }), tile: L({ map: TX.roofTile }),
     wood: L({ map: TX.wood }), hedge: L({ map: TX.hedge }), dirt: L({ map: TX.dirt }),
-    glass: L({ map: TX.glass }), mark: L({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    glass: L({ map: TX.glass }), bars: L({ map: TX.bars, alphaTest: 0.5, side: T.DoubleSide }), mark: L({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     decal: new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    // (laid over ground that is drawn already: paths across grass, paving across a square)
+    tarmacO: L({ map: TX.tarmac, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), paveO: L({ map: TX.pavement, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    dirtO: L({ map: TX.dirt, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   });
   return MATS;
 }
 const SB = new Map();
 // ground and other flat surfaces never cast shadows
-const FLAT = new Set(['road', 'pave', 'grass', 'kerb', 'mark', 'tarmac', 'dirt', 'glass']);
+const FLAT = new Set(['road', 'pave', 'grass', 'kerb', 'mark', 'tarmac', 'dirt', 'glass', 'tarmacO', 'paveO', 'dirtO']);
 export function sb(chunk, mat) { const k = chunk + '|' + mat; if (!SB.has(k)) SB.set(k, { chunk, mat, B: new Batch() }); return SB.get(k).B; }
 export const chunkOf = s => 'c' + Math.floor(clamp(s, -100, 999) / 90);
 export function flushStatics(scene) {

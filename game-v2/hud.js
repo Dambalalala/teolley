@@ -1,6 +1,6 @@
-import { C } from './core.js?v=verge';
-import { clamp, fmt } from './util.js?v=verge';
-import { LIST_NAMES } from './game.js?v=verge';
+import { C } from './core.js?v=zoo';
+import { clamp, fmt } from './util.js?v=zoo';
+import { LIST_NAMES } from './game.js?v=zoo';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.

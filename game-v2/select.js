@@ -1,8 +1,8 @@
-import { C } from './core.js?v=verge';
-import { clamp, lerp, sstep, fmt } from './util.js?v=verge';
-import { makeTrolley, VARIANTS } from './models.js?v=verge';
-import { trolleyStats } from './trolley.js?v=verge';
-import { UNLOCKS } from './game.js?v=verge';
+import { C } from './core.js?v=zoo';
+import { clamp, lerp, sstep, fmt } from './util.js?v=zoo';
+import { makeTrolley, VARIANTS } from './models.js?v=zoo';
+import { trolleyStats } from './trolley.js?v=zoo';
+import { UNLOCKS } from './game.js?v=zoo';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.
@@ -38,6 +38,7 @@ export class Select {
       if (preview) return preview;
       const m = makeTrolley(st.key), s = VARIANTS[st.key].scale; m.root.position.set(st.at.x, st.at.y + 0.5 * s + 0.01, st.at.z); m.root.rotation.y = st.yaw;
       if (st.key === 'pensioner') m.wheels[0].pivot.rotation.y = 0.6; // the wonky one
+      else if (VARIANTS[st.key].axle) { m.wheels[0].pivot.rotation.y = m.wheels[1].pivot.rotation.y = 0.24; }
       else m.wheels.forEach((w, i) => { if (i < 2) w.pivot.rotation.y = (i ? -0.15 : 0.25); });
       m.root.visible = false; C.scene.add(m.root); m.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
       this.previews.set(st.key, m);

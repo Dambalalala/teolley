@@ -1,5 +1,5 @@
-import { C, G, ig } from './core.js?v=verge';
-import { angDiff, clamp } from './util.js?v=verge';
+import { C, G, ig } from './core.js?v=zoo';
+import { angDiff, clamp } from './util.js?v=zoo';
 const T = C.T;
 
 // One chase camera.
@@ -15,7 +15,8 @@ export class Cam {
     // A trolley being put away is watched from beside the bay, a little behind it and low enough to see under the roof,
     // so that it can be seen running in and nesting onto the end of the row.
     if (tr.parking) {
-      const to = tr.parking.to, w = this._w.set(to.x + 2.5, to.y + 1.25, to.z + 3.3), l = this._l.set(to.x, to.y - 0.05, to.z - 0.6);
+      // (K.fx, K.fz: the way the row faces. It is watched from the right of that, unless the bay says the left.)
+      const K = tr.parking, to = K.to, sd = K.side || 1, w = this._w.set(to.x - K.fz * 2.5 * sd - K.fx * 3.3, to.y + 1.25, to.z + K.fx * 2.5 * sd - K.fz * 3.3), l = this._l.set(to.x + K.fx * 0.6, to.y - 0.05, to.z + K.fz * 0.6);
       if (snap) { this.pos.copy(w); this.look.copy(l); } else { this.pos.lerp(w, 1 - Math.exp(-dt * 3.2)); this.look.lerp(l, 1 - Math.exp(-dt * 6)); }
       cam.position.copy(this.pos); cam.lookAt(this.look); this.setFov(C.touch && cam.aspect < 0.85 ? 62 : 50, dt * 2.5);
       if (dt > 0) this.applyShake();
