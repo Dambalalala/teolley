@@ -1,5 +1,5 @@
-import { C, G, ig } from './core.js?v=plank';
-import { angDiff, clamp } from './util.js?v=plank';
+import { C, G, ig } from './core.js?v=shove';
+import { angDiff, clamp } from './util.js?v=shove';
 const T = C.T;
 
 // One chase camera.
@@ -35,9 +35,9 @@ export class Cam {
     if (snap) this.look.copy(la); else this.look.lerp(la, 1 - Math.exp(-dt * 9));
     cam.lookAt(this.look);
     const fov = 64 + Math.min(sp, 25) * 0.7;
-    this.setFov(fov + (83 - fov) * carPark, snap && carPark > 0 ? 1 : dt * 2.5);
+    this.setFov(fov + (83 - fov) * carPark, snap && carPark > 0 ? 1 : dt * 2.5, this.motion.matches ? 0 : 2.2 * (G2.pushKick || 0)); // (a shove widens the picture for a moment)
     if (dt > 0) this.applyShake();
   }
   applyShake() { const s = C.game.shake; if (s > 0.01 && !this.motion.matches) { const c = this.c; c.position.x += (Math.random() - 0.5) * s * 0.25; c.position.y += (Math.random() - 0.5) * s * 0.25; } }
-  setFov(f, k) { const c = this.c; const nf = c.fov + (f - c.fov) * Math.min(1, k); if (Math.abs(nf - c.fov) > 0.01) { c.fov = nf; c.updateProjectionMatrix(); C.fx && C.fx.setScale(C.renderer.getDrawingBufferSize(this.bufferSize).y / (2 * Math.tan(c.fov * Math.PI / 360))); } }
+  setFov(f, k, extra = 0) { const c = this.c; if (this.fov == null) this.fov = c.fov; this.fov += (f - this.fov) * Math.min(1, k); const nf = this.fov + extra; if (Math.abs(nf - c.fov) > 0.01) { c.fov = nf; c.updateProjectionMatrix(); C.fx && C.fx.setScale(C.renderer.getDrawingBufferSize(this.bufferSize).y / (2 * Math.tan(c.fov * Math.PI / 360))); } }
 }

@@ -1,6 +1,6 @@
-import { C } from './core.js?v=plank';
-import { clamp, fmt } from './util.js?v=plank';
-import { LIST_NAMES } from './game.js?v=plank';
+import { C } from './core.js?v=shove';
+import { clamp, fmt } from './util.js?v=shove';
+import { LIST_NAMES } from './game.js?v=shove';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -96,12 +96,20 @@ export class HUD {
     const cb = G.combo, cy = comboY;
     const comboSize = small || H < 440 ? 24 : 32;
     if (cb.list.length) {
-      const shown = cb.list.slice(-4), live = Object.values(cb.live);
-      const names = shown.map(e => e.name + (e.pts >= 1 && e.name.length < 18 && live.includes(e) ? ' ' + Math.round(e.pts) : ''));
-      g.font = '16px ' + FACE.b;
-      while (names.length > 1 && this.measure(names.join(' + ')) > width * 0.88) names.shift();
-      const line = names.join(' + ');
-      this.text(line, mid, cy, 'b', this.fit(line, W * 0.92, small ? [16] : [24, 16], 'b'), PAPER, 'center');
+      // The last few things done, newest last. A big move is drawn in gold and stays on the line until the combo is
+      // banked or lost: when the line is too long for the screen, the oldest ordinary things are dropped first. For
+      // its first moment it has the line to itself, a size bigger.
+      const live = Object.values(cb.live), label = e => e.name + (e.pts >= 1 && e.name.length < 18 && live.includes(e) ? ' ' + Math.round(e.pts) : '');
+      const shown = cb.list.slice(-4), kept = cb.list.filter(e => e.big).pop(); if (kept && !shown.includes(kept)) shown.unshift(kept);
+      if (kept && C.time - kept.at < 1.6) this.text(kept.name, mid, cy, 'b', this.fit(kept.name, W * 0.92, [24, 16], 'b'), '#ffd21f', 'center');
+      else {
+        const SEP = ' + ', line = () => shown.map(label).join(SEP);
+        g.font = '16px ' + FACE.b;
+        while (shown.length > 1 && this.measure(line()) > width * 0.88) { const i = shown.findIndex((e, k) => !e.big && k < shown.length - 1); shown.splice(i < 0 ? 0 : i, 1); }
+        const size = this.fit(line(), W * 0.92, small ? [16] : [24, 16], 'b'); g.font = `${size}px ${FACE.b}`;
+        let x = mid - this.measure(line()) / 2;
+        shown.forEach((e, k) => { if (k) x += this.text(SEP, x, cy, 'b', size, PAPER); x += this.text(label(e), x, cy, 'b', size, e.big ? '#ffd21f' : PAPER); });
+      }
       this.text(`${fmt(cb.base)} × ${cb.mult}`, mid, cy + (small ? 30 : 38), 'd', comboSize, null, 'center', { metal: GOLD });
       const tw = Math.min(160, W * 0.3), by = cy + (small ? 52 : 64); g.fillStyle = 'rgba(22,22,26,.5)'; this.rect(mid - tw / 2, by, tw, 4); g.fillStyle = '#f26a1b'; this.rect(mid - tw / 2, by, tw * clamp(cb.timer / 3, 0, 1), 4);
     } else if (G.bankPop) { g.globalAlpha = clamp(2 - G.bankPop.t, 0, 1); this.text('+' + fmt(G.bankPop.v), mid, cy + 24 - Math.round(G.bankPop.t * 12), 'd', small ? 24 : 40, null, 'center', { metal: GOLD }); g.globalAlpha = 1; }
@@ -117,7 +125,9 @@ export class HUD {
     const mph = Math.round((tr ? tr.speed() : 0) * 2.237);
     const speedSize = width < 375 ? 24 : small ? 32 : 40;
     const lift = C.touch ? C.padLift || 0 : 0; // (it sits between the thumb pads, which are lifted clear of the bottom edge on a phone)
-    this.text(String(mph), mid, H - bottom - pad - lift - (small ? 36 : 48), 'd', speedSize, null, 'center', { metal: mph > 30 ? HOT : STEEL });
+    // (the number turns gold for a moment with each shove of PUSH, so a press can be seen to have done something)
+    const shoved = tr && C.time - tr.shoveT < 0.16;
+    this.text(String(mph), mid, H - bottom - pad - lift - (small ? 36 : 48), 'd', speedSize, null, 'center', { metal: shoved ? GOLD : mph > 30 ? HOT : STEEL });
     this.text('MPH', mid, H - bottom - pad - lift - 8, 'l', 16, PAPER, 'center');
     if (G.flash > 0 && !this.motion.matches) { g.fillStyle = `rgba(255,255,255,${G.flash * 0.5})`; g.fillRect(0, 0, W, H); }
   }

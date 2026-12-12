@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=plank">
+<link rel="modulepreload" href="game-v2/main.js?v=shove">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -155,6 +155,8 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 #touch{position:fixed;inset:0;z-index:3;pointer-events:none}
 .pad{position:absolute;pointer-events:auto;display:grid;place-items:center;width:var(--pad);height:var(--pad);background:rgba(22,22,26,.45);border:4px solid rgba(246,242,231,.75);color:var(--paper);font-family:var(--label);font-weight:700;font-size:16px;line-height:1;touch-action:none;text-align:center}
 .pad.on{background:rgba(242,106,27,.9);color:var(--ink);border-color:var(--ink)}
+.pad.beat{background:#ffd21f;border-color:#ffd21f;color:var(--ink)}
+.pad.spent{opacity:.4}
 .pad.flip{border-color:#ffd21f;color:#ffd21f;font-size:clamp(10px,3.4vw,14px);letter-spacing:0}
 .pad.flip.on{color:var(--ink);border-color:var(--ink)}
 /* the pads keep clear of the screen edges (--edge: the phone's own back gesture starts there) and of the bottom (--lift, set from the screen's shape) */
@@ -295,6 +297,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=plank"></script>
+<script type="module" src="game-v2/main.js?v=shove"></script>
 </body>
 </html>

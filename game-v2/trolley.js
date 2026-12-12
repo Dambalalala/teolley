@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=plank';
-import { clamp, TAU } from './util.js?v=plank';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=plank';
+import { C, G, ig, ALL } from './core.js?v=shove';
+import { clamp, TAU } from './util.js?v=shove';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=shove';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -16,7 +16,8 @@ const T = C.T;
 //   - Crashed, it is a plain tumbling box with nothing steering it, so it falls over, skids and stops.
 
 // How each trolley goes.
-//   push, pushV : the shove while PUSH is held (m/s2), strongest from a standstill and fading out above pushV (m/s)
+//   push, pushV : what PUSH is worth (m/s2, averaged over its shoves): all of it from a standstill, two fifths of it
+//                 at pushV (m/s), and none at PUSH_TOP times pushV
 //   roll, drag  : what slows it (m/s2, and per (m/s) squared)
 //   turn : how sharply it steers (1 = Standard Dave)      grip : how quickly it stops sliding sideways (per second)
 //   brake : STOP, in m/s2     hop : how hard it jumps (m/s)     pull : a steady drift to the right (rad/s)
@@ -32,6 +33,8 @@ const REACH = 0.3;       // how far below a wheel that is off the ground the tro
 const ABOVE = 0.3;       // and how far above its mounting the look starts, so that ground that has come up through it is still found
 const SLACK = 0.04;      // a wheel this far clear of the ground still counts as down, and
 const CLEAR = 0.09;      // it is off the ground when the nearest wheel is this far clear of it
+const PUSH_BEAT = 0.45;   // PUSH held: seconds from one shove to the next from a standstill, lengthening to twice that by 30 mph
+const PUSH_TOP = 2.35;    // and it has nothing left to give at this many times a trolley's pushV
 const TURN = 11;         // steering: sideways pull at speed (m/s2)
 const TURN_R = 2.5;      // the tightest circle it will turn, which is what limits it at walking pace (m), and
 const TURN_REST = 0.9;   // how fast it can be swung round standing still (rad/s)
@@ -42,7 +45,8 @@ const SLIDE_BEND = 0.42; // how fast the arrows bend the line of a skid (rad/s)
 const TWO_ANG = 0.44;    // how far over it rides on two wheels (rad; about 25 degrees)
 const FLICK = 0.22;      // one arrow and then the other within this many seconds puts it up on two wheels
 const PIVOT = 0.36;      // it turns about its fixed back wheels, this far behind its middle (m, for a trolley of scale 1)
-const SPIN = 7.5;        // spinning in the air (rad/s)
+const SPIN = 7.5;        // spinning in the air (rad/s), and
+const SPIN_WIND = 0.4;   // how much faster a spin has got by the time it has been held a second and a half (so a 900 wants a big jump)
 const FLIP = 10;         // flipping in the air (rad/s), and
 const FLIP_MAX = 14;     // the fastest it will hurry one round to get it finished
 const FLIP_ROOM = 0.8;   // a jump needs this many seconds of air ahead of it for the flip buttons to wake up (never a hop or a bump)
@@ -97,10 +101,10 @@ export class Trolley {
   clear() {
     for (const w of this.wheels) Object.assign(w, { contact: false, seen: false, comp: 0, yaw: 0, roll: 0 });
     this.mode = 'ride'; this.stance = 1; this.sl = null; this.slide = null; this.two = null; this.wreck = null; this.landing = null;
-    this.airT = 0; this.offT = 0; this.downN = 0; this.tipT = 0; this.air = null; this.hopCD = 0; this.hopped = false; this.gripK = 1; this.pushPh = 0;
+    this.airT = 0; this.offT = 0; this.downN = 0; this.tipT = 0; this.air = null; this.hopCD = 0; this.hopped = false; this.gripK = 1; this.pushCD = 0; this.shove = 0; this.shoveT = -9; this.pushDead = false;
     this.gx = 0; this.gy = 1; this.gz = 0; this.kerbT = -9; this.kerbSide = 0; this.kerbBoth = false; this.kerbDone = true; this.knock = 0; this.sx = 0; this.sz = 0; this.sy = 0;
     this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landIn = 9; this.landCk = 0;
-    this.airP = 0; this.airR = 0; this.spinW = 0; this.spunYaw = 0;
+    this.airP = 0; this.airR = 0; this.spinW = 0; this.spunYaw = 0; this.spinHeld = 0;
     this.nWheels = 4; this.touching = false; this.hullGround = false; this.submerged = false; this.up = 1; this.safe = null; this.safeT = 0;
     for (const k of ['push', 'brake', 'left', 'right']) { this.at[k] = -9; this.upAt[k] = -9; this.was[k] = false; this.stale[k] = false; }
   }
@@ -146,6 +150,7 @@ export class Trolley {
       this.was[k] = !!ctl[k];
     }
     if (this.hopCD > 0) this.hopCD -= dt;
+    if (this.pushCD > 0) this.pushCD -= dt;
 
     // ---- what is under the wheels ----
     let n = 0, seen = 0, lift = 0, deep = 0, snx = 0, sny = 0, snz = 0, clear = 9;
@@ -219,8 +224,8 @@ export class Trolley {
       if (this.wreck) return; // (the crash has already given it its speeds)
     } else if (clear > CLEAR * s && !this.touching) {
       if ((this.offT += dt) > 0.05) {
-        this.mode = 'air'; this.airT = this.offT; this.downN = 0; this.sl = null; this.slide = null; this.two = null;
-        this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landCk = 0; this.spunYaw = 0;
+        this.mode = 'air'; this.airT = this.offT; this.downN = 0; this.sl = null; this.slide = null; this.two = null; this.shove = 0;
+        this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landCk = 0; this.spunYaw = 0; this.spinHeld = 0;
         // what it was doing as it left carries on, within reason (leaving a ramp lopsided must not set it tumbling):
         // its turning is kept from here as three rates (see the air, below)
         this.airP = clamp(w.x * rtx + w.y * rty + w.z * rtz, -3, 3); this.airR = clamp(-(w.x * fwx + w.y * fwy + w.z * fwz), -1.5, 1.5); this.spinW = clamp(w.y - (rty * this.airP - fwy * this.airR), -2, 2);
@@ -280,10 +285,16 @@ export class Trolley {
           const swing = wyaw * PIVOT * s * st;
           lat = swing + (lat - swing) * Math.exp(-P.grip * this.gripK * dt);
           const V1 = Math.hypot(long, lat); if (V1 > 0.05 && V1 < V0) { const k = (V0 - (V0 - V1) * 0.3) / V1; long *= k; lat *= k; }
-          // push: a steady shove with a stroke to it, less and less the faster it is going; a tap is one more stroke
-          const pk = long < P.pushV ? 1 - 0.7 * Math.max(0, long) / P.pushV : 0.3 * Math.max(0, 1 - (long - P.pushV) / (P.pushV * 1.2));
-          if (ctl.pushTap && pk > 0) { const dv = 0.42 * (P.push / 2.8) * pk; long += dv; C.game && C.game.ev('push', { dv }); }
-          if (ctl.push) { this.pushPh += dt * TAU * 2.2; long += P.push * pk * (0.55 + 0.9 * Math.max(0, Math.sin(this.pushPh))) * dt; }
+          // PUSH: one shove at a time. The first comes as the button goes down, and while it is held they keep coming:
+          // at a walking beat from a standstill, lengthening to a stride as it gets going. Each is a step up in speed,
+          // biggest from a standstill and smaller the faster it is going, until there is nothing left to give.
+          const top = P.pushV * PUSH_TOP, pk = long < P.pushV ? 1 - 0.6 * Math.max(0, long) / P.pushV : 0.4 * Math.max(0, 1 - (long - P.pushV) / (top - P.pushV));
+          this.pushDead = pk <= 0;
+          if ((ctl.push || ctl.pushTap) && this.pushCD <= 0) {
+            const beat = PUSH_BEAT * (1 + clamp(long / 13, 0, 1)); this.pushCD = beat;
+            if (pk > 0) { const dv = P.push * 0.84 * pk * beat; this.shove += dv; this.shoveT = t; C.game && C.game.ev('push', { dv }); }
+          }
+          if (this.shove > 0) { const d = Math.min(this.shove, 12 * dt); long += d; this.shove -= d; } // (given over a tenth of a second: a shove, not a jolt)
           // STOP: the brake, and from a standstill a slow reverse
           if (ctl.brake) { if (long > 0.8) long = Math.max(0.8, long - P.brake * dt); else if (long > -1.5) long -= P.push * 0.55 * dt; }
           if (Math.abs(long) > 0.05) long -= Math.sign(long) * Math.min(Math.abs(long), (P.roll + P.drag * long * long) * dt);
@@ -305,7 +316,8 @@ export class Trolley {
         let roll = -st * clamp(wyaw * V0 * 0.004, -0.09, 0.09);
         if (this.sl && !this.sl.out) roll -= st * Math.sign(phi) * 0.13 * Math.min(1, Math.abs(phi));
         if (this.two) roll -= this.two.side * TWO_ANG * this.two.k;
-        const pitch = ctl.brake && long > 2 && !this.sl ? -0.05 * st : 0;
+        // (STOP dips its nose; a shove lifts it for a moment)
+        const pitch = (ctl.brake && long > 2 && !this.sl ? -0.05 : 0.07 * clamp(1 - (t - this.shoveT) / 0.24, 0, 1)) * st;
         // (the trolley's own right and forward, laid in the ground)
         let rgx = rtx, rgy = rty, rgz = rtz; { const d = rgx * gx + rgy * gy + rgz * gz; rgx -= gx * d; rgy -= gy * d; rgz -= gz * d; const l = Math.hypot(rgx, rgy, rgz) || 1; rgx /= l; rgy /= l; rgz /= l; }
         const fgx = rgy * gz - rgz * gy, fgy = rgz * gx - rgx * gz, fgz = rgx * gy - rgy * gx; // (right x up = back; the sign is taken up below)
@@ -326,8 +338,12 @@ export class Trolley {
       const yin = (ctl.left && !this.stale.left ? 1 : 0) - (ctl.right && !this.stale.right ? 1 : 0);
       if ((this.landCk -= dt) <= 0) { this.landCk = 0.05; this.landIn = this.timeToLand(p, v); } else this.landIn -= dt;
       if (this.landIn > FLIP_ROOM) this.bigAir = true;
-      // spins: it turns while an arrow is held and stops when it is let go
-      this.spinW += clamp(yin * SPIN - this.spinW, -70 * dt, 70 * dt); this.spunYaw += this.spinW * dt;
+      // spins: it turns while an arrow is held and stops when it is let go. Held past half a second it winds up,
+      // getting faster for the next second, so a hop or a small jump spins as it always did and a big one can get
+      // two and a half or three turns in.
+      this.spinHeld = yin ? this.spinHeld + dt : 0;
+      const spin = SPIN * (1 + SPIN_WIND * clamp((this.spinHeld - 0.5) / 0.9, 0, 1));
+      this.spinW += clamp(yin * spin - this.spinW, -70 * dt, 70 * dt); this.spunYaw += this.spinW * dt;
       // (while it spins, level means level with the horizon: the ground under a spinning trolley changes too fast to chase)
       let lx = gx, ly = gy, lz = gz; { const q = clamp(Math.abs(this.spinW) / 2, 0, 1); lx *= 1 - q; lz *= 1 - q; ly += (1 - ly) * q; const l = Math.hypot(lx, ly, lz); lx /= l; ly /= l; lz /= l; }
       const rollErr = rtx * lx + rty * ly + rtz * lz, pitchErr = fwx * lx + fwy * ly + fwz * lz;

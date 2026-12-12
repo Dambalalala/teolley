@@ -1,14 +1,31 @@
-import { C } from './core.js?v=plank';
-import { clamp, lerp, angDiff } from './util.js?v=plank';
-import { ITEMS, VARIANTS } from './models.js?v=plank';
-import { Trolley } from './trolley.js?v=plank';
+import { C } from './core.js?v=shove';
+import { clamp, lerp, angDiff } from './util.js?v=shove';
+import { ITEMS, VARIANTS } from './models.js?v=shove';
+import { Trolley } from './trolley.js?v=shove';
 
-import { grumbleton } from './levels/grumbleton.js?v=plank';
+import { grumbleton } from './levels/grumbleton.js?v=shove';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
 export const LIST_NAMES = { pineapple: 'Pineapple', sausage: 'Sausage roll', milk: 'Milk', tampons: 'Tampons', loo: 'Loo roll' };
-const SPIN_NAMES = ['', '180', '360', '540', '720', '900', '1080'];
+const SPIN_NAMES = ['', '180', '360', '540', '720', 'THE 900', '1080', '1260', '1440'];
+// What a spin, a flip, or both in one jump are called.
+//   Spins go by their degrees, as they do in every game of this sort (and two and a half turns is THE 900).
+//   A backflip with a half turn in it is a FLAIR, which is BMX's name for it; with a whole turn more, a 540 FLAIR;
+//   with two flips, a DOUBLE FLAIR. A front flip with a turn and a half is a MISTY FLIP.
+//   Anything else says what it is, turns first: 360 BACKFLIP, 180 FRONTFLIP.
+//   Out of fakie a half turn is a HALF CAB and a whole one a FULL CAB; anything else says FAKIE in front.
+// (Forwards and backwards are as the trolley is going, so a flip from fakie is named the way it looks.)
+function trickName(halfSpins, flips, back, fakie) {
+  const many = ['', '', 'DOUBLE ', 'TRIPLE '][Math.min(flips, 3)], deg = halfSpins * 180;
+  if (!flips) return fakie && halfSpins < 3 ? ['', 'HALF CAB', 'FULL CAB'][halfSpins] : (fakie ? 'FAKIE ' : '') + (SPIN_NAMES[halfSpins] || deg + '');
+  let name;
+  if (!halfSpins) name = many + (back ? 'BACKFLIP' : 'FRONTFLIP');
+  else if (back && halfSpins % 2) name = (halfSpins > 1 ? deg + ' ' : '') + many + 'FLAIR';
+  else if (!back && halfSpins === 3 && flips === 1) name = 'MISTY FLIP';
+  else name = deg + ' ' + many + (back ? 'BACKFLIP' : 'FRONTFLIP');
+  return (fakie ? 'FAKIE ' : '') + name;
+}
 const BIG_COMBO = 50000, BIG_SHOP = 200000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for
 // the only messages the game prints, each at most once a run
 const QUIPS = { lost: 'UNEXPECTED ITEM IN BAGGING AREA' };
@@ -113,7 +130,7 @@ export class Game {
     if (this.state !== 'run' && this.state !== 'push') return;
     const C2 = this.combo; let reps = 0; for (const e of C2.list) if (e.name === name) reps++;
     pts = Math.round(pts * Math.pow(0.6, reps));
-    C2.list.push({ name, pts }); C2.base += pts; if (!o.flat) C2.mult += 1; C2.timer = o.hold || 3.0; // (flat: points, but nothing on the multiplier)
+    C2.list.push({ name, pts, big: !!o.big, at: C.time }); C2.base += pts; if (!o.flat) C2.mult += 1; C2.timer = o.hold || 3.0; // (flat: points, but nothing on the multiplier)
     if (o.trick) { this.pop(name, o); if (o.sound !== false) C.audio.sfx('trick'); }
   }
   countCombo(key, name, pts) { const C2 = this.combo; let e = C2.live[key]; if (!e) { e = C2.live[key] = { name, pts: 0 }; C2.list.push(e); C2.mult += 1; } e.name = name; e.pts += pts; C2.base += pts; C2.timer = Math.max(C2.timer, 3.0); }
@@ -144,7 +161,9 @@ export class Game {
       case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); if (d.v > 5.5 && active) this.addCombo('KERB', 80); this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
       case 'hop': C.audio.sfx('hop'); break;
       case 'flick': C.audio.sfx('kerb', 0.45); break;
-      case 'push': C.audio.sfx('push'); break;
+      case 'push': { // a shove: heard, seen (a puff of dust behind it) and felt (the picture widens a touch)
+        C.audio.sfx('push', 0.5 + d.dv * 0.7); this.pushKick = Math.min(1.5, (this.pushKick || 0) + d.dv);
+        const tr = C.trolley, q = tr.local(0, -0.42 * tr.s, 0.45 * tr.s * tr.stance, this.scrapePoint); C.fx.emit('dust', q.x, q.y, q.z, 0, 0.4, 0, 2, 0.6); break; }
       case 'nearMiss': R.nearMisses++; this.addCombo('NEAR MISS', d.pts || 200); break;
       case 'ducks': R.ducks = true; this.addCombo('DUCKS', 500); break;
     }
@@ -237,7 +256,7 @@ export class Game {
     for (let i = this.pops.length - 1; i >= 0; i--) { this.pops[i].t += dt; if (this.pops[i].t > 1.3) this.pops.splice(i, 1); }
     if (this.bankPop) { this.bankPop.t += dt; if (this.bankPop.t > 2) this.bankPop = null; }
     if (this.lostPop) { this.lostPop.t += dt; if (this.lostPop.t > 1.8) this.lostPop = null; }
-    this.shake = Math.max(0, this.shake - dt * 1.8); this.flash = Math.max(0, this.flash - dt * 3);
+    this.shake = Math.max(0, this.shake - dt * 1.8); this.flash = Math.max(0, this.flash - dt * 3); this.pushKick = (this.pushKick || 0) * Math.exp(-dt * 4);
     if (this.state !== 'push' && this.state !== 'run' && this.state !== 'over') return;
     const R = this.run, p = tr.pos(), v = tr.vel(), sp = Math.hypot(v.x, v.y, v.z), mph = sp * 2.237, W = C.world;
     if (this.state === 'over') {
@@ -319,17 +338,15 @@ export class Game {
     const flips = Math.floor((Math.abs(a.pitch) + 0.9) / (Math.PI * 2)), rolls = Math.floor((Math.abs(a.roll) + 0.9) / (Math.PI * 2));
     if (a.t > 0.52) this.addCombo(a.t > 1.2 ? 'BIG AIR' : 'AIR', Math.round(120 * a.t + 60 * a.t * a.t + (a.maxH > 4 ? a.maxH * 40 : 0)), { trick: a.t > 1.2 });
     const dist = Math.hypot(p.x - a.x0, p.z - a.z0); if (dist > 9) this.addCombo(`${Math.round(dist)} M`, Math.round(dist * 14));
-    // A spin and a flip in the same jump are one trick with one name, as they would be on a skateboard: 360 BACKFLIP.
-    // Out of fakie a half turn is a HALF CAB and a whole one a FULL CAB, and anything else says FAKIE in front.
-    // (Forwards and backwards are as the trolley is going, so a flip from fakie is named the way it looks.)
+    // A spin and a flip in the same jump are one trick with one name (see trickName, at the top).
     let tricks = 0;
     if (halfSpins || flips) {
-      const spin = !halfSpins ? '' : a.fakie && halfSpins < 3 ? ['', 'HALF CAB', 'FULL CAB'][halfSpins] : SPIN_NAMES[halfSpins] || halfSpins * 180 + '';
-      const back = a.fakie ? a.pitch < 0 : a.pitch > 0, flip = !flips ? '' : ['', '', 'DOUBLE ', 'TRIPLE '][Math.min(flips, 3)] + (back ? 'BACKFLIP' : 'FRONTFLIP');
-      const name = (a.fakie && !(halfSpins && halfSpins < 3) ? 'FAKIE ' : '') + spin + (spin && flip ? ' ' : '') + flip;
+      const back = a.fakie ? a.pitch < 0 : a.pitch > 0, name = trickName(halfSpins, flips, back, a.fakie);
+      // (a big move: two whole turns or more, a spin and a flip at once, or two flips. The combo line keeps it in gold.)
+      const big = !hop && (halfSpins >= 4 || (flips > 0 && halfSpins > 0) || flips >= 2);
       const pts = 260 * Math.pow(halfSpins, 1.5) * (hop ? 0.4 : 1) + 900 * Math.pow(flips, 1.6);
       tricks = (halfSpins ? 1 : 0) + (flips ? 1 : 0);
-      this.addCombo(name, Math.round(pts * (tricks > 1 ? 1.15 : 1) * (a.fakie ? 1.1 : 1)), { trick: true, flat: hop && !flips });
+      this.addCombo(name, Math.round(pts * (tricks > 1 ? 1.15 : 1) * (a.fakie ? 1.1 : 1)), { trick: true, flat: hop && !flips, big });
       if (tricks > 1) this.combo.mult += 1; // (two tricks' worth)
       if (flips) this.task('flip');
       if (halfSpins >= 2 && !hop) this.task('spin');
@@ -370,7 +387,7 @@ export class Game {
   }
   resetWorld() {
     C.input.release(); C.props.reset(); C.shopping.reset(); C.fx.clear(); C.world.reset?.();
-    this.shake = 0; this.flash = 0;
+    this.shake = 0; this.flash = 0; this.pushKick = 0;
     C.trolley.reset(C.world.start); C.camera.userData.snap = true;
   }
   startRun() {

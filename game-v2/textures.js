@@ -1,5 +1,5 @@
-import { C } from './core.js?v=plank';
-import { rng } from './util.js?v=plank';
+import { C } from './core.js?v=shove';
+import { rng } from './util.js?v=shove';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.

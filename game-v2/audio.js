@@ -1,5 +1,5 @@
-import { C } from './core.js?v=plank';
-import { clamp } from './util.js?v=plank';
+import { C } from './core.js?v=shove';
+import { clamp } from './util.js?v=shove';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -71,7 +71,7 @@ export class Audio {
       case 'wheel': this.tone(1500, 0.3, 'sine', 0.05, 900); this.sfx('clatter'); break;
       case 'trick': this.tone(880, 0.08, 'triangle', 0.04); this.tone(1320, 0.12, 'triangle', 0.035, 0, 0.06); break;
       case 'click': this.tone(1400, 0.04, 'square', 0.03); break;
-      case 'push': this.hiss(0.09, 0.025, 700, 1.2, 'bandpass'); break;
+      case 'push': this.hiss(0.12, 0.045 * k, 620, 1.1, 'bandpass'); this.tone(96, 0.1, 'sine', 0.06 * k, 58); break; // a shove: a scuff and a soft thud
       case 'crash': {
         // absurdly dramatic: boom + orchestra hit + cymbal + metal
         const A = this.ctx; this.tone(70, 1.6, 'sine', 0.35, 28); this.hiss(2.2, 0.16, 7000, 0.5, 'highpass');

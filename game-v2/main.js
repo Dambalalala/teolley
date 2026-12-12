@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=plank';
-import { buildTextures, TX } from './textures.js?v=plank';
-import { flushStatics, mats } from './terrain.js?v=plank';
-import { FX } from './fx.js?v=plank';
-import { Props } from './props.js?v=plank';
-import { Shopping } from './shopping.js?v=plank';
-import { Audio } from './audio.js?v=plank';
-import { Game, LEVELS } from './game.js?v=plank';
-import { Input } from './input.js?v=plank';
-import { Cam } from './camera.js?v=plank';
-import { HUD } from './hud.js?v=plank';
-import { UI } from './ui.js?v=plank';
-import { Select } from './select.js?v=plank';
-import { makeContactShadow } from './shadows.js?v=plank';
+import { C } from './core.js?v=shove';
+import { buildTextures, TX } from './textures.js?v=shove';
+import { flushStatics, mats } from './terrain.js?v=shove';
+import { FX } from './fx.js?v=shove';
+import { Props } from './props.js?v=shove';
+import { Shopping } from './shopping.js?v=shove';
+import { Audio } from './audio.js?v=shove';
+import { Game, LEVELS } from './game.js?v=shove';
+import { Input } from './input.js?v=shove';
+import { Cam } from './camera.js?v=shove';
+import { HUD } from './hud.js?v=shove';
+import { UI } from './ui.js?v=shove';
+import { Select } from './select.js?v=shove';
+import { makeContactShadow } from './shadows.js?v=shove';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -360,7 +360,8 @@ async function boot() {
     for (const t of W.turbines) t.rotation.z += drawDt * 0.9;
     renderer.render(scene, camera);
     C.hud.draw(dtR);
-    { const tr = C.trolley, g = C.game; C.ui.flipPads(!!tr && g.state === 'run' && !g.paused && tr.flipOpen); }
+    { const tr = C.trolley, g = C.game, on = !!tr && (g.state === 'run' || g.state === 'push') && !g.paused; C.ui.flipPads(on && g.state === 'run' && tr.flipOpen);
+      C.ui.pushPad(on && C.time - tr.shoveT < 0.13, on && tr.mode === 'ride' && tr.pushDead); }
   }
   function updateAudio(dt) {
     if (!C.audio.ok || !C.trolley) return;

@@ -1,6 +1,6 @@
-import { C, G, ig } from './core.js?v=plank';
-import { clamp } from './util.js?v=plank';
-import { ctex } from './textures.js?v=plank';
+import { C, G, ig } from './core.js?v=shove';
+import { clamp } from './util.js?v=shove';
+import { ctex } from './textures.js?v=shove';
 
 const T = C.T;
 

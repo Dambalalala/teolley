@@ -1,4 +1,4 @@
-import { C } from './core.js?v=plank';
+import { C } from './core.js?v=shove';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 
