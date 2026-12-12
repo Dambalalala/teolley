@@ -1,9 +1,9 @@
-import { C } from './core.js?v=shove';
-import { clamp, lerp, angDiff } from './util.js?v=shove';
-import { ITEMS, VARIANTS } from './models.js?v=shove';
-import { Trolley } from './trolley.js?v=shove';
+import { C } from './core.js?v=kicker';
+import { clamp, lerp, angDiff } from './util.js?v=kicker';
+import { ITEMS, VARIANTS } from './models.js?v=kicker';
+import { Trolley } from './trolley.js?v=kicker';
 
-import { grumbleton } from './levels/grumbleton.js?v=shove';
+import { grumbleton } from './levels/grumbleton.js?v=kicker';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -279,7 +279,9 @@ export class Game {
     const air = tr.flying;
     if (air) {
       if (!this.air && tr.airT > 0.22) { this.air = { t: 0, x0: p.x, z0: p.z, maxH: 0, pitch: tr.flipA || 0, yaw: tr.spunYaw || 0, roll: 0, wet0: this.wetN, fakie: tr.fakie }; tr.air = this.air; } // (it can have begun to turn already)
-      if (this.air) { this.air.t += dt; const h = p.y - W.groundY(p.x, p.z) - 0.5 * tr.s; if (h > this.air.maxH) this.air.maxH = h; }
+      if (this.air) { this.air.t += dt; const h = p.y - W.groundY(p.x, p.z) - 0.5 * tr.s; if (h > this.air.maxH) this.air.maxH = h;
+        // (right over the top of the bus, clear of its roof)
+        const B = C.props.bus; if (B && B.x != null && p.y > 4.7 && Math.abs(p.x - B.x) < 5.4 && Math.abs(p.z - B.z) < 1.25) this.air.bus = true; }
     } else if (this.air) { if (!tr.wreck) this.land(this.air, tr, v); this.air = null; tr.air = null; }
     // two wheels, scraping
     // (like skids, the first two in a combo add to its multiplier; after that they add their points and keep it alive)
@@ -352,6 +354,9 @@ export class Game {
       if (halfSpins >= 2 && !hop) this.task('spin');
     }
     if (rolls >= 1) { tricks++; this.addCombo('BARREL ROLL', 1100 * rolls, { trick: true }); }
+    // the bus: over the top of it, or down on its roof
+    if (tr.onBus) this.addCombo('TOP DECK', 1500, { trick: true, big: true });
+    else if (a.bus) this.addCombo('OVER THE BUS', 2500, { trick: true, big: true });
     if (!hop && !L.sideways && L.off < 0.45 && L.level > 0.9 && (tricks || a.t > 0.9)) this.addCombo('CLEAN LANDING', 150 + tricks * 150);
     C.audio.sfx('land', clamp(a.t / 1.5, 0.3, 1.2)); this.shake = Math.max(this.shake, Math.min(0.6, a.t * 0.25));
     const q = tr.pos(); C.fx.emit('dust', q.x, q.y - 0.4 * tr.s, q.z, 0, 0.3, 0, 8, 1.2);

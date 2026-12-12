@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=shove';
-import { clamp, TAU } from './util.js?v=shove';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=shove';
+import { C, G, ig, ALL } from './core.js?v=kicker';
+import { clamp, TAU } from './util.js?v=kicker';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=kicker';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -46,7 +46,7 @@ const TWO_ANG = 0.44;    // how far over it rides on two wheels (rad; about 25 d
 const FLICK = 0.22;      // one arrow and then the other within this many seconds puts it up on two wheels
 const PIVOT = 0.36;      // it turns about its fixed back wheels, this far behind its middle (m, for a trolley of scale 1)
 const SPIN = 7.5;        // spinning in the air (rad/s), and
-const SPIN_WIND = 0.4;   // how much faster a spin has got by the time it has been held a second and a half (so a 900 wants a big jump)
+const SPIN_WIND = 0.45;  // how much faster a spin has got by the time it has been held a second and a half (so a 900 wants a big jump)
 const FLIP = 10;         // flipping in the air (rad/s), and
 const FLIP_MAX = 14;     // the fastest it will hurry one round to get it finished
 const FLIP_ROOM = 0.8;   // a jump needs this many seconds of air ahead of it for the flip buttons to wake up (never a hop or a bump)
@@ -105,7 +105,7 @@ export class Trolley {
     this.gx = 0; this.gy = 1; this.gz = 0; this.kerbT = -9; this.kerbSide = 0; this.kerbBoth = false; this.kerbDone = true; this.knock = 0; this.sx = 0; this.sz = 0; this.sy = 0;
     this.flipped = false; this.flipA = 0; this.flipOn = 0; this.flipAsk = 0; this.flipMore = false; this.bigAir = false; this.landIn = 9; this.landCk = 0;
     this.airP = 0; this.airR = 0; this.spinW = 0; this.spunYaw = 0; this.spinHeld = 0;
-    this.nWheels = 4; this.touching = false; this.hullGround = false; this.submerged = false; this.up = 1; this.safe = null; this.safeT = 0;
+    this.nWheels = 4; this.onBus = false; this.touching = false; this.hullGround = false; this.submerged = false; this.up = 1; this.safe = null; this.safeT = 0;
     for (const k of ['push', 'brake', 'left', 'right']) { this.at[k] = -9; this.upAt[k] = -9; this.was[k] = false; this.stale[k] = false; }
   }
   reset(at) {
@@ -153,7 +153,7 @@ export class Trolley {
     if (this.pushCD > 0) this.pushCD -= dt;
 
     // ---- what is under the wheels ----
-    let n = 0, seen = 0, lift = 0, deep = 0, snx = 0, sny = 0, snz = 0, clear = 9;
+    let n = 0, seen = 0, lift = 0, deep = 0, snx = 0, sny = 0, snz = 0, clear = 9, bus = 0;
     const stop = 0.028 * s; // (the springs have this much travel; past it the landing is simply stopped)
     const ray = this.wheelRay; ray.dir.x = -upx; ray.dir.y = -upy; ray.dir.z = -upz;
     for (const W of W4) {
@@ -179,6 +179,7 @@ export class Trolley {
       if (tt - this.Ln < clear) clear = tt - this.Ln;
       if (tt >= this.Ln + SLACK * s) continue;
       n++; snx += nx; sny += ny; snz += nz;
+      if (hit.collider && C.colInfo.get(hit.collider.handle)?.kind === 'bus') bus++;
       // the springs: they hold it up and that is all (their push goes through its middle, so they cannot tip it over)
       const comp = this.Ln - tt; if (comp <= 0) continue;
       W.contact = true; W.comp = comp; if (comp > stop) deep = Math.max(deep, comp - stop);
@@ -188,7 +189,7 @@ export class Trolley {
       const cdot = clamp(-(vax * nx + vay * ny + vaz * nz) / Math.max(0.5, upx * nx + upy * ny + upz * nz), -4, 4);
       lift += clamp(this.k * Math.min(comp, stop) + this.cd * cdot, 0, this.mass * 9.81 * 1.5);
     }
-    this.nWheels = n;
+    this.nWheels = n; this.onBus = bus >= 2; // (riding on the roof of the bus, which the game has a name for)
     if (this.wreck) return this.wrecked(dt, p, v, w);
 
     // ---- the lie of the ground: the plane through where the wheels touch, or would ----

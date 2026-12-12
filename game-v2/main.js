@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=shove';
-import { buildTextures, TX } from './textures.js?v=shove';
-import { flushStatics, mats } from './terrain.js?v=shove';
-import { FX } from './fx.js?v=shove';
-import { Props } from './props.js?v=shove';
-import { Shopping } from './shopping.js?v=shove';
-import { Audio } from './audio.js?v=shove';
-import { Game, LEVELS } from './game.js?v=shove';
-import { Input } from './input.js?v=shove';
-import { Cam } from './camera.js?v=shove';
-import { HUD } from './hud.js?v=shove';
-import { UI } from './ui.js?v=shove';
-import { Select } from './select.js?v=shove';
-import { makeContactShadow } from './shadows.js?v=shove';
+import { C } from './core.js?v=kicker';
+import { buildTextures, TX } from './textures.js?v=kicker';
+import { flushStatics, mats } from './terrain.js?v=kicker';
+import { FX } from './fx.js?v=kicker';
+import { Props } from './props.js?v=kicker';
+import { Shopping } from './shopping.js?v=kicker';
+import { Audio } from './audio.js?v=kicker';
+import { Game, LEVELS } from './game.js?v=kicker';
+import { Input } from './input.js?v=kicker';
+import { Cam } from './camera.js?v=kicker';
+import { HUD } from './hud.js?v=kicker';
+import { UI } from './ui.js?v=kicker';
+import { Select } from './select.js?v=kicker';
+import { makeContactShadow } from './shadows.js?v=kicker';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

@@ -1,10 +1,10 @@
-import { C } from './core.js?v=shove';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=shove';
+import { C } from './core.js?v=kicker';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=kicker';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=shove';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=shove';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=shove';
-import { makeTrolley, makeCar } from './models.js?v=shove';
+import { addRamp, rampPower, signPost } from './course.js?v=kicker';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=kicker';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=kicker';
+import { makeTrolley, makeCar } from './models.js?v=kicker';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -210,7 +210,7 @@ function street(scene) {
     S(RA_S - direction * 54, -direction, roundWarn, 0.85, 0.77, 2, { name: 'ROUNDABOUT SIGN', turn });
     S(RA_S - direction * (RA_ENTRY + 1.5), -direction, yieldSign, 0.9, 0.82, 1.6, { name: 'GIVE WAY SIGN', turn, off: 0.55 });
   }
-  S(388, -1, plainSign(['GRUMBLETON', ['Please drive carefully', 22], ['Twinned with nowhere in particular', 18]], { w: 256, h: 150, bg: '#ffffff', fg: '#111111', border: '#111111' }), 2.0, 1.15, 0.8, { name: 'TOWN SIGN', twin: true, off: 3 });
+  S(468, -1, plainSign(['GRUMBLETON', ['Please drive carefully', 22], ['Twinned with nowhere in particular', 18]], { w: 256, h: 150, bg: '#ffffff', fg: '#111111', border: '#111111' }), 2.0, 1.15, 0.8, { name: 'TOWN SIGN', twin: true, off: 3 });
   S(537, -1, cameraSign(), 0.75, 0.75, 2.0, { name: 'CAMERA SIGN' });
   S(700, -1, warnSign('ducks'), 0.85, 0.77, 1.9, { name: 'DUCKS SIGN' });
   S(120, -1, plainSign(['NEIGHBOURHOOD', 'WATCH', ['You are being watched', 20]], { w: 192, h: 160, bg: '#f2f2ee', fg: '#1d3d8f', border: '#1d3d8f' }), 0.6, 0.5, 2.2, { name: 'NEIGHBOURHOOD WATCH SIGN' });
@@ -319,7 +319,7 @@ const PLANK = { s: 334, d: 1.7, width: 2.2, length: 4.8, height: 0.9 }; // three
 function plankAndSkip(scene) {
   const centre = P(PLANK.s, PLANK.d);
   const grade = (prof(PLANK.s + 1, PLANK.d) - prof(PLANK.s - 1, PLANK.d)) / 2;
-  addRamp(scene, centre, centre.th, PLANK.width, PLANK.length, PLANK.height, 'wood', 'PLANK RAMP', 28, grade);
+  addRamp(scene, centre, centre.th, PLANK.width, PLANK.length, PLANK.height, 'wood', 'PLANK RAMP', 28, grade, sb(chunkOf(PLANK.s), 'wood'));
 
   const skipWidth = 1.8, skipHeight = 1, skipLength = 3.1;
   const lip = PLANK.s + PLANK.length / 2;
@@ -341,7 +341,36 @@ function plankAndSkip(scene) {
 const HILL_RAMP = { s: 690, d: 2.2, width: 2.4, length: 5.2, height: 1.15, lip: 24 };
 function hillRamp(scene) {
   const c = P(HILL_RAMP.s, HILL_RAMP.d), grade = (prof(HILL_RAMP.s + 1, HILL_RAMP.d) - prof(HILL_RAMP.s - 1, HILL_RAMP.d)) / 2;
-  addRamp(scene, c, c.th, HILL_RAMP.width, HILL_RAMP.length, HILL_RAMP.height, 'wood', 'PLANK RAMP', HILL_RAMP.lip, grade);
+  addRamp(scene, c, c.th, HILL_RAMP.width, HILL_RAMP.length, HILL_RAMP.height, 'wood', 'PLANK RAMP', HILL_RAMP.lip, grade, sb(chunkOf(HILL_RAMP.s), 'wood'));
+}
+
+// ---------------- kickers at the ends of the garden runs ----------------
+// Behind the garden walls and hedges there is room to ride the whole length of each terrace, out of sight of the road.
+// Where each of those runs comes out, a trodden path leads across the verge to a plank kicker. The two on the upper
+// hill throw a trolley on towards the roundabout, and along beside the allotments. The two at the bottom are big ones:
+// they throw it over Station Road, and over the bus if the bus is passing, and set it down beside the pond in line
+// with a trolley bay.
+//   from: where the garden run ends (s)   s, d: the middle of the kicker   turn: which way it points, off the road's own line (rad, + right)
+const RUN_D = 7.8; // the middle of a garden run, from the middle of the road
+const KICKERS = [
+  { side: -1, from: 373, s: 386.6, d: 7.8, turn: 0, w: 2.2, len: 4.8, h: 1.0, lip: 26 },
+  { side: 1, from: 295, s: 300.4, d: 7.6, turn: 0, w: 2.2, len: 4.8, h: 1.0, lip: 26 },
+  { side: -1, from: 739.5, s: 775.0, d: 12.7, turn: -0.131, w: 2.8, len: 7.0, h: 2.2, lip: 34 },
+  { side: 1, from: 739.5, s: 775.0, d: 12.7, turn: 0.131, w: 2.8, len: 7.0, h: 2.2, lip: 34 },
+];
+function gardenKickers(scene) {
+  for (const K of KICKERS) {
+    const d = K.side * K.d, c = P(K.s, d), th = c.th + K.turn, grade = (prof(K.s + 1, d) - prof(K.s - 1, d)) / 2;
+    addRamp(scene, c, th, K.w, K.len, K.h, 'wood', 'KICKER', K.lip, grade, sb(chunkOf(K.s), 'wood'));
+    // the path: bare earth worn across the grass, from the end of the gardens to the foot of the kicker
+    const s1 = K.s - Math.cos(K.turn) * K.len / 2, d1 = d - Math.sin(K.turn) * K.len / 2, d0 = K.side * RUN_D, n = Math.max(2, Math.ceil((s1 - K.from) / 2));
+    let prev = null;
+    for (let i = 0; i <= n; i++) {
+      const s2 = K.from + (s1 - K.from) * i / n, d2 = d0 + (d1 - d0) * i / n, a = P(s2, d2 - 0.6, 0.035), b = P(s2, d2 + 0.6, 0.035);
+      if (prev) sb(chunkOf(s2), 'dirt').quad([prev.a.x, prev.a.y, prev.a.z], [prev.b.x, prev.b.y, prev.b.z], [b.x, b.y, b.z], [a.x, a.y, a.z], 0xffffff, [0, prev.s / 2, 0.6, s2 / 2]);
+      prev = { a, b, s: s2 };
+    }
+  }
 }
 
 // ---------------- roundabout ----------------
@@ -586,6 +615,7 @@ export function buildScenery(scene) {
   roadworks(scene);
   plankAndSkip(scene);
   hillRamp(scene);
+  gardenKickers(scene);
   roundabout(scene);
   greens(scene);
   bottomScenery(scene);

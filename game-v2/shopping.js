@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=shove';
-import { TAU } from './util.js?v=shove';
-import { ITEMS, makeItemMesh } from './models.js?v=shove';
+import { C, G, ig, ALL } from './core.js?v=kicker';
+import { TAU } from './util.js?v=kicker';
+import { ITEMS, makeItemMesh } from './models.js?v=kicker';
 const T = C.T;
 
 // Floating pickups along the route, and the shopping in the basket. The shopping rides in the basket as part of the

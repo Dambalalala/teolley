@@ -1,6 +1,6 @@
-import { C } from './core.js?v=shove';
-import { clamp, fmt } from './util.js?v=shove';
-import { LIST_NAMES } from './game.js?v=shove';
+import { C } from './core.js?v=kicker';
+import { clamp, fmt } from './util.js?v=kicker';
+import { LIST_NAMES } from './game.js?v=kicker';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -100,7 +100,10 @@ export class HUD {
       // banked or lost: when the line is too long for the screen, the oldest ordinary things are dropped first. For
       // its first moment it has the line to itself, a size bigger.
       const live = Object.values(cb.live), label = e => e.name + (e.pts >= 1 && e.name.length < 18 && live.includes(e) ? ' ' + Math.round(e.pts) : '');
-      const shown = cb.list.slice(-4), kept = cb.list.filter(e => e.big).pop(); if (kept && !shown.includes(kept)) shown.unshift(kept);
+      // (a thing done again and again, SPEEDING for one, is shown once: where it was last done)
+      const shown = [], kept = cb.list.filter(e => e.big).pop();
+      for (let i = cb.list.length - 1; i >= 0 && shown.length < 4; i--) { const e = cb.list[i]; if (!shown.some(x => x.name === e.name)) shown.unshift(e); }
+      if (kept && !shown.includes(kept)) shown.unshift(kept);
       if (kept && C.time - kept.at < 1.6) this.text(kept.name, mid, cy, 'b', this.fit(kept.name, W * 0.92, [24, 16], 'b'), '#ffd21f', 'center');
       else {
         const SEP = ' + ', line = () => shown.map(label).join(SEP);
