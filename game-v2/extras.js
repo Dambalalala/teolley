@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave3';
-import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=dave3';
-import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=dave3';
+import { C } from './core.js?v=dave4';
+import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=dave4';
+import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=dave4';
 const T = C.T;
 
 // ---------------- speed bump in the Harrisons car park ----------------

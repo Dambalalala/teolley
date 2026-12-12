@@ -1,5 +1,5 @@
-import { C } from './core.js?v=dave3';
-import { clamp } from './util.js?v=dave3';
+import { C } from './core.js?v=dave4';
+import { clamp } from './util.js?v=dave4';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -138,6 +138,7 @@ export class Audio {
       const h = this.hat = Object.keys(TUNES); for (let i = h.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; }
       const z = h.length - 1; if (z > 0 && h[z] === this.tuneName) [h[0], h[z]] = [h[z], h[0]]; // (not the one that has just been on)
     }
+    if (!this.heard) { this.heard = true; const i = this.hat.indexOf('popstar'); if (i >= 0) { this.hat.splice(i, 1); this.hat.push('popstar'); } } // (the first song of a visit is this one)
     this.tuneName = this.hat.pop(); this.tune = TUNES[this.tuneName]; this.step = 0;
     if (this.ok) this.next = this.ctx.currentTime + 0.25; // and a breath before it starts
   }
@@ -287,7 +288,70 @@ function duck(a, f, t, dur, bus, vol, droop) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   mix.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
 }
+// ---- Pop star: a lazy, bouncing bit of new wave (an octave bass that skips, chords chopped on the off-beat, as a
+// bass player who has wandered into a synthesiser might do it) put through a German electronics laboratory: a drum
+// machine, sixteenths on the hi-hat, a square-wave tune, arpeggios going round like clockwork, and a few beeps.
+// Sixteen bars: C C Bb Bb F F G G, then Am Am F F C C G G with the toms rolling round at the end. No words.
+const POP = {
+  chord: { C: [60, 64, 67], Bb: [58, 62, 65], F: [57, 60, 65], G: [59, 62, 67], Am: [57, 60, 64] },
+  root: { C: 36, Bb: 34, F: 41, G: 43, Am: 45 },
+  bars: ['C', 'C', 'Bb', 'Bb', 'F', 'F', 'G', 'G', 'Am', 'Am', 'F', 'F', 'C', 'C', 'G', 'G'],
+  bass: [[0, 0, 1.6], [2, 12, 0.9], [4, 0, 0.9], [6, 12, 0.9], [7, 0, 0.8], [8, 0, 1.6], [10, 12, 0.9], [12, 7, 0.9], [14, 12, 0.9], [15, 10, 0.8]], // [step, above the root, how long]
+  tune: [ // [step, note, how long]
+    [[0, 67, 2], [2, 64, 2], [4, 67, 2], [6, 72, 6]], [[12, 70, 2], [14, 72, 2]],
+    [[0, 74, 3], [3, 72, 1], [4, 70, 4], [10, 65, 2], [12, 67, 4]], [[0, 65, 8], [12, 62, 2], [14, 65, 2]],
+    [[0, 69, 2], [2, 67, 2], [4, 69, 2], [6, 72, 6]], [[12, 72, 2], [14, 74, 2]],
+    [[0, 76, 3], [3, 74, 1], [4, 71, 4], [8, 74, 2], [10, 71, 2], [12, 67, 4]], [[0, 67, 6], [12, 79, 1], [13, 77, 1], [14, 76, 1], [15, 74, 1]],
+    [[0, 69, 4], [4, 72, 4], [8, 76, 6]], [[0, 74, 2], [2, 72, 2], [4, 71, 2], [6, 69, 6]],
+    [[0, 65, 4], [4, 69, 4], [8, 72, 6]], [[0, 74, 2], [2, 72, 2], [4, 69, 2], [6, 65, 6]],
+    [[0, 67, 2], [2, 72, 2], [4, 76, 2], [6, 79, 6]], [[0, 77, 2], [2, 76, 2], [4, 74, 2], [6, 72, 6]],
+    [[0, 71, 4], [4, 74, 4], [8, 79, 4], [12, 74, 4]], [[0, 79, 1], [1, 77, 1], [2, 76, 1], [3, 74, 1], [4, 72, 1], [5, 71, 1], [6, 69, 1], [7, 67, 1], [8, 67, 6]],
+  ],
+};
+// a sequencer's bass: a saw and a square an octave down, through a filter that snaps shut on every note
+function seqBass(a, f, t, dur, bus, vol) {
+  const A = a.ctx, o = A.createOscillator(), o2 = A.createOscillator(), sub = A.createGain(), lp = A.createBiquadFilter(), g = A.createGain();
+  o.type = 'sawtooth'; o.frequency.value = f; o2.type = 'square'; o2.frequency.value = f / 2; sub.gain.value = 0.45;
+  lp.type = 'lowpass'; lp.Q.value = 2.8; lp.frequency.setValueAtTime(Math.min(3200, f * 7), t); lp.frequency.exponentialRampToValueAtTime(Math.max(160, f * 2.2), t + Math.min(dur, 0.14)); // (a pluck, not a zap)
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(lp); o2.connect(sub); sub.connect(lp); lp.connect(g); g.connect(bus); o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+}
+// the tune: a square wave that slides up to each note from just under it, clean as a calculator
+function popLead(a, f, t, dur, bus, vol) {
+  const A = a.ctx, o = A.createOscillator(), lp = A.createBiquadFilter(), g = A.createGain();
+  o.type = 'square'; o.frequency.setValueAtTime(f * 0.97, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
+  lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 1.2;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.setValueAtTime(vol * 0.8, t + Math.max(0.02, dur - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(lp); lp.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+}
 export const TUNES = {
+  // the chords on their own, then the bass, the drums, the tune, and at full tilt the arpeggios and the beeps
+  popstar: {
+    bpm: I => 118 + 8 * I, div: 4, len: 256,
+    levels: I => [0.85 - I * 0.25, clamp(I * 8, 0, 1) * 0.95, clamp((I - 0.08) * 4, 0, 1), clamp((I - 0.3) * 3, 0, 1) * 0.85, clamp((I - 0.6) * 3, 0, 1) * 0.75].map(v => v * 0.63), // (as loud as the others)
+    play(a, st, t, I, spb, L) {
+      const bar = st >> 4, s = st & 15, name = POP.bars[bar], ch = POP.chord[name], root = POP.root[name], last = bar === 15;
+      // the chords, chopped short on every off-beat
+      if (s % 4 === 2) for (const m of ch) a.note(mtof(m), t, spb * 0.55, 'stab', L[0], 0.032);
+      // the bass, skipping between its octaves
+      for (const [q, up, n] of POP.bass) if (q === s) seqBass(a, mtof(root + up), t, spb * n, L[1], 0.11);
+      // the drum machine: kick on one and three (and a push before three when it gets going), a clap and snare on two
+      // and four, sixteenths on the hat with the eighths leaning on, and electronic toms round the last bar
+      const D = L[2];
+      if (!(last && s >= 8)) {
+        if (s === 0 || s === 8 || (s === 6 && I > 0.5) || (s === 11 && I > 0.75)) a.drum('kick', t, D, 1);
+        if (s === 4 || s === 12) { a.drum('snare', t, D, 0.75); a.drum('clap', t, D, 0.8); }
+        a.drum(s === 14 && I > 0.6 ? 'ohat' : 'hat', t, D, s % 2 ? 0.32 : s % 4 === 2 ? 0.9 : 0.6);
+      } else if (s % 2 === 0) { const k = (s - 8) / 2; a.drum('tom', t, D, 0.9); a.tone(220 - k * 30, 0.14, 'sine', 0.09, 110 - k * 12, Math.max(0, t - a.ctx.currentTime), D); }
+      // the tune
+      for (const [q, m, n] of POP.tune[bar]) if (q === s) popLead(a, mtof(m), t, spb * n * 0.95, L[3], 0.05);
+      // and at full speed: the arpeggios going round the chord an octave up, and a pair of beeps to end each phrase
+      if (I > 0.55) {
+        const arp = [0, 1, 2, 1][s & 3]; a.note(mtof(ch[arp] + 12), t, spb * 0.7, 'lead', L[4], 0.016);
+        if ((bar & 1) && (s === 13 || s === 15)) a.tone(mtof(s === 13 ? 96 : 91), 0.05, 'square', 0.02, 0, Math.max(0, t - a.ctx.currentTime), L[4]);
+      }
+    },
+  },
   muzak: {
     bpm: 116, div: 4, len: 64,
     levels: I => [0.9 - I * 0.35, clamp((I - 0.12) * 3, 0, 1) * 0.9, clamp((I - 0.3) * 3, 0, 1), clamp((I - 0.6) * 3, 0, 1) * 0.6, clamp((I - 0.82) * 5, 0, 1) * 0.6],
