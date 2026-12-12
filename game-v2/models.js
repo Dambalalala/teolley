@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave2';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=dave2';
-import { TX, labelTex, signTex } from './textures.js?v=dave2';
+import { C } from './core.js?v=dave3';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=dave3';
+import { TX, labelTex, signTex } from './textures.js?v=dave3';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -116,6 +116,22 @@ export const ITEMS = {
   tampons: { name: 'TAMPONS', pts: 110, mass: 0.15, shape: ['cuboid', 0.05, 0.06, 0.035] },
   pineapple: { name: 'PINEAPPLE', pts: 500, mass: 1.2, shape: ['cuboid', 0.07, 0.15, 0.07], bargain: true },
   sausage: { name: 'EMERGENCY SAUSAGE ROLL', pts: 750, mass: 0.4, shape: ['cuboid', 0.115, 0.045, 0.055], bargain: true },
+  // and the rest of the shop, any of which can be on the list (bargain: from the reduced-to-clear shelf, worth more)
+  beans: { name: 'BAKED BEANS', pts: 160, mass: 0.45, shape: ['cuboid', 0.045, 0.06, 0.045] },
+  bread: { name: 'SLICED WHITE', pts: 140, mass: 0.8, shape: ['cuboid', 0.06, 0.065, 0.125] },
+  teabags: { name: 'TEA BAGS', pts: 180, mass: 0.75, shape: ['cuboid', 0.07, 0.05, 0.05] },
+  eggs: { name: 'SIX EGGS', pts: 200, mass: 0.4, shape: ['cuboid', 0.08, 0.04, 0.055] },
+  cucumber: { name: 'A CUCUMBER', pts: 130, mass: 0.35, shape: ['cuboid', 0.16, 0.026, 0.026] },
+  biscuits: { name: 'CUSTARD CREAMS', pts: 170, mass: 0.4, shape: ['cuboid', 0.11, 0.038, 0.038] },
+  fishfingers: { name: 'FISH FINGERS', pts: 190, mass: 0.3, shape: ['cuboid', 0.085, 0.02, 0.06] },
+  peas: { name: 'FROZEN PEAS', pts: 150, mass: 0.9, shape: ['cuboid', 0.075, 0.03, 0.105] },
+  bananas: { name: 'BANANAS', pts: 140, mass: 0.9, shape: ['cuboid', 0.1, 0.045, 0.06] },
+  crumpets: { name: 'CRUMPETS', pts: 160, mass: 0.35, shape: ['cuboid', 0.055, 0.045, 0.055] },
+  squash: { name: 'ORANGE SQUASH', pts: 210, mass: 1.1, shape: ['cuboid', 0.048, 0.12, 0.048] },
+  scotchegg: { name: 'SCOTCH EGGS', pts: 550, mass: 0.3, shape: ['cuboid', 0.08, 0.04, 0.05], bargain: true },
+  trifle: { name: 'A TRIFLE', pts: 700, mass: 0.8, shape: ['cuboid', 0.075, 0.05, 0.075], bargain: true },
+  porkpie: { name: 'A PORK PIE', pts: 600, mass: 0.5, shape: ['cuboid', 0.06, 0.035, 0.06], bargain: true },
+  quiche: { name: 'HALF A QUICHE', pts: 650, mass: 0.4, shape: ['cuboid', 0.095, 0.022, 0.06], bargain: true },
   // not on anybody's list: the thing from the middle aisle. It stands up in the basket and faces the way it is going.
   gnome: { name: 'GARDEN GNOME', pts: 1000, mass: 3, shape: ['cuboid', 0.09, 0.2, 0.08], stand: true, goal: 'aisle' },
 };
@@ -137,6 +153,21 @@ export function makeItemMesh(k) {
     for (const x of [-0.063, 0, 0.063]) B.add(GEO.box, M(x, 0.05, 0, -0.1, -0.3, 0, 0.013, 0.009, 0.063), 0x9b521a);
     for (const x of [-0.114, 0.114]) B.add(GEO.cyl8, M(x, 0.006, 0, 0, 0, Math.PI / 2, 0.03, 0.006, 0.029), 0x975335);
   }
+  else if (k === 'beans') { const m = new T.Mesh(GEO.cyl12, lblMat('beans')); m.scale.set(0.045, 0.11, 0.045); g.add(m); for (const y of [-0.057, 0.057]) B.add(GEO.cyl12, M(0, y, 0, 0, 0, 0, 0.046, 0.006, 0.046), 0xc9ccd0); }
+  else if (k === 'bread') { const m = new T.Mesh(GEO.box, lblMat('bread')); m.scale.set(0.11, 0.1, 0.24); m.position.y = -0.015; g.add(m); B.add(GEO.cyl12, M(0, 0.035, 0, 0, 0, Math.PI / 2, 0.055, 0.24, 0.045), 0xf6f6f2); B.add(GEO.box, M(0, 0.0, 0.13, 0, 0, 0, 0.04, 0.03, 0.03), 0x1d4f9c); }
+  else if (k === 'teabags') { const m = new T.Mesh(GEO.box, lblMat('teabags')); m.scale.set(0.14, 0.1, 0.1); g.add(m); }
+  else if (k === 'eggs') { B.add(GEO.box, M(0, -0.012, 0, 0, 0, 0, 0.16, 0.055, 0.11), 0xb9b2a4); for (let i = 0; i < 6; i++) B.add(GEO.sph, M(-0.05 + (i % 3) * 0.05, 0.02, -0.027 + Math.floor(i / 3) * 0.054, 0, 0, 0, 0.026, 0.02, 0.026), 0xa9a294); const t = new T.Mesh(new T.PlaneGeometry(0.15, 0.045), lblMat('eggs')); t.position.set(0, -0.012, 0.0555); g.add(t); }
+  else if (k === 'cucumber') { B.add(GEO.cyl8, M(0, 0, 0, 0, 0, Math.PI / 2, 0.026, 0.31, 0.026), 0x2f6a2a); for (const sx of [-1, 1]) B.add(GEO.sph, M(sx * 0.155, 0, 0, 0, 0, 0, 0.022, 0.024, 0.024), 0x2f6a2a); B.add(GEO.cyl8, M(0, 0, 0, 0, 0, Math.PI / 2, 0.028, 0.2, 0.028), 0x8fbf7a); } // (in its plastic, most of the way along)
+  else if (k === 'biscuits') { const m = new T.Mesh(GEO.cyl12, lblMat('biscuits')); m.scale.set(0.038, 0.22, 0.038); m.rotation.z = Math.PI / 2; g.add(m); for (const sx of [-1, 1]) B.add(GEO.cone8, M(sx * 0.118, 0, 0, 0, 0, -sx * Math.PI / 2, 0.038, 0.02, 0.038), 0x9a3a1a); }
+  else if (k === 'fishfingers') { const m = new T.Mesh(GEO.box, lblMat('fishfingers')); m.scale.set(0.17, 0.04, 0.12); g.add(m); const top = new T.Mesh(new T.PlaneGeometry(0.17, 0.12), lblMat('fishfingers')); top.rotation.x = -Math.PI / 2; top.position.y = 0.0205; g.add(top); }
+  else if (k === 'peas') { const m = new T.Mesh(GEO.box, lblMat('peas')); m.scale.set(0.15, 0.06, 0.21); g.add(m); B.add(GEO.sph, M(0, 0.02, 0, 0, 0, 0, 0.075, 0.025, 0.1), 0x2f8a3a); const top = new T.Mesh(new T.PlaneGeometry(0.15, 0.21), lblMat('peas')); top.rotation.x = -Math.PI / 2; top.position.y = 0.046; g.add(top); }
+  else if (k === 'bananas') { for (let i = 0; i < 4; i++) { const a = (i - 1.5) * 0.18; B.add(GEO.sph, M(0, (i % 2) * 0.012, (i - 1.5) * 0.028, 0, a, Math.PI / 2 + 0.25, 0.024, 0.1, 0.024), 0xf2d23a); } B.add(GEO.cyl8, M(-0.1, 0.01, 0, 0, 0, Math.PI / 2, 0.012, 0.04, 0.03), 0x6a5a2a); }
+  else if (k === 'crumpets') { const m = new T.Mesh(GEO.box, lblMat('crumpets')); m.scale.set(0.11, 0.09, 0.11); g.add(m); }
+  else if (k === 'squash') { const m = new T.Mesh(GEO.cyl12, lblMat('squash')); m.scale.set(0.048, 0.2, 0.048); m.position.y = -0.02; g.add(m); B.add(GEO.cone8, M(0, 0.1, 0, 0, 0, 0, 0.048, 0.05, 0.048), 0xf08a1a); B.add(GEO.cyl8, M(0, 0.135, 0, 0, 0, 0, 0.018, 0.025, 0.018), 0x2f8a3a); }
+  else if (k === 'scotchegg') { B.add(GEO.box, M(0, -0.025, 0, 0, 0, 0, 0.16, 0.025, 0.1), 0x1c1c1e); for (const sx of [-1, 1]) B.add(GEO.sph, M(sx * 0.04, 0.012, 0, 0, 0, 0, 0.038, 0.036, 0.042), 0xa8682a); B.add(GEO.box, M(0, 0.002, 0, 0, 0, 0, 0.162, 0.06, 0.102), 0xffffff); }
+  else if (k === 'trifle') { B.add(GEO.cyl12, M(0, -0.03, 0, 0, 0, 0, 0.065, 0.04, 0.065), 0xc8202a); B.add(GEO.cyl12, M(0, 0.005, 0, 0, 0, 0, 0.07, 0.03, 0.07), 0xf2d04a); B.add(GEO.cyl12, M(0, 0.03, 0, 0, 0, 0, 0.072, 0.022, 0.072), 0xfaf6ee); B.add(GEO.sph, M(0, 0.048, 0, 0, 0, 0, 0.012, 0.012, 0.012), 0xc8102e); }
+  else if (k === 'porkpie') { B.add(GEO.cyl12, M(0, 0, 0, 0, 0, 0, 0.058, 0.06, 0.058), 0xc9873a); B.add(GEO.cyl12, M(0, 0.031, 0, 0, 0, 0, 0.062, 0.012, 0.062), 0xb8762e); B.add(GEO.cyl8, M(0, 0.037, 0, 0, 0, 0, 0.01, 0.004, 0.01), 0x6a3a1a); }
+  else if (k === 'quiche') { B.add(GEO.cyl16, M(0, 0, 0, 0, 0, 0, 0.095, 0.035, 0.095), 0xd6a560); B.add(GEO.cyl16, M(0, 0.006, 0, 0, 0, 0, 0.085, 0.03, 0.085), 0xf2d05a); B.add(GEO.box, M(0.052, 0.006, 0, 0, 0, 0, 0.1, 0.04, 0.2), 0x9fb7c8); } // (half of one: the other half is a square of cling film)
   else if (k === 'gnome') {
     // boots at the bottom (y = -0.2), the point of his hat at the top; he faces -z, which is the trolley's front
     B.add(GEO.cyl8, M(0, -0.175, 0, 0, 0, 0, 0.085, 0.05, 0.075), 0x4a3626);

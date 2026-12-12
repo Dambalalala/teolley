@@ -1,10 +1,10 @@
-import { C } from './core.js?v=dave2';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave2';
+import { C } from './core.js?v=dave3';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave3';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=dave2';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave2';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave2';
-import { makeTrolley, makeCar } from './models.js?v=dave2';
+import { addRamp, rampPower, signPost } from './course.js?v=dave3';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave3';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave3';
+import { makeTrolley, makeCar } from './models.js?v=dave3';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -590,7 +590,7 @@ function roundabout(scene) {
   }
   W.roundabout = { x: c.x, z: c.z, r: R0, top: base + 0.16 + top };
   // pickups on the island
-  W.pickups.push({ k: 'pineapple', x: c.x, y: base + KH + top + 0.97, z: c.z });
+  W.pickups.push({ k: 'pineapple', x: c.x, y: base + KH + top + 0.97, z: c.z, list: 'bargain' });
 }
 // green spaces around the roundabout and the allotments
 function greens(scene) {
@@ -747,7 +747,7 @@ function bottomScenery(scene) {
     const pickupProgress = 0.74;
     const milk = BW(0, lf + length * (pickupProgress - 0.5));
     const rampY = height * pickupProgress ** rampPower(length, height, lipDeg);
-    W.pickups.push({ k: 'milk', x: milk.x, y: rampY + 0.85, z: milk.z, reach: 1.5 });
+    W.pickups.push({ k: 'milk', x: milk.x, y: rampY + 0.85, z: milk.z, reach: 1.5, list: 'plain' });
     const pc = BW(POND.lx, POND.lf);
     for (let k = 0; k < 70; k++) { const a = r() * TAU, rr = 1.0 + r() * 0.12, lx = POND.lx + Math.cos(a) * POND.rx * rr, lf = POND.lf + Math.sin(a) * POND.rz * rr; if (Math.abs(lx) < 4 && lf < POND.lf) continue; const p = BW(lx, lf); for (let j = 0; j < 3; j++) L.add(GEO.cone8, M(p.x + (r() - 0.5) * 0.5, botH(lx, lf) + 0.5, p.z + (r() - 0.5) * 0.5, (r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3, 0.05, 1.1 + r() * 0.5, 0.05), pick(r, [0x5a7a35, 0x6a8a3e, 0x4c6a2e])); }
     for (let k = 0; k < 12; k++) { const a = r() * TAU, rr = 0.3 + r() * 0.5; const p = BW(POND.lx + Math.cos(a) * POND.rx * rr, POND.lf + Math.sin(a) * POND.rz * rr); L.add(GEO.cyl12, M(p.x, POND.water + 0.02, p.z, 0, 0, 0, 0.45, 0.02, 0.45), 0x4c8a3a); }
@@ -777,7 +777,7 @@ function bottomScenery(scene) {
 // ---------------- shopping placement ----------------
 function placePickups() {
   // The remaining shopping, placed on the hill.
-  const add = (k, x, y, z) => W.pickups.push({ k, x, y, z });
+  const add = (k, x, y, z) => W.pickups.push({ k, x, y, z, list: 'plain' }); // (list: a spot on the shopping list, what goes on it chosen afresh each run)
   { const p = P(136, -1.04, 1.17); add('loo', p.x, p.y, p.z); } // road hump on the hill
   { const S = SKIP, c = P(S.s + S.len / 2, S.d), g = (prof(S.s + S.len / 2 + 1, S.d) - prof(S.s + S.len / 2 - 1, S.d)) / 2, p = wp(frame(c.x, c.y, c.z, -c.th, Math.atan(g)), 0, S.h + 0.5, S.len / 2 - 0.3); add('tampons', p.x, p.y, p.z); } // over the top of the boards, at the rim of the skip
   // pineapple: on the roundabout island (placed with the island); sausage roll: off the car transporter (extras)

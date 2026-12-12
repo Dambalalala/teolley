@@ -1,5 +1,5 @@
-import { C } from './core.js?v=dave2';
-import { rng } from './util.js?v=dave2';
+import { C } from './core.js?v=dave3';
+import { rng } from './util.js?v=dave3';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -161,6 +161,16 @@ export function labelTex(kind) {
     else if (kind === 'reduced') { g.clearRect(0, 0, w, h); g.fillStyle = '#ffd21f'; g.beginPath(); g.ellipse(64, 32, 62, 30, 0, 0, 7); g.fill(); g.fillStyle = '#c4161c'; g.textAlign = 'center'; g.font = `700 22px ${FONT}`; g.fillText('REDUCED', 64, 30); g.font = `700 14px ${FONT}`; g.fillText('TO CLEAR', 64, 48); }
     else if (kind === 'plate') { fill(g, w, h, '#f26a1b'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'SPENDWELLS', 64, 34, 116, 28, DISP, '400'); }
     else if (kind === 'tampons') { fill(g, w, h, '#f4f6f8'); g.fillStyle = '#2aa3a0'; g.fillRect(0, 40, w, 24); g.fillStyle = '#1d3d6f'; g.textAlign = 'center'; g.font = `700 19px ${FONT}`; g.fillText('TAMPONS', 64, 28); g.fillStyle = '#fff'; g.font = `700 13px ${FONT}`; g.fillText('REGULAR · 20', 64, 56); }
+    // (the rest of the shop: each is a wrapper, drawn flat, and wrapped round or laid on whatever shape it goes on)
+    else if (kind === 'beans') { fill(g, w, h, '#2f9a96'); g.fillStyle = '#f4efe2'; g.beginPath(); g.ellipse(64, 32, 44, 24, 0, 0, 7); g.fill(); g.fillStyle = '#d2472a'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'BAKED', 64, 24, 80, 15, FONT, '700'); textFit(g, 'BEANS', 64, 41, 80, 18, FONT, '700'); }
+    else if (kind === 'bread') { fill(g, w, h, '#f6f6f2'); g.fillStyle = '#1d4f9c'; g.fillRect(0, 14, w, 34); g.fillStyle = '#e03030'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(8 + i * 14, 56, 4, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'THICK SLICED WHITE', 64, 31, 118, 18, FONT, '700'); }
+    else if (kind === 'teabags') { fill(g, w, h, '#b8202a'); g.fillStyle = '#f2e6c8'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'TEA BAGS', 64, 24, 110, 22, DISP, '400'); textFit(g, '240 · EXTRA STRONG', 64, 48, 110, 13, FONT, '700'); }
+    else if (kind === 'biscuits') { fill(g, w, h, '#f2c84a'); g.fillStyle = '#9a3a1a'; g.fillRect(0, 0, w, 10); g.fillRect(0, 54, w, 10); g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'CUSTARD CREAMS', 64, 32, 116, 20, FONT, '700'); }
+    else if (kind === 'fishfingers') { fill(g, w, h, '#1f4fa0'); g.fillStyle = '#f6a21e'; g.fillRect(10, 40, 108, 14); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'FISH FINGERS', 64, 22, 112, 20, FONT, '700'); g.fillStyle = '#1f4fa0'; textFit(g, '10 · FROM THE FREEZER', 64, 47, 100, 11, FONT, '700'); }
+    else if (kind === 'peas') { fill(g, w, h, '#2f8a3a'); g.fillStyle = '#7ed06a'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(10 + (i % 7) * 18, 44 + Math.floor(i / 7) * 12, 6, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'GARDEN PEAS', 64, 18, 110, 20, FONT, '700'); }
+    else if (kind === 'crumpets') { fill(g, w, h, '#f3ead8'); g.fillStyle = '#c98a3a'; for (let i = 0; i < 6; i++) g.fillRect(14 + i * 17, 28, 14, 30); g.fillStyle = '#7a3a1a'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'CRUMPETS · 6', 64, 14, 110, 18, FONT, '700'); }
+    else if (kind === 'squash') { fill(g, w, h, '#f4f1e6'); g.fillStyle = '#f08a1a'; g.beginPath(); g.arc(64, 34, 22, 0, 7); g.fill(); g.fillStyle = '#2f8a3a'; g.fillRect(60, 8, 8, 8); g.fillStyle = '#1d3d6f'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'ORANGE', 24, 34, 40, 14, FONT, '700'); textFit(g, 'SQUASH', 104, 34, 40, 14, FONT, '700'); }
+    else if (kind === 'eggs') { fill(g, w, h, '#b9b2a4'); g.fillStyle = '#5a5a4a'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, '6 FREE RANGE EGGS', 64, 32, 116, 18, FONT, '700'); }
     else if (kind === 'plateH') { fill(g, w, h, '#0c5a37'); g.fillStyle = '#ffd21f'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'HARRISONS', 64, 34, 116, 28, DISP, '400'); }
     else if (kind === 'plateAu') { fill(g, w, h, '#111'); g.fillStyle = '#e6bb4e'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, '24 CARAT', 64, 34, 118, 26, DISP, '400'); }
     else if (kind === 'plateP') { fill(g, w, h, '#7a2f24'); g.fillStyle = '#efe2c2'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'EST. 1987', 64, 34, 118, 26, DISP, '400'); }

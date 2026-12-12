@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave2';
-import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=dave2';
-import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=dave2';
+import { C } from './core.js?v=dave3';
+import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=dave3';
+import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=dave3';
 const T = C.T;
 
 // ---------------- speed bump in the Harrisons car park ----------------
@@ -67,7 +67,7 @@ function transporter() {
   box(Lt - 3.1, Lt - 0.15, 0, 2.42, 1.18, 'LORRY CAB'); box(8.0, Lt - 3.1, 0, 1.05, 1.15, 'LORRY');
   W.nearTargets.push({ x: (pr[0] + pf[0]) / 2, z: (pr[2] + pf[2]) / 2, r: 9, kind: 'LORRY', box: { hx: 1.25, hz: Lt / 2, yaw: -Rm.th } });
   const pickup = Lt * 0.65, [x, y, z] = at(pickup, dc + 0.15, hAt(pickup) + 0.92);
-  W.pickups.push({ k: 'sausage', x, y, z, reach: 1.08 });
+  W.pickups.push({ k: 'sausage', x, y, z, reach: 1.08, list: 'bargain' });
 }
 
 // ---------------- embankments round the Spendwells car park ----------------

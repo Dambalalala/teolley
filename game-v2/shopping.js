@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=dave2';
-import { TAU } from './util.js?v=dave2';
-import { ITEMS, makeItemMesh } from './models.js?v=dave2';
+import { C, G, ig, ALL } from './core.js?v=dave3';
+import { TAU } from './util.js?v=dave3';
+import { ITEMS, makeItemMesh } from './models.js?v=dave3';
 const T = C.T;
 
 // Floating pickups along the route, and the shopping in the basket. The shopping rides in the basket as part of the
@@ -21,6 +21,7 @@ export class Shopping {
     }
   }
   reset() {
+    C.world.pickups.forEach((sp, i) => { const p = this.pickups[i]; if (p && p.k !== sp.k) { p.g.remove(p.m); p.k = sp.k; p.m = makeItemMesh(sp.k); p.m.scale.setScalar(2.3); p.g.add(p.m); } }); // (a new list: new things on the spots)
     for (const p of this.pickups) { p.taken = false; p.g.visible = true; }
     for (const it of this.items) this.removeItem(it);
     this.items = []; this.lift = 0;

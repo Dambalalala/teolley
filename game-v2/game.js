@@ -1,13 +1,19 @@
-import { C } from './core.js?v=dave2';
-import { clamp, lerp, angDiff } from './util.js?v=dave2';
-import { ITEMS, VARIANTS } from './models.js?v=dave2';
-import { Trolley } from './trolley.js?v=dave2';
+import { C } from './core.js?v=dave3';
+import { clamp, lerp, angDiff } from './util.js?v=dave3';
+import { ITEMS, VARIANTS } from './models.js?v=dave3';
+import { Trolley } from './trolley.js?v=dave3';
 
-import { grumbleton } from './levels/grumbleton.js?v=dave2';
+import { grumbleton } from './levels/grumbleton.js?v=dave3';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
-export const LIST_NAMES = { pineapple: 'Pineapple', sausage: 'Sausage roll', milk: 'Milk', tampons: 'Tampons', loo: 'Loo roll' };
+export const LIST_NAMES = { pineapple: 'Pineapple', sausage: 'Sausage roll', milk: 'Milk', tampons: 'Tampons', loo: 'Loo roll',
+  beans: 'Beans', bread: 'Bread', teabags: 'Tea bags', eggs: 'Eggs', cucumber: 'Cucumber', biscuits: 'Custard creams', fishfingers: 'Fish fingers',
+  peas: 'Frozen peas', bananas: 'Bananas', crumpets: 'Crumpets', squash: 'Squash', scotchegg: 'Scotch eggs', trifle: 'Trifle', porkpie: 'Pork pie', quiche: 'Quiche' };
+// What can be on the list. Each spot on the hill takes one of the ordinary things, or (the two hardest to get to) one
+// of the reduced ones, and a new list is written out for every run.
+const PLAIN = ['milk', 'loo', 'tampons', 'beans', 'bread', 'teabags', 'eggs', 'cucumber', 'biscuits', 'fishfingers', 'peas', 'bananas', 'crumpets', 'squash'];
+const BARGAIN = ['pineapple', 'sausage', 'scotchegg', 'trifle', 'porkpie', 'quiche'];
 const SPIN_NAMES = ['', '180', '360', '540', '720', 'THE 900', '1080', '1260', '1440'];
 // What a spin, a flip, or both in one jump are called.
 //   Spins go by their degrees, as they do in every game of this sort (and two and a half turns is THE 900).
@@ -400,8 +406,15 @@ export class Game {
     this.shake = 0; this.flash = 0;
     C.trolley.reset(C.world.start); C.camera.userData.snap = true;
   }
+  // a new list: something different on each spot on the hill, in the order you come to them
+  newList() {
+    const spots = C.world.pickups.filter(p => p.list), used = new Set(), hat = { plain: [...PLAIN], bargain: [...BARGAIN] };
+    for (const p of spots) { const h = hat[p.list]; let k; do { k = h.splice(Math.floor(Math.random() * h.length), 1)[0]; } while (used.has(k) && h.length); used.add(k); p.k = k; }
+    this.level.shopping = [...spots].sort((a, b) => C.world.locate(a.x, a.z, {}).s - C.world.locate(b.x, b.z, {}).s).map(p => p.k);
+  }
   startRun() {
     if (!C.world) return;
+    this.newList();
     C.audio.init(); C.audio.newRun(this.run ? this.run.time : 99); // a song for the run
     C.select.close(false); this.ensureTrolley(); this.resetWorld(); this.resetRun();
     this.msgs = []; this.pops = []; this.bankPop = null; this.lostPop = null;
