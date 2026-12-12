@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave12';
-import { fmt } from './util.js?v=dave12';
-import { LIST_NAMES } from './game.js?v=dave12';
+import { C } from './core.js?v=dave13';
+import { fmt } from './util.js?v=dave13';
+import { LIST_NAMES } from './game.js?v=dave13';
 const ITEM_NAMES = { gnome: 'Garden gnome' }; // things that can turn up in the basket without being on the list
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
@@ -41,7 +41,22 @@ export class UI {
   pushPad(spent) { if (spent === this.padSpent) return; this.padSpent = spent; $('tG').classList.toggle('spent', spent); }
   // (the thumb pads stand aside while the trolley is being put away: there is nothing for them to do)
   awayPads(on) { if (on === this.padsAway) return; this.padsAway = on; $('touch').classList.toggle('away', on); }
-  refreshTouch() { const on = C.touch && (this.cur === 'hud'); $('touch').classList.toggle('hidden', !on); document.querySelectorAll('.only-keys').forEach(e => e.classList.toggle('hidden', !!C.touch)); }
+  // TAP TO START (PRESS ANY KEY with a keyboard), over the trolley waiting in the car park. The tap is what lets the
+  // sound start, and on a phone that is only as the finger lifts, so it is the lift that is waited for; a key, or a
+  // mouse button, counts as it goes down. The pads stay out of the way until then.
+  gate() {
+    C.gate = true; const el = $('tap'); el.querySelector('span').textContent = C.touch ? 'TAP TO START' : 'PRESS ANY KEY'; el.classList.remove('hidden'); this.refreshTouch();
+    const go = e => {
+      if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return; // (a finger: wait for the lift)
+      if (e.type === 'keydown' && (e.key === 'Escape' || e.metaKey || e.ctrlKey || e.altKey)) return;
+      for (const [type, target] of handlers) target.removeEventListener(type, go, true);
+      C.gate = false; C.armed = true; el.classList.add('hidden');
+      C.audio.init(); C.audio.fromTheTop(); this.refreshTouch();
+    };
+    const handlers = [['pointerup', el], ['pointerdown', el], ['keydown', window]];
+    for (const [type, target] of handlers) target.addEventListener(type, go, true);
+  }
+  refreshTouch() { const on = C.touch && (this.cur === 'hud') && !C.gate; $('touch').classList.toggle('hidden', !on); document.querySelectorAll('.only-keys').forEach(e => e.classList.toggle('hidden', !!C.touch)); }
   listHTML(R) {
     const li = (label, done, pts) => `<li${done ? ' class="done"' : ''}><span>${esc(label)}</span>${pts ? `<small>+${fmt(pts)}</small>` : ''}</li>`;
     const level = C.game.level;

@@ -1,4 +1,4 @@
-import { C } from './core.js?v=dave12';
+import { C } from './core.js?v=dave13';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 
@@ -113,7 +113,7 @@ export class Input {
   }
   // sample the controls for this physics substep
   sample() {
-    const on = C.game && (C.game.state === 'run' || C.game.state === 'push') && !C.game.paused;
+    const on = C.game && (C.game.state === 'run' || C.game.state === 'push') && !C.game.paused && !C.gate;
     for (const k of CONTROL_KEYS) this.ctl[k] = on && (this.k[k] || this.t[k]);
     this.ctl.hop = on && this.hopQ; this.hopQ = false;
     this.ctl.pushTap = on && this.pushQ; this.pushQ = false;

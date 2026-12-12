@@ -5,10 +5,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trolley</title>
+<meta name="description" content="Ride a shopping trolley down a British hill. Tricks, a shopping list, and the trolley goes back to Spendwells.">
+<!-- what a shared link shows (Reddit, WhatsApp and the like read these; search engines are still told to keep out, above) -->
+<meta property="og:title" content="TROLLEY">
+<meta property="og:description" content="Ride a shopping trolley down a British hill. Tricks, a shopping list, and the trolley goes back to Spendwells.">
+<meta property="og:image" content="https://trolley.dantarcti.ca/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=dave12">
+<link rel="modulepreload" href="game-v2/main.js?v=dave13">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -80,6 +89,12 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .selNav .btn{margin-left:8px}
 .selKeys{font-size:16px;line-height:1;opacity:.85;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
 #fade{position:fixed;inset:0;background:#0c0c0e;opacity:0;pointer-events:none;z-index:4}
+#tap{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding-bottom:calc(22% + var(--safe-b));touch-action:none;cursor:pointer;outline:none}
+#tap>span{font-family:var(--display);font-weight:400;font-size:clamp(16px,5vw,32px);--fp:3px;animation:tapBlink 1.1s steps(1) infinite}
+#tap .keys{position:static;margin:0;display:grid;grid-template-columns:repeat(4,max-content);gap:8px 20px}
+@media (min-aspect-ratio:1/1){#tap{justify-content:flex-start;padding-top:40vh;padding-bottom:0}}
+@keyframes tapBlink{0%,70%{opacity:1}70.01%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#tap span{animation:none}}
 
 .btn{font-family:var(--display);font-size:16px;line-height:1;text-transform:uppercase;padding:12px 16px;background:var(--yellow);color:var(--ink);border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
 .btn.alt{background:var(--paper)}
@@ -210,6 +225,8 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <canvas id="hud" aria-hidden="true"></canvas>
 
 <div id="fade"></div>
+<!-- The first tap (or key) is waited for before play: a browser only lets sound start on one, and on a phone only as the finger lifts -->
+<div id="tap" class="hidden" role="button" tabindex="0" aria-label="Start"><span class="metal">TAP TO START</span><p class="keys only-keys"><span><kbd>W</kbd> push</span><span><kbd>S</kbd> stop</span><span><kbd>A</kbd><kbd>D</kbd> steer</span><span><kbd>Space</kbd> hop</span></p></div>
 <div id="select" class="screen hidden" role="dialog" aria-label="Choose a trolley">
   <h2 class="logo metal">Trolley select</h2>
   <div class="keys only-keys" aria-label="Controls">
@@ -265,6 +282,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=dave12"></script>
+<script type="module" src="game-v2/main.js?v=dave13"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-import { C } from './core.js?v=dave12';
-import { clamp } from './util.js?v=dave12';
+import { C } from './core.js?v=dave13';
+import { clamp } from './util.js?v=dave13';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -123,6 +123,8 @@ export class Audio {
   // ---------- music ----------
   // One sequencer. A tune says how fast it goes, how loud each of its five layers is for a given intensity (how fast
   // the trolley is going) and what to play on each step, and it goes round and round until another is put on.
+  // the song from its first bar (for when the sound is let through a moment after the run began)
+  fromTheTop() { if (this.ok) { this.step = 0; this.next = this.ctx.currentTime + 0.25; } }
   startMusic() {
     const A = this.ctx; this.step = 0; this.next = A.currentTime + 0.1;
     this.layers = []; for (let k = 0; k < 5; k++) { const g = A.createGain(); g.gain.value = 0; g.connect(this.musBus); this.layers.push(g); }

@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave12';
-import { clamp, fmt } from './util.js?v=dave12';
-import { LIST_NAMES } from './game.js?v=dave12';
+import { C } from './core.js?v=dave13';
+import { clamp, fmt } from './util.js?v=dave13';
+import { LIST_NAMES } from './game.js?v=dave13';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -130,7 +130,7 @@ export class HUD {
     // (the number is gold while PUSH is adding to it, so the button can be seen to be doing something)
     if (!(tr && tr.parking)) { // (no speed to read while it is being put away)
       const shoved = tr && tr.pushing;
-      const up = C.touch ? (C.padSize || 64) + 10 : 0; // (on a phone: just above the row of thumb pads)
+      const up = C.touch && H > W ? (C.padSize || 64) + 10 : 0; // (on a phone held upright: just above the row of thumb pads; held sideways the middle is free)
       this.text(String(mph), mid, H - bottom - pad - lift - up - (small ? 36 : 48), 'd', speedSize, null, 'center', { metal: shoved ? GOLD : mph > 30 ? HOT : STEEL });
       this.text('MPH', mid, H - bottom - pad - lift - up - 8, 'l', 16, PAPER, 'center');
     }

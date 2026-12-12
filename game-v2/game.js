@@ -1,9 +1,9 @@
-import { C } from './core.js?v=dave12';
-import { clamp, lerp, angDiff } from './util.js?v=dave12';
-import { ITEMS, VARIANTS } from './models.js?v=dave12';
-import { Trolley } from './trolley.js?v=dave12';
+import { C } from './core.js?v=dave13';
+import { clamp, lerp, angDiff } from './util.js?v=dave13';
+import { ITEMS, VARIANTS } from './models.js?v=dave13';
+import { Trolley } from './trolley.js?v=dave13';
 
-import { grumbleton } from './levels/grumbleton.js?v=dave12';
+import { grumbleton } from './levels/grumbleton.js?v=dave13';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -420,6 +420,7 @@ export class Game {
     this.state = 'push'; this.pushT = C.world.carParkCamera ? Infinity : 2.4; this.paused = false; this.slowmo = 0; // (the clock starts as the trolley leaves the car park, however long it waits there)
     if (C.pace) { C.pace.frames = 0; C.pace.time = 0; C.pace.slow = 0; }
     C.ui.show('hud');
+    if (!C.armed) C.ui.gate(); // (the first run of a visit waits for a tap or a key, which is what lets the sound start)
   }
   beginRun() {
     if (this.state !== 'push') return; this.state = 'run';

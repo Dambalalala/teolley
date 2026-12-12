@@ -1,10 +1,10 @@
-import { C } from './core.js?v=dave12';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave12';
+import { C } from './core.js?v=dave13';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave13';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=dave12';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave12';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave12';
-import { makeTrolley, makeCar } from './models.js?v=dave12';
+import { addRamp, rampPower, signPost } from './course.js?v=dave13';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave13';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave13';
+import { makeTrolley, makeCar } from './models.js?v=dave13';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -811,19 +811,23 @@ function billboard(scene, s, side, draw, name) {
     bx(L, F, 0.7, 0.06, 0.06, wall + sx * 0.4, cy0 + bh / 2 + 0.3, cz + dz, 0x2a2e33);
     bx(L, F, 0.26, 0.12, 0.4, wall + sx * 0.75, cy0 + bh / 2 + 0.27, cz + dz, 0x2a2e33);
   }
-  const tex = typeof draw === 'string' ? new T.TextureLoader().load(draw, t => { t.anisotropy = 8; t.needsUpdate = true; }) : signTex(1024, 512, draw);
+  let tex;
+  if (typeof draw === 'string') { // (a picture: fetched as part of loading the level, so it is up before the game starts)
+    tex = new T.Texture(); tex.anisotropy = 8;
+    W.loads.push(new T.ImageLoader().loadAsync(draw).then(img => { tex.image = img; tex.needsUpdate = true; }).catch(e => console.warn('Billboard picture missing', draw, e)));
+  } else tex = signTex(1024, 512, draw);
   const m = new T.Mesh(new T.PlaneGeometry(bw, bh), new T.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 }));
   m.name = name; m.applyMatrix4(FM(F, wall + sx * 0.15, cy0, cz, 0, sx * Math.PI / 2, 0)); scene.add(m);
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave12', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave12', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave13', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave13', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave12', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave13', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {
-  W.dyn = []; W.peds = []; W.wobblers = []; W.cars = [];
+  W.dyn = []; W.peds = []; W.wobblers = []; W.cars = []; W.loads = []; // (loads: pictures still on their way; the level waits for them)
   topScenery(scene);
   terraces(scene);
   billboards(scene);
