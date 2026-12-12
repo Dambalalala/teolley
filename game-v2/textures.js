@@ -1,5 +1,5 @@
-import { C } from './core.js?v=post1';
-import { rng } from './util.js?v=post1';
+import { C } from './core.js?v=dave1';
+import { rng } from './util.js?v=dave1';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -32,7 +32,6 @@ const TX = {};
 export function buildTextures() {
   TX.asphalt = asphalt(1, '#595b5d', ['#444647', '#656664', '#797771', '#6c6c6a', '#4c4d4b']);
   TX.tarmac = asphalt(12, '#494b4d', ['#3e4041', '#575859', '#62615e', '#484949']);
-  TX.gravel = asphalt(31, '#dccfa6', ['#c9ba8e', '#e9dfbd', '#cdbf96', '#bbad84', '#f0e8cc']); // (the buff gravel of a park's broad walk)
   TX.pavement = ctex(128, 128, (g, w, h) => {
     fill(g, w, h, '#8e8b82');
     const r = rng(9), colours = ['#b0aea6', '#a9a7a0', '#b3b0a7', '#a6a49d'];
@@ -78,11 +77,6 @@ export function buildTextures() {
   });
   TX.wire = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e8e8ea'; for (let i = 0; i < 64; i += 8) { g.fillRect(i, 0, 2, h); g.fillRect(0, i, w, 2); } }, { nearest: false });
   TX.mesh = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#d8dcd6'; for (let i = 0; i < 64; i += 16) { g.fillRect(i, 0, 2, h); g.fillRect(0, i, w, 2); } });
-  // diamond mesh (a garden trolley's sides) and iron railings: both see-through, and tinted by whatever they are put on
-  // netting, as on an aviary: fine, so that it thins to nothing with distance
-  TX.net = ctex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); for (let i = -128; i < 256; i += 32) { g.moveTo(i, 0); g.lineTo(i + 128, 128); g.moveTo(i, 128); g.lineTo(i + 128, 0); } g.stroke(); });
-  TX.diamond = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#f0f0f0'; g.lineWidth = 2.6; g.beginPath(); for (let i = -64; i < 128; i += 16) { g.moveTo(i, 0); g.lineTo(i + 64, 64); g.moveTo(i, 64); g.lineTo(i + 64, 0); } g.stroke(); });
-  TX.bars = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f0f0f0'; for (let x = 6; x < w; x += 16) { g.fillRect(x, 6, 4, h - 6); g.beginPath(); g.moveTo(x - 2, 9); g.lineTo(x + 2, 0); g.lineTo(x + 6, 9); g.fill(); } g.fillRect(0, 12, w, 4); g.fillRect(0, h - 8, w, 5); });
   TX.glass = ctex(32, 32, (g, w, h) => { fill(g, w, h, '#9fb9c4'); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(4, 30); g.lineTo(14, 2); g.lineTo(20, 2); g.lineTo(10, 30); g.fill(); });
   return TX;
 }
@@ -154,21 +148,6 @@ export function fascia(text, o = {}) {
   });
 }
 
-// the mark of the Royal Snail: a snail in a crown, going about its business at its own pace
-export function crownMark(g, x, y, s, col) {
-  g.fillStyle = col; g.fillRect(x - 9 * s, y, 18 * s, 4 * s);
-  g.beginPath(); g.moveTo(x - 9 * s, y); g.lineTo(x - 9 * s, y - 8 * s); g.lineTo(x - 4.5 * s, y - 3 * s); g.lineTo(x, y - 10 * s); g.lineTo(x + 4.5 * s, y - 3 * s); g.lineTo(x + 9 * s, y - 8 * s); g.lineTo(x + 9 * s, y); g.fill();
-  for (const dx of [-9, 0, 9]) { g.beginPath(); g.arc(x + dx * s, y - (dx ? 9 : 11.5) * s, 1.8 * s, 0, 7); g.fill(); }
-}
-export function snailMark(g, x, y, s, col = '#f6c81e') {
-  g.fillStyle = col; g.strokeStyle = col; g.lineCap = 'round';
-  g.beginPath(); g.ellipse(x + 2 * s, y + 9 * s, 17 * s, 4.2 * s, 0, 0, 7); g.fill();                  // the foot
-  g.beginPath(); g.ellipse(x + 15 * s, y + 3 * s, 4.4 * s, 7 * s, 0.5, 0, 7); g.fill();                // the neck and head
-  g.lineWidth = 1.5 * s; for (const [dx, dy] of [[19, -9], [24, -6]]) { g.beginPath(); g.moveTo(x + 17 * s, y - 1 * s); g.lineTo(x + dx * s, y + dy * s); g.stroke(); g.beginPath(); g.arc(x + dx * s, y + dy * s, 1.5 * s, 0, 7); g.fill(); }
-  g.beginPath(); g.arc(x - 2 * s, y, 10.5 * s, 0, 7); g.fill();                                        // the shell
-  g.strokeStyle = '#c8102e'; g.lineWidth = 1.7 * s; g.beginPath(); for (let a = 0; a < 11; a += 0.2) { const r = 0.85 * a * s, px = x - 2 * s + Math.cos(a) * r, py = y + Math.sin(a) * r; a ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
-  crownMark(g, x - 2 * s, y - 11 * s, 0.62 * s, col);
-}
 // shopping labels
 export function labelTex(kind) {
   return signTex(128, 64, (g, w, h) => {
@@ -177,25 +156,8 @@ export function labelTex(kind) {
     else if (kind === 'reduced') { g.clearRect(0, 0, w, h); g.fillStyle = '#ffd21f'; g.beginPath(); g.ellipse(64, 32, 62, 30, 0, 0, 7); g.fill(); g.fillStyle = '#c4161c'; g.textAlign = 'center'; g.font = `700 22px ${FONT}`; g.fillText('REDUCED', 64, 30); g.font = `700 14px ${FONT}`; g.fillText('TO CLEAR', 64, 48); }
     else if (kind === 'plate') { fill(g, w, h, '#f26a1b'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'SPENDWELLS', 64, 34, 116, 28, DISP, '400'); }
     else if (kind === 'tampons') { fill(g, w, h, '#f4f6f8'); g.fillStyle = '#2aa3a0'; g.fillRect(0, 40, w, 24); g.fillStyle = '#1d3d6f'; g.textAlign = 'center'; g.font = `700 19px ${FONT}`; g.fillText('TAMPONS', 64, 28); g.fillStyle = '#fff'; g.font = `700 13px ${FONT}`; g.fillText('REGULAR · 20', 64, 56); }
+    else if (kind === 'plateH') { fill(g, w, h, '#0c5a37'); g.fillStyle = '#ffd21f'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'HARRISONS', 64, 34, 116, 28, DISP, '400'); }
     else if (kind === 'plateAu') { fill(g, w, h, '#111'); g.fillStyle = '#e6bb4e'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, '24 CARAT', 64, 34, 118, 26, DISP, '400'); }
-    else if (kind === 'plateZ') { fill(g, w, h, '#1c4a33'); g.strokeStyle = '#efe6c8'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#efe6c8'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'PRIMSBURY ZOO', 64, 34, 108, 24, DISP, '400'); }
-    else if (kind === 'plateRS') { fill(g, w, h, '#c8102e'); snailMark(g, 24, 30, 1.2); g.fillStyle = '#f6c81e'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'ROYAL', 86, 20, 70, 22, FONT, '700'); textFit(g, 'SNAIL', 86, 44, 70, 22, FONT, '700'); }
-    // the post: fronts, then backs
-    else if (kind === 'postcard') { // the seaside, as posted from it
-      const sky = g.createLinearGradient(0, 0, 0, 40); sky.addColorStop(0, '#5fb4e6'); sky.addColorStop(1, '#bfe3f4'); g.fillStyle = sky; g.fillRect(0, 0, w, 40); g.fillStyle = '#2f86b8'; g.fillRect(0, 34, w, 12); g.fillStyle = '#edd9a0'; g.fillRect(0, 44, w, 20);
-      g.fillStyle = '#ffe168'; g.beginPath(); g.arc(104, 14, 9, 0, 7); g.fill(); g.fillStyle = '#d93a3a'; g.beginPath(); g.moveTo(22, 50); g.lineTo(36, 26); g.lineTo(50, 50); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(31, 50); g.lineTo(36, 26); g.lineTo(41, 50); g.fill();
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'WISH YOU WERE HERE', 64, 57, 118, 12, DISP, '400'); }
-    else if (kind === 'postcardB') { fill(g, w, h, '#f6f1e0'); g.fillStyle = '#9a9384'; g.fillRect(63, 6, 1, 52); for (let i = 0; i < 3; i++) g.fillRect(72, 30 + i * 9, 46, 1); g.fillStyle = '#5a6f9a'; for (let i = 0; i < 4; i++) g.fillRect(8, 14 + i * 9, 44 - (i % 2) * 12, 2); g.fillStyle = '#c8102e'; g.fillRect(104, 6, 16, 18); g.fillStyle = '#f6c81e'; g.fillRect(108, 10, 8, 10); }
-    else if (kind === 'loveletter' || kind === 'loveletterB') { fill(g, w, h, '#f7c6d6'); g.strokeStyle = '#e59ab5'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 36); g.lineTo(128, 0); g.stroke();
-      const hx = 64, hy = kind === 'loveletter' ? 34 : 30; g.fillStyle = '#d2203a'; g.beginPath(); g.moveTo(hx, hy + 12); g.bezierCurveTo(hx - 22, hy - 4, hx - 10, hy - 18, hx, hy - 6); g.bezierCurveTo(hx + 10, hy - 18, hx + 22, hy - 4, hx, hy + 12); g.fill();
-      if (kind === 'loveletterB') { g.fillStyle = '#a04a68'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'S.W.A.L.K.', 64, 54, 100, 12, FONT, '700'); } }
-    else if (kind === 'airmail' || kind === 'airmailB') { fill(g, w, h, '#fbfaf4'); for (let i = -8; i < 40; i++) { g.fillStyle = i % 2 ? '#c8102e' : '#1d4f9c'; for (const [x0, y0, hz] of [[i * 8, 0, 1], [i * 8, h - 6, 1]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + 5, y0); g.lineTo(x0 + 9, y0 + 6); g.lineTo(x0 + 4, y0 + 6); g.fill(); }
-        for (const x0 of [0, w - 6]) { g.beginPath(); g.moveTo(x0, i * 8); g.lineTo(x0 + 6, i * 8 + 4); g.lineTo(x0 + 6, i * 8 + 9); g.lineTo(x0, i * 8 + 5); g.fill(); } }
-      if (kind === 'airmail') { g.fillStyle = '#1d4f9c'; g.fillRect(12, 12, 46, 14); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'PAR AVION', 35, 20, 40, 10, FONT, '700'); g.fillStyle = '#c8102e'; g.fillRect(98, 12, 16, 18); g.fillStyle = '#7d8798'; for (let i = 0; i < 3; i++) g.fillRect(40, 34 + i * 7, 56, 2); } }
-    else if (kind === 'bill' || kind === 'billB') { fill(g, w, h, '#c4a273'); if (kind === 'bill') { g.fillStyle = '#f4f1e6'; g.fillRect(12, 28, 62, 24); g.fillStyle = '#5a5246'; for (let i = 0; i < 3; i++) g.fillRect(17, 33 + i * 6, 40 - i * 6, 2); g.save(); g.translate(92, 24); g.rotate(-0.2); g.strokeStyle = '#c4161c'; g.lineWidth = 2.5; g.strokeRect(-30, -11, 60, 22); g.fillStyle = '#c4161c'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'FINAL DEMAND', 0, 1, 54, 11, FONT, '700'); g.restore(); }
-      else { g.strokeStyle = '#a78758'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 30); g.lineTo(128, 0); g.stroke(); } }
-    else if (kind === 'sternletter' || kind === 'sternletterB') { fill(g, w, h, '#f1ead6'); if (kind === 'sternletter') { g.fillStyle = '#0f5a34'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `italic 700 13px Georgia,serif`; g.fillText('Dear Sir,', 12, 18); g.font = `italic 700 15px Georgia,serif`; g.fillText('REALLY.', 12, 38); g.fillRect(12, 46, 62, 2); g.fillRect(12, 50, 62, 2); g.fillStyle = '#c8102e'; g.fillRect(100, 8, 16, 18); }
-      else { g.strokeStyle = '#cfc5a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 34); g.lineTo(128, 0); g.stroke(); g.fillStyle = '#8f1016'; g.beginPath(); g.arc(64, 34, 9, 0, 7); g.fill(); } }
     else if (kind === 'plateP') { fill(g, w, h, '#7a2f24'); g.fillStyle = '#efe2c2'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'EST. 1987', 64, 34, 118, 26, DISP, '400'); }
   });
 }

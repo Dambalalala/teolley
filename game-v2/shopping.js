@@ -1,15 +1,12 @@
-import { C, G, ig, ALL } from './core.js?v=post1';
-import { TAU } from './util.js?v=post1';
-import { ITEMS, makeItemMesh } from './models.js?v=post1';
+import { C, G, ig, ALL } from './core.js?v=dave1';
+import { TAU } from './util.js?v=dave1';
+import { ITEMS, makeItemMesh } from './models.js?v=dave1';
 const T = C.T;
 
 // Floating pickups along the route, and the shopping in the basket. The shopping rides in the basket as part of the
 // trolley, rattling a little, and stays put however the trolley is thrown about. In a crash it is tipped out, and
 // only then does it become loose things for the physics to throw around.
 const SLOTS = [[-0.11, -0.2], [0.12, -0.15], [0, 0.08], [-0.12, 0.24], [0.11, 0.26]]; // where things sit on the basket floor (x, z)
-const STANDS = [[0, -0.2], [-0.13, 0.04], [0.13, 0.06], [0, 0.29]];             // and where the ones that stand up stand
-const CART_STANDS = [[0, 0.2], [-0.13, 0.33], [0.13, 0.08], [0.02, 0.4]];
-const FILES = [[-0.07, -0.42], [0.07, -0.37], [-0.06, -0.32], [0.08, -0.27], [0, -0.22]]; // and the post, stood up one behind another at the front
 export class Shopping {
   constructor() {
     this.pickups = []; this.items = []; // items: {k, mesh, state: 'basket' | 'loose', body, handle}
@@ -18,10 +15,9 @@ export class Shopping {
     this.ringMat = new T.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.85 });
     for (const sp of C.world.pickups) {
       const g = new T.Group(); g.position.set(sp.x, sp.y, sp.z); C.scene.add(g);
-      // shown bigger than life, so it can be seen coming: turning in the air over a ring, or (stand) on its feet on the ground, as big as it will be in the trolley
-      const m = makeItemMesh(sp.k); m.scale.setScalar(sp.stand ? 1.8 : 2.3); g.add(m);
-      const ring = sp.stand ? null : new T.Mesh(ringG, this.ringMat); if (ring) { ring.position.y = -0.45; g.add(ring); }
-      this.pickups.push({ k: sp.k, g, m, ring, x: sp.x, y: sp.y, z: sp.z, reach: sp.reach ?? 0.95, reachY: sp.reachY ?? sp.reach ?? 0.95, stand: !!sp.stand, taken: false, ph: Math.random() * TAU });
+      const m = makeItemMesh(sp.k); m.scale.setScalar(2.3); g.add(m); // shown bigger than life, so it can be seen coming
+      const ring = new T.Mesh(ringG, this.ringMat); ring.position.y = -0.45; g.add(ring);
+      this.pickups.push({ k: sp.k, g, m, ring, x: sp.x, y: sp.y, z: sp.z, reach: sp.reach ?? 0.95, taken: false, ph: Math.random() * TAU });
     }
   }
   reset() {
@@ -38,17 +34,12 @@ export class Shopping {
   addToBasket(k) {
     const tr = C.trolley, n = this.basketCount(), slot = SLOTS[n % SLOTS.length], layer = Math.floor(n / SLOTS.length);
     const mesh = makeItemMesh(k), y0 = tr.cargoFloor - 0.5 + ITEMS[k].shape[2] + 0.012 + layer * 0.14;
-    if (ITEMS[k].stand) { // stood at the front of the basket, looking where it is going, and big enough to be seen over the side (any more of them stand behind)
-      const big = 1.8, S = tr.V.cart ? CART_STANDS : STANDS, at = S[this.items.filter(i => i.state === 'basket' && ITEMS[i.k].stand).length % S.length]; // (in a postman's trolley they ride in the back pouch: the front one is for the post)
-      mesh.scale.setScalar(big); mesh.position.set(at[0], tr.cargoFloor - 0.5 + ITEMS[k].shape[2] * big + 0.012, at[1]); mesh.rotation.y = 0;
-    }
-    else if (ITEMS[k].file) { // post: upright on top of the rest of it, its face to whoever is pushing, each a little higher than the one behind
-      const i = this.items.filter(q => q.state === 'basket' && ITEMS[q.k].file).length, at = FILES[i % FILES.length], big = 1.25;
-      mesh.scale.setScalar(big); mesh.position.set(at[0], tr.cargoFloor - 0.5 + 0.085 * big + 0.01 + (FILES.length - 1 - i % FILES.length) * 0.02, at[1]); mesh.rotation.set(-0.12, 0, (i % 2 ? -1 : 1) * 0.06);
+    if (ITEMS[k].stand) { // stood at the front of the basket, looking where it is going, and big enough to be seen over the side
+      const big = 1.8; mesh.scale.setScalar(big); mesh.position.set(0, y0 + ITEMS[k].shape[2] * (big - 1), -0.2); mesh.rotation.y = 0;
     }
     else { mesh.position.set(slot[0], y0, slot[1]); mesh.rotation.y = Math.random() * TAU; }
     tr.vis.root.add(mesh);
-    const it = { k, mesh, state: 'basket', y0: mesh.position.y, ph: Math.random() * TAU, body: null, handle: null };
+    const it = { k, mesh, state: 'basket', y0, ph: Math.random() * TAU, body: null, handle: null };
     this.items.push(it); return it;
   }
   // a crash: out it all comes
@@ -71,13 +62,10 @@ export class Shopping {
     const s = tr.s, mouth = tr.local(0, tr.B.mouth * s, -0.05 * s, this.mouth);
     for (const p of this.pickups) {
       if (p.taken) continue;
-      p.ph += dt;
-      if (p.stand) { p.g.rotation.y = Math.atan2(p.x - mouth.x, p.z - mouth.z); p.m.rotation.z = Math.sin(p.ph * 5) * 0.07; } // (it watches you come, shifting from foot to foot)
-      else { p.m.rotation.y += dt * 1.6; p.m.position.y = Math.sin(p.ph * 2.2) * 0.08; }
+      p.ph += dt; p.m.rotation.y += dt * 1.6; p.m.position.y = Math.sin(p.ph * 2.2) * 0.08;
       if (!active) continue;
-      // (how near counts: a ball round it, or a squashed one when it reaches further sideways than up and down)
-      const dx = p.x - mouth.x, dy = p.y - mouth.y, dz = p.z - mouth.z, k = Math.max(1, s), r = p.reach * k, ry = p.reachY * k;
-      if ((dx * dx + dz * dz) / (r * r) + dy * dy / (ry * ry) < 1) {
+      const dx = p.x - mouth.x, dy = p.y - mouth.y, dz = p.z - mouth.z, r = p.reach * Math.max(1, s);
+      if (dx * dx + dy * dy + dz * dz < r * r) {
         p.taken = true; p.g.visible = false;
         this.addToBasket(p.k);
         C.game.ev('collect', { k: p.k, x: p.x, y: p.y, z: p.z });

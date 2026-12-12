@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=post1">
+<link rel="modulepreload" href="game-v2/main.js?v=dave1">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -88,33 +88,8 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
 .btn:disabled{opacity:.45;cursor:default;box-shadow:none;transform:none}
 
-#title{align-items:center;justify-content:center;gap:28px;background:linear-gradient(180deg,rgba(22,22,26,.26),rgba(22,22,26,.72)),url("game-v2/grumbleton.webp") center/cover}
-#title h1{font:400 clamp(34px,11vw,84px)/1 var(--display);--fp:4px}
-#title .btn{min-width:140px;min-height:48px}
-#levels{align-items:center;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;background:rgba(22,22,26,.82)}
-.levelMenu{width:min(100%,860px);flex:none;margin:auto 0;padding:4px}
-.levelHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.levelHead h2{font:400 clamp(13px,4vw,26px)/1.25 var(--display);text-transform:uppercase}
-.levelCards{display:grid;grid-template-columns:1fr;gap:18px}
-.levelCard{min-width:0;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
-.levelCard img{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;background:#768a9b;border-bottom:4px solid var(--ink)}
-.levelCard.locked{background:#d0ccc1;color:#27272d}
-.levelCard.locked img{filter:grayscale(1);opacity:.78}
-.levelBody{padding:12px;display:grid;gap:8px;line-height:1.2}
-.levelBody h3{font:400 clamp(13px,3.9vw,20px)/1.3 var(--display);text-transform:uppercase}
-.levelStats{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font:700 16px/1 var(--label);color:#275838;text-transform:uppercase}
-.levelGoals{list-style:none;padding:8px 0;border-block:2px dashed #908c7f;display:grid;gap:3px}
-.levelGoals li{display:flex;align-items:flex-start;gap:7px}
-.levelGoals li::before{content:'';width:13px;height:13px;margin-top:2px;border:2px solid currentColor;flex:none}
-.levelGoals li.done::before{background:#275838;box-shadow:inset 0 0 0 2px var(--paper)}
-.levelShopping{font-size:16px;line-height:1.15}
-.levelMenu .btn,#pause .btn,.resbtns .btn,.selNav .btn{font-size:clamp(10px,2.7vw,14px);min-height:44px}
-.levelBody .btn{justify-self:start}
-.lockMessage{font:700 16px/1.2 var(--label);text-transform:uppercase}
-#levelError{margin-bottom:12px;color:var(--paper)}
+#pause .btn,.resbtns .btn,.selNav .btn{font-size:clamp(10px,2.7vw,14px);min-height:44px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-@media (min-width:660px){.levelCards{grid-template-columns:1fr 1fr;align-items:start}.levelBody{padding:16px}}
-@media (max-width:659px){.levelCard.locked img{aspect-ratio:5/1}}
 .plist section+section ul{grid-template-columns:1fr}
 
 #results{align-items:center;justify-content:safe center;background:rgba(22,22,26,.6);overflow-y:auto;touch-action:pan-y}
@@ -131,26 +106,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .receipt dd{text-align:right}
 .receipt .refund{border-top:2px dashed #6b6b6b;padding-top:8px;margin-top:6px;text-align:center}
 .receipt .stamp{font:700 16px/1.3 var(--label);color:#b3221b;border:3px solid #b3221b;text-align:center;padding:5px 8px;margin:8px auto 0;width:max-content;max-width:100%}
-/* Primsbury sends a postcard and not a receipt: the picture across the top, then the back of the card (what was
-   written, the stamp, the postmark), what the Royal Snail did with it, and the sums on the address lines. */
-.receipt.postcard{-webkit-mask:none;mask:none;background:#f7f1dd;padding:10px 12px 14px;border:1px solid #cfc6a8}
-.pcPic{height:84px;background:#7fa6d6 center/cover no-repeat;display:flex;align-items:flex-end;border:4px solid #fff;outline:1px solid #cfc6a8}
-.pcPic span{font:400 8px/1.6 var(--display);color:#fff;text-shadow:2px 2px 0 #16161a;padding:4px 6px;text-transform:uppercase}
-.pcTop{display:flex;gap:10px;margin:10px 0 6px}
-.pcMsg{flex:1;color:#1d3f8f;font-size:16px;line-height:1.25;border-right:2px solid #b9b095;padding-right:10px}
-.pcMsg p+p{margin-top:6px}
-.pcMsg .pcSign{text-align:right}
-.pcRight{width:92px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.pcStamp{width:58px;height:68px;background:#c8102e;color:#f6c81e;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px;outline:3px dotted #f7f1dd;outline-offset:-2px;box-shadow:0 0 0 2px #c8102e}
-.pcStamp b{font:400 16px/1 var(--display)}
-.pcStamp i{font:700 8px/1.1 var(--label);font-style:normal;text-transform:uppercase}
-.pcMark{width:84px;height:84px;border:2px solid #3b3b40;border-radius:50%;color:#3b3b40;font:700 8px/1.5 var(--label);display:flex;align-items:center;justify-content:center;text-align:center;transform:rotate(-12deg);margin-top:-22px;margin-right:22px;background:repeating-linear-gradient(0deg,transparent 0 9px,rgba(59,59,64,.0) 9px 10px)}
-.pcFrank{font:400 clamp(8px,3.6vw,16px)/1.3 var(--display);color:#b3221b;border:3px solid #b3221b;text-align:center;padding:6px 6px 4px;margin:4px auto 8px;width:max-content;max-width:100%;transform:rotate(-2deg)}
-.pcFrank.ok{color:#1f6a3c;border-color:#1f6a3c}
-.receipt.postcard .receiptScore{padding:6px 4px;margin-bottom:4px}
-.receipt.postcard dl div{border-bottom:1px dotted #8f8870;margin:3px 0;padding-bottom:1px}
-.receipt.postcard .pcGoal dt{color:#1d3f8f}
-.receipt.postcard .refund{border-top:0;padding-top:4px;color:#1d3f8f}
 .resbtns{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;justify-content:center}
 @media (max-width:420px){
   .resbtns{gap:12px}
@@ -192,7 +147,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 #loading,#err{position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;padding:24px;background:#8fa6b8;color:var(--ink);font-family:var(--display);font-size:16px;line-height:1.5}
 #err{font-family:var(--body);background:#2a2a30;color:var(--paper)}
 #note{position:fixed;left:50%;top:calc(60px + var(--safe-t));transform:translateX(-50%);z-index:8;max-width:min(92vw,560px);padding:6px 10px;background:rgba(22,22,26,.9);color:var(--paper);font-family:var(--body);font-size:13px;line-height:1.35;text-align:center;pointer-events:none}
-#lastWords{position:absolute;left:16px;right:16px;bottom:calc(12px + var(--safe-b));margin:0;font-family:var(--body);font-size:12px;line-height:1.35;text-align:center;color:var(--paper);opacity:.8}
+#lastWords{max-width:560px;margin:4px auto 0;font-family:var(--body);font-size:12px;line-height:1.35;text-align:center;color:var(--paper);opacity:.8}
 
 @media (min-width:560px){:root{--pad:clamp(56px, 16vh, 76px)}}
 @media (min-width:760px) and (min-height:560px){
@@ -246,21 +201,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <canvas id="hud" aria-hidden="true"></canvas>
 
 <div id="fade"></div>
-<div id="title" class="screen hidden" aria-labelledby="titleName">
-  <h1 id="titleName" class="metal">TROLLEY</h1>
-  <button id="bPlay" class="btn">Play</button>
-  <p id="lastWords" class="hidden"></p>
-</div>
-<div id="levels" class="screen hidden" role="dialog" aria-labelledby="levelHeading">
-  <div class="levelMenu">
-    <header class="levelHead">
-      <h2 id="levelHeading" class="metal">Level select</h2>
-      <button id="bLevelBack" class="btn alt">Back</button>
-    </header>
-    <p id="levelError" role="alert" hidden></p>
-    <div class="levelCards" id="levelCards"></div>
-  </div>
-</div>
 <div id="select" class="screen hidden" role="dialog" aria-label="Choose a trolley">
   <h2 class="logo metal">Trolley select</h2>
   <div class="keys only-keys" aria-label="Controls">
@@ -284,7 +224,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
       <span id="selIdx" class="selIdx"></span>
       <button id="selNext" class="hb" aria-label="Next trolley"><svg class="px" viewBox="0 0 5 9" width="10" height="18"><path d="M0 0h1v1h-1zM0 1h2v1h-2zM0 2h3v1h-3zM0 3h4v1h-4zM0 4h5v1h-5zM0 5h4v1h-4zM0 6h3v1h-3zM0 7h2v1h-2zM0 8h1v1h-1z"/></svg></button>
       <button id="bSelDone" class="btn">Start run</button>
-      <button id="bSelBack" class="btn alt">Levels</button>
     </div>
     <p class="best" id="bestLine"></p>
     <p class="selKeys" id="selKeys">A / D to browse</p>
@@ -293,13 +232,14 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 
 <div id="results" class="screen hidden" role="dialog" aria-label="Run results">
   <div class="receipt" id="receipt"></div>
-  <div class="resbtns"><button id="bAgain" class="btn">Again<span class="key-hint"> (R)</span></button><button id="bTrolleys" class="btn alt hidden">Trolleys</button><button id="bResultsLevels" class="btn alt">Levels</button></div>
+  <div class="resbtns"><button id="bAgain" class="btn">Again<span class="key-hint"> (R)</span></button><button id="bTrolleys" class="btn alt hidden">Trolleys</button></div>
 </div>
 
 <div id="pause" class="screen hidden" role="dialog" aria-label="Paused">
   <h2 class="metal">Paused</h2>
   <div class="plist" id="pauseList"></div>
-  <div class="row"><button id="bResume" class="btn">Resume</button><button id="bRestart" class="btn alt">Restart</button><button id="bPauseLevels" class="btn alt">Level select</button></div>
+  <p id="lastWords" class="hidden"></p>
+  <div class="row"><button id="bResume" class="btn">Resume</button><button id="bRestart" class="btn alt">Restart</button></div>
 </div>
 
 <div id="hudBtns" class="hidden">
@@ -317,6 +257,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=post1"></script>
+<script type="module" src="game-v2/main.js?v=dave1"></script>
 </body>
 </html>

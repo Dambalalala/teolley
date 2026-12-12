@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=post1';
-import { clamp, TAU } from './util.js?v=post1';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=post1';
+import { C, G, ig, ALL } from './core.js?v=dave1';
+import { clamp, TAU } from './util.js?v=dave1';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=dave1';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -23,11 +23,9 @@ const T = C.T;
 //   brake : STOP, in m/s2     hop : how hard it jumps (m/s)     pull : a steady drift to the right (rad/s)
 //   stats : the three bars on the select screen (speed, stability, handling), out of 10
 export const VPARAM = {
-  dave: { mass: 28, push: 3.4, pushV: 8.6, roll: 0.13, drag: 0.00195, turn: 1.0, grip: 14, brake: 7, hop: 3.5, cap: 10, stats: [6, 6, 6] },
+  dave: { mass: 26, push: 4.0, pushV: 9.8, roll: 0.1, drag: 0.00165, turn: 1.18, grip: 18, brake: 8, hop: 3.7, cap: 12, stats: [8, 6, 8] }, // (handles as Golden Dave does)
   pensioner: { mass: 30, push: 3.5, pushV: 9.4, roll: 0.09, drag: 0.00152, turn: 0.86, grip: 10, brake: 6, hop: 3.3, cap: 10, pull: 0.07, stats: [8, 7, 3] },
   gold: { mass: 26, push: 4.0, pushV: 9.8, roll: 0.1, drag: 0.00165, turn: 1.18, grip: 18, brake: 8, hop: 3.7, cap: 12, stats: [8, 6, 8] },
-  // (the zoo's garden trolley: fat tyres, so it grips and stops well and hops a little higher, and is a touch slower)
-  postie: { mass: 32, push: 3.3, pushV: 8.3, roll: 0.15, drag: 0.00205, turn: 1.06, grip: 20, brake: 8.5, hop: 3.9, cap: 10, stats: [5, 7, 7] },
 };
 export function trolleyStats(key) { const [speed, stability, handling] = VPARAM[key].stats; return { speed, stability, handling }; }
 
@@ -59,13 +57,13 @@ const wrap = a => a - TAU * Math.round(a / TAU);
 
 export class Trolley {
   constructor(vkey) {
-    this.key = vkey; this.V = VARIANTS[vkey]; this.P = VPARAM[vkey]; this.s = this.V.scale; this.B = this.V.body || BODY;
-    this.cargoFloor = this.B.floor; this.cargoTop = this.B.top; this.cargoMount = this.B.mount;
+    this.key = vkey; this.V = VARIANTS[vkey]; this.P = VPARAM[vkey]; this.s = this.V.scale; this.B = BODY;
+    this.cargoFloor = BODY.floor; this.cargoTop = BODY.top; this.cargoMount = BODY.mount;
     const s = this.s, P = this.P;
     this.mass = P.mass; this.I = { x: P.mass * 0.19 * s * s, y: P.mass * 0.12 * s * s, z: P.mass * 0.13 * s * s };
     this.vis = makeTrolley(vkey); C.scene.add(this.vis.root);
     this.R = new Float64Array(9);
-    this.wheels = (this.V.wheels || TD.wheels).map((w, i) => ({ i, lx: w.x * s, lz: w.z * s, front: w.front, swivel: w.front, contact: false, seen: false, comp: 0, tt: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0, yaw: 0, roll: 0, gone: false, hp: 1 }));
+    this.wheels = TD.wheels.map((w, i) => ({ i, lx: w.x * s, lz: w.z * s, front: w.front, swivel: w.front, contact: false, seen: false, comp: 0, tt: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0, yaw: 0, roll: 0, gone: false, hp: 1 }));
     // wheel rays start at the wheel's mount and reach Ln to where the wheel just touches; the springs settle a centimetre in
     this.attachY = (TD.pivotH + TD.GY) * s; this.Ln = TD.pivotH * s + 0.01; this.k = P.mass * 9.81 / (4 * 0.01); this.cd = 2 * Math.sqrt(this.k * P.mass / 4);
     this.hp = { basket: 1, handle: 1 }; // (nothing on it wears out any more; other parts of the game still look)
@@ -394,7 +392,7 @@ export class Trolley {
     const dist = Math.hypot(to.x - p.x, to.z - p.z), sp = Math.hypot(v.x, v.z), T2 = clamp(2 * dist / Math.max(sp, 1.2), 0.75, 1.7);
     // (its speed is carried into the path, but no more of it than the path can use up without running on past the row)
     const k = sp * T2 > 2.6 * dist ? 2.6 * dist / (sp * T2) : 1;
-    this.parking = { t: 0, T: T2, hit: false, to, fx, fz, side: dock.side || 1, p0: { x: p.x, y: p.y, z: p.z }, v0: { x: v.x * k, z: v.z * k }, v1: { x: fx * 1.1, z: fz * 1.1 },
+    this.parking = { t: 0, T: T2, hit: false, to, fx, fz, p0: { x: p.x, y: p.y, z: p.z }, v0: { x: v.x * k, z: v.z * k }, v1: { x: fx * 1.1, z: fz * 1.1 },
       q0: new T.Quaternion(q.x, q.y, q.z, q.w), q1: new T.Quaternion().setFromEuler(new T.Euler(0, dock.yaw, 0)) };
     this.hull.setEnabled(false); this.full.setEnabled(false); b.setGravityScale(0, true);
     this.mode = 'ride'; this.sl = null; this.slide = null; this.two = null; this.pushing = false;
@@ -418,7 +416,7 @@ export class Trolley {
     const wm = Math.hypot(w.x, w.y, w.z); if (wm > 25) { w.x *= 25 / wm; w.y *= 25 / wm; w.z *= 25 / wm; }
     if (!(isFinite(v.x) && isFinite(v.y) && isFinite(v.z) && isFinite(w.x) && isFinite(w.y) && isFinite(w.z))) return this.recover();
     // (nothing in the game sweeps ahead of fast things any more, which was most of what made it slow; this is the net)
-    const gy = C.world.groundY(p.x, p.z, p.y); if (p.y < gy + floor - 0.25) { b.setTranslation({ x: p.x, y: gy + floor + 0.15, z: p.z }, true); if (v.y < 0) v.y = 0; }
+    const gy = C.world.groundY(p.x, p.z); if (p.y < gy + floor - 0.25) { b.setTranslation({ x: p.x, y: gy + floor + 0.15, z: p.z }, true); if (v.y < 0) v.y = 0; }
     b.setLinvel(v, true); b.setAngvel(w, true); this.sx = v.x; this.sz = v.z; this.sy = v.y;
   }
   // one wheel has met a kerb
@@ -492,8 +490,6 @@ export class Trolley {
     C.phys.contactPairsWith(this.hullCollider, this.scanHullPair);
     const pond = C.world.pond; this.submerged = false;
     if (pond) { const u = (p.x - pond.x) / pond.rx, v2 = (p.z - pond.z) / pond.rz; if (u * u + v2 * v2 < 1.05 && p.y < pond.water + 0.25 * this.s) this.submerged = true; }
-    // (or water of any other shape: the level says how high it stands at a spot, if it stands there at all)
-    const wet = C.world.waterAt ? C.world.waterAt(p.x, p.z) : null; if (wet != null && p.y < wet + 0.25 * this.s) { this.submerged = true; this.waterY = wet; }
     this.up = R[4];
     // how hard it has just been knocked: the speed that something solid took off it, over the last few steps
     const va = this.body.linvel(); this.knock = this.knock * 0.85 + Math.hypot(va.x - this.sx, va.z - this.sz);
@@ -521,9 +517,9 @@ export class Trolley {
     for (const W of this.wheels) {
       const vw = V.wheels[W.i]; W.swivel = W.front !== this.fakie;
       const aim = sp > 0.4 && W.front ? Math.atan2(lr, lf) : 0; W.yaw += wrap(aim - W.yaw) * Math.min(1, dtR * 12);
-      const shimmy = W.front && this.mode !== 'wreck' && !this.V.axle ? Math.sin(C.time * (25 + W.i * 7)) * Math.min(0.12, sp * 0.008) * (this.key === 'pensioner' && W.i === 0 ? 3 : 1) : 0;
+      const shimmy = W.front && this.mode !== 'wreck' ? Math.sin(C.time * (25 + W.i * 7)) * Math.min(0.12, sp * 0.008) * (this.key === 'pensioner' && W.i === 0 ? 3 : 1) : 0;
       vw.pivot.rotation.y = -(W.yaw + shimmy);
-      if (this.mode !== 'wreck') vw.wheel.rotation.x -= (W.front ? sp * Math.sign(lf || 1) : lf) / ((this.V.wheelR || TD.r) * this.s) * dtR;
+      if (this.mode !== 'wreck') vw.wheel.rotation.x -= (W.front ? sp * Math.sign(lf || 1) : lf) / (TD.r * this.s) * dtR;
     }
   }
   // helpers for other modules

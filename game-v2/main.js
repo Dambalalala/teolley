@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=post1';
-import { buildTextures, TX } from './textures.js?v=post1';
-import { flushStatics, mats } from './terrain.js?v=post1';
-import { FX } from './fx.js?v=post1';
-import { Props } from './props.js?v=post1';
-import { Shopping } from './shopping.js?v=post1';
-import { Audio } from './audio.js?v=post1';
-import { Game, LEVELS } from './game.js?v=post1';
-import { Input } from './input.js?v=post1';
-import { Cam } from './camera.js?v=post1';
-import { HUD } from './hud.js?v=post1';
-import { UI } from './ui.js?v=post1';
-import { Select } from './select.js?v=post1';
-import { makeContactShadow } from './shadows.js?v=post1';
+import { C } from './core.js?v=dave1';
+import { buildTextures, TX } from './textures.js?v=dave1';
+import { flushStatics, mats } from './terrain.js?v=dave1';
+import { FX } from './fx.js?v=dave1';
+import { Props } from './props.js?v=dave1';
+import { Shopping } from './shopping.js?v=dave1';
+import { Audio } from './audio.js?v=dave1';
+import { Game, LEVELS } from './game.js?v=dave1';
+import { Input } from './input.js?v=dave1';
+import { Cam } from './camera.js?v=dave1';
+import { HUD } from './hud.js?v=dave1';
+import { UI } from './ui.js?v=dave1';
+import { Select } from './select.js?v=dave1';
+import { makeContactShadow } from './shadows.js?v=dave1';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -79,9 +79,7 @@ async function boot() {
     sun.shadow.mapSize.setScalar(shadowSize);
     Object.assign(sun.shadow.camera, { left: -shadowRadius, right: shadowRadius, top: shadowRadius, bottom: -shadowRadius, near: 22, far: 198 });
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.camera.updateProjectionMatrix();
-    // (where the sun stands: high in the south-west unless the level says otherwise)
-    SUN.fromArray(level.sunDir || [0.55, 0.78, 0.3]).normalize(); LR.crossVectors(new T.Vector3(0, 1, 0), SUN).normalize(); LU.crossVectors(SUN, LR).normalize();
-    sun.position.copy(SUN).multiplyScalar(100);
+    sun.position.set(55, 78, 30);
     scene.add(hemi, sun, sun.target); C.lights = { hemi, sun };
     C.phys = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     C.phys.timestep = DT; C.phys.numSolverIterations = 6;
@@ -117,10 +115,9 @@ async function boot() {
     for (const o of culled) o.frustumCulled = true;
   }
 
-  C.loadLevel = async id => {
+  C.loadLevel = async (id, go = false) => {
     const game = C.game, level = LEVELS.find(option => option.id === id);
     if (!level || !game.save.levels[id].unlocked || game.state === 'loading') return;
-    const error = $('levelError'); error.hidden = true;
     if (scene && level === game.level) { game.toMenu('select'); return; }
     game.state = 'loading'; C.ui.show('loading'); $('loading').classList.remove('hidden');
     try {
@@ -129,12 +126,12 @@ async function boot() {
       disposeLevel();
       game.level = level; assemble(level, builder);
       acc = gameAcc = 0;
-      game.toMenu('select'); renderer.compile(scene, camera); warm(); dirty = true;
+      if (go) game.startRun(); else game.toMenu('select'); // (go: straight into a run, with the trolley waiting in the car park)
+      renderer.compile(scene, camera); warm(); dirty = true;
     } catch (e) {
       console.error(e);
       disposeLevel(); game.level = null;
-      error.textContent = 'The level could not load. Try selecting it again.'; error.hidden = false;
-      game.toMenu('levels');
+      return fail('The game could not load. Reload to try again.');
     } finally {
       $('loading').classList.add('hidden');
     }
@@ -158,7 +155,6 @@ async function boot() {
   C.audio = new Audio(); C.game = new Game();
   C.audio.muted = !!C.game.save.muted;
   C.input = new Input(); C.cam = new Cam(camera); C.hud = new HUD($('hud')); C.ui = new UI(); C.select = new Select();
-  C.game.toMenu('title');
   let width = 0, height = 0, pixelRatio = 0, quality = 1, frameTime = 16.7, qualityTime = 0, resizePending = false;
   let last = 0, acc = 0, gameAcc = 0, audioAcc = 0, contextLost = false, dirty = true, previousScreen;
   C.pace = { frames: 0, time: 0, slow: 0 };
@@ -234,7 +230,7 @@ async function boot() {
     } else { qualityTime = 0; frameTime = 16.7; }
     if (!skipRender && scene && game.state !== 'loading') {
       const screen = game.paused ? 'pause' : game.state;
-      const still = screen === 'title' || screen === 'levels' || screen === 'pause' || screen === 'results';
+      const still = screen === 'pause' || screen === 'results';
       if (dirty || previousScreen !== screen || !still) {
         render(dt);
         dirty = false; previousScreen = screen;
@@ -293,7 +289,7 @@ async function boot() {
   });
   function step(dtR) {
     const game = C.game;
-    if (!scene || game.paused || game.state === 'loading' || game.state === 'results' || game.state === 'title' || game.state === 'levels') return;
+    if (!scene || game.paused || game.state === 'loading' || game.state === 'results') return;
     if (game.state === 'select') {
       C.props.update(dtR, C.time, false);
       return;
@@ -333,7 +329,7 @@ async function boot() {
   function render(dtR) {
     if (!scene || !C.trolley) return;
     const tr = C.trolley, game = C.game;
-    const frozen = game.paused || game.state === 'results' || game.state === 'title' || game.state === 'levels';
+    const frozen = game.paused || game.state === 'results';
     const drawDt = frozen ? 0 : dtR;
     const snap = camera.userData.snap;
     const blend = snap ? 1 : acc / DT;
@@ -374,7 +370,7 @@ async function boot() {
       let bump = 0;
       for (const wheel of tr.wheels) if (wheel.contact) bump += Math.abs(wheel.comp - 0.01) * 20;
       const L = active ? W.locate(p.x, p.z, roadPosition) : roadPosition;
-      const surface = !active ? 'road' : W.surface ? W.surface(p.x, p.z) : Math.abs(L.d) > W.roadAt(L.s, road).w ? 'pave' : 'road';
+      const surface = active && Math.abs(L.d) > W.roadAt(L.s, road).w ? 'pave' : 'road';
       audioState.active = active;
       audioState.speed = active ? tr.speed() : 0;
       audioState.air = tr.nWheels === 0;
@@ -388,15 +384,17 @@ async function boot() {
       audioAcc = 0;
     }
   }
-  $('loading').classList.add('hidden');
   requestAnimationFrame(loop);
+  // sound can only start once the page has been touched or a key pressed: the first touch or key starts it
+  for (const type of ['pointerdown', 'keydown', 'touchstart']) addEventListener(type, () => C.audio.init(), { capture: true, passive: true });
+  C.booting = C.loadLevel('grumbleton', true);
   // Expose automation tools only when explicitly enabled.
   if (!new URLSearchParams(window.location.search).has('debug')) return;
   window.__trolley = {
     get: () => { const tr = C.trolley; if (!tr) return { state: C.game.state }; const p = tr.pos(), v = tr.vel(), L = C.world.locate(p.x, p.z, {}); return { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, speed: tr.speed(), mph: tr.speed() * 2.237, s: L.s, d: L.d, up: tr.up, wheels: tr.nWheels, touching: tr.touching, state: C.game.state, score: C.game.run.score + C.game.run.taskPts, combo: C.game.combo.list.map(e => e.name), mult: C.game.combo.mult, basket: C.shopping.inBasket().length, hp: { b: tr.hp.basket, h: tr.hp.handle, w: tr.wheels.map(w => +w.hp.toFixed(2)) }, end: C.game.run.end, msgs: C.game.msgs.map(m => m.text), broken: C.game.run.broken, near: C.game.run.nearMisses, air: tr.airT, time: C.game.run.time, dist: C.game.run.dist }; },
     keys: k => { for (const n of ['push', 'brake', 'left', 'right']) C.input.k[n] = !!(k && k[n]); if (k && k.hop) C.input.hopQ = true; if (k && k.tap) C.input.pushQ = true; },
     start: () => C.game.startRun(),
-    load: id => C.loadLevel(id),
+    load: async id => { await C.booting; return C.loadLevel(id); }, // (after the first load, which the page does by itself)
     place: (s, d, yawOff = 0, h = 0.6) => { const tr = C.trolley, R = C.world.roadAt(s, {}), P = C.world.P(s, d); tr.reset({ x: P.x, y: P.y + h, z: P.z, yaw: -R.th + yawOff }); C.camera.userData.snap = true; },
     placeXZ: (x, z, yaw = 0, h = 0.6) => { C.trolley.reset({ x, y: C.world.groundY(x, z) + h, z, yaw }); C.camera.userData.snap = true; },
     vel: (vx, vy, vz) => C.trolley.body.setLinvel({ x: vx, y: vy, z: vz }, true),

@@ -1,5 +1,5 @@
-import { C } from './core.js?v=post1';
-import { clamp } from './util.js?v=post1';
+import { C } from './core.js?v=dave1';
+import { clamp } from './util.js?v=dave1';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -33,26 +33,6 @@ export class Audio {
   // ---------- one-shots ----------
   tone(f, dur, type = 'sine', vol = 0.1, f2 = 0, when = 0, bus) { const A = this.ctx, t = A.currentTime + when, o = A.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(bus || this.sfxBus); o.start(t); o.stop(t + dur + 0.05); }
   hiss(dur, vol, f, q = 0.8, type = 'bandpass', when = 0, f2 = 0) { const A = this.ctx, t = A.currentTime + when, s = A.createBufferSource(); s.buffer = this.noise; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q; const g = A.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(this.sfxBus); s.start(t, Math.random()); s.stop(t + dur + 0.05); }
-  // one hoot, shriek or wail: a buzzy note through a mouth (a pair of resonances that open as it gets more excited)
-  // f0 -> f1: the pitch; open: 0 "oo" .. 1 "ah" .. 2 "ee"; wob: how much it wobbles
-  hoot(f0, f1, dur, open, vol, when, wob = 0) {
-    const A = this.ctx, t = A.currentTime + when, o = A.createOscillator(), g = A.createGain(); o.type = 'sawtooth';
-    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    if (wob) { const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = 13; lg.gain.value = wob; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); }
-    const F = open < 1 ? [380 + 420 * open, 900 + 500 * open] : [800 - 380 * (open - 1), 1400 + 1300 * (open - 1)];
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, dur * 0.3)); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    for (const [f, q, k] of [[F[0], 5, 1], [F[1], 7, 0.7]]) { const b = A.createBiquadFilter(), bg = A.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; bg.gain.value = k; o.connect(b); b.connect(bg); bg.connect(g); }
-    g.connect(this.sfxBus); o.start(t); o.stop(t + dur + 0.05);
-  }
-  // a chimp, knocked into the sky: the thump, a pant-hoot that climbs as it works out what has happened ("hoo hoo hoo
-  // hah hah HAH"), and then one long shriek going away
-  chimp() {
-    this.tone(170, 0.25, 'triangle', 0.12, 480);
-    const n = 6; let w = 0.05;
-    for (let i = 0; i < n; i++) { const k = i / (n - 1), f = 300 + 330 * k * k; this.hoot(f, f * 1.28, 0.1 - 0.02 * k, 0.1 + 0.9 * k, 0.1 + 0.06 * k, w); w += 0.15 - 0.045 * k; }
-    this.hoot(720, 1250, 0.16, 1.2, 0.17, w, 30); this.hoot(1250, 520, 1.25, 1.7, 0.16, w + 0.15, 70);
-    this.hiss(1.3, 0.02, 2600, 1.5, 'bandpass', w + 0.15, 1300);
-  }
   clang(k = 1, when = 0) { const base = 380 + Math.random() * 160, parts = [1, 2.51, 4.07, 5.93, 8.2]; parts.forEach((p, i) => this.tone(base * p, (0.5 + Math.random() * 0.5) * (1.4 - i * 0.2), 'sine', 0.05 * k / (1 + i * 0.6), 0, when)); this.hiss(0.08, 0.12 * k, 3200, 0.7, 'bandpass', when); }
   sfx(name, k = 1) {
     if (!this.ok || this.muted) return; k = clamp(k, 0, 1.5);
@@ -83,7 +63,6 @@ export class Audio {
         this.tone(180, 0.28, 'triangle', 0.12, 520);
         for (let i = 0; i < 12; i++) this.tone(520 + i * 70, 0.1, 'sine', 0.07, 980 + i * 90, 0.08 + i * 0.1);
         this.tone(700, 1.4, 'sine', 0.05, 2600, 0.2); break;
-      case 'chimp': this.chimp(); break;
       case 'oi': this.tone(380, 0.18, 'sawtooth', 0.035, 260); this.hiss(0.14, 0.03, 1100, 4); break;
       case 'gasp': this.hiss(0.22, 0.04, 1500, 2, 'bandpass', 0, 2600); break;
       case 'flash': this.hiss(0.04, 0.12, 6000, 0.8, 'highpass'); this.tone(5200, 0.4, 'sine', 0.02, 9000, 0.03); break;
@@ -111,19 +90,17 @@ export class Audio {
   ambience(dt) {
     const A = this.ctx, t = A.currentTime, k = this.amb, on = this.muted ? 0 : 1;
     // wind, distant traffic, water
-    const lv = { muzak: [0.012, 0.035, 0], carpark: [0.018, 0.055, 0], pond: [0.04, 0.008, 0.035], park: [0.045, 0.014, 0] }[k] || [0, 0, 0];
+    const lv = { muzak: [0.012, 0.035, 0], carpark: [0.018, 0.055, 0], pond: [0.04, 0.008, 0.035] }[k] || [0, 0, 0];
     this.wind.g.gain.setTargetAtTime(lv[0] * on, t, 0.6); this.wind.f.frequency.setTargetAtTime(k === 'pond' ? 560 : 360, t, 0.6);
     this.rumble.g.gain.setTargetAtTime(lv[1] * on, t, 0.6); this.rumble.f.frequency.setTargetAtTime(130, t, 0.6);
     this.water.g.gain.setTargetAtTime(lv[2] * on, t, 0.6);
     this.rattle.g.gain.setTargetAtTime(0, t, 0.1); this.squeak.g.gain.setTargetAtTime(0, t, 0.1); this.skid.g.gain.setTargetAtTime(0, t, 0.1);
-    // the shop's muzak, heard through the window at Spendwells; nothing elsewhere
+    // the shop's muzak, heard through the window at Harrisons; nothing elsewhere
     this.musLP.frequency.setTargetAtTime(k === 'muzak' ? 650 : 20000, t, 0.3); this.musBus.gain.setTargetAtTime(k === 'muzak' ? 0.55 : 0, t, 0.5);
     this.intensity = 0; this.int += (0 - this.int) * Math.min(1, dt);
     this.ambT -= dt; if (this.ambT > 0 || this.muted) return;
     if (k === 'pond') { const n = 1 + Math.floor(Math.random() * 3), f = 560 + Math.random() * 160; for (let i = 0; i < n; i++) { this.tone(f, 0.11, 'sawtooth', 0.014, f * 0.62, i * 0.2); this.hiss(0.09, 0.012, 900, 3, 'bandpass', i * 0.2); } this.ambT = 1.5 + Math.random() * 4; }
     else if (k === 'carpark') { if (Math.random() < 0.6) { this.tone(80, 0.2, 'sine', 0.06, 45); this.hiss(0.1, 0.03, 300, 0.7, 'lowpass'); } else for (let i = 0; i < 6; i++) this.clang(0.06, i * 0.05 + Math.random() * 0.03); this.ambT = 3 + Math.random() * 6; }
-    else if (k === 'park') { // the top of a hill at dawn: wind, and a bird or two
-      const n = 2 + Math.floor(Math.random() * 4), f = 2300 + Math.random() * 1500; for (let i = 0; i < n; i++) this.tone(f * (1 + 0.12 * Math.sin(i * 2.1)), 0.07, 'sine', 0.011, f * 1.25, i * 0.11); this.ambT = 0.8 + Math.random() * 2.6; }
     else if (k === 'muzak') { if (Math.random() < 0.5) for (let i = 0; i < 5; i++) this.clang(0.05, i * 0.06 + Math.random() * 0.03); this.ambT = 5 + Math.random() * 7; }
     else this.ambT = 2;
   }
@@ -135,7 +112,7 @@ export class Audio {
     const on = st.active && !this.muted;
     this.wind.g.gain.setTargetAtTime(on ? Math.min(0.08, sp * sp * 0.00018 + (st.air ? 0.01 : 0)) : 0, t, 0.15); this.wind.f.frequency.setTargetAtTime(300 + sp * 35, t, 0.2);
     const ground = st.wheels > 0 ? 1 : 0;
-    this.rumble.g.gain.setTargetAtTime(on ? ground * Math.min(0.12, sp * 0.007) * (st.surface === 'pave' ? 1.4 : st.surface === 'grass' ? 0.55 : 1) : 0, t, 0.06); this.rumble.f.frequency.setTargetAtTime(180 + sp * 14, t, 0.1);
+    this.rumble.g.gain.setTargetAtTime(on ? ground * Math.min(0.12, sp * 0.007) * (st.surface === 'pave' ? 1.4 : 1) : 0, t, 0.06); this.rumble.f.frequency.setTargetAtTime(180 + sp * 14, t, 0.1);
     const rat = on ? ground * Math.min(0.07, sp * 0.003 + st.bump * 0.05) * (0.6 + 0.8 * Math.random()) : 0; this.rattle.g.gain.setTargetAtTime(rat, t, 0.02);
     // a powerslide: castors scraping sideways, and squealing about it
     const sk = on ? ground * (st.slide || 0) : 0; this.skid.g.gain.setTargetAtTime(sk * 0.16, t, 0.04); this.skid.f.frequency.setTargetAtTime(1100 + sp * 70, t, 0.08);

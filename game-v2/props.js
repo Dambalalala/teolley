@@ -1,7 +1,7 @@
-import { C, G, ig, ALL } from './core.js?v=post1';
-import { clamp, TAU, angDiff } from './util.js?v=post1';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeChimp, makeDuck, makeBus } from './models.js?v=post1';
-const T = C.T, PL = {}, PR = {};
+import { C, G, ig, ALL } from './core.js?v=dave1';
+import { clamp, TAU, angDiff } from './util.js?v=dave1';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=dave1';
+const T = C.T;
 
 const SPEC = {
   bin: { shape: ['cuboid', 0.3, 0.5, 0.37], off: -0.03, mass: 11, name: 'WHEELIE BIN', pts: 150 },
@@ -110,34 +110,28 @@ export class Props {
     const mesh = new T.Group(); const wm = vw.wheel.clone(); wm.position.set(0, 0, 0); mesh.add(wm); mesh.scale.setScalar(tr.s); C.scene.add(mesh);
     this.debris.push({ body, mesh });
   }
-  // ---------------- the lollipop lady, and anybody else who can be run into ----------------
-  // spec: kind, where (s, d), and optionally name, pts, goal, big (what hitting them is called and worth) and
-  // walk: { d0, d1, v } (they amble to and fro across the route between those two distances from its middle)
-  // runs: { see, stop, off, v, back } (it runs up the route to meet the trolley, from `see` metres off, and stops when
-  //   the trolley is `stop` metres away, `off` to one side of the line the trolley is on: near enough to wave at,
-  //   not near enough to be run over unless the trolley is turned at it; it will not go more than `back` from home)
+  // ---------------- the lollipop lady ----------------
   makePed(spec) {
-    const R = C.RAPIER, P = spec.kind === 'chimp' ? makeChimp() : makePerson(spec.kind); C.scene.add(P.group);
+    const R = C.RAPIER, P = makePerson(spec.kind); C.scene.add(P.group);
     const body = C.phys.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0));
     const col = C.phys.createCollider(R.ColliderDesc.capsule(0.55, 0.24).setTranslation(0, 0.82, 0).setMass(70).setFriction(0.7).setCollisionGroups(ig(G.PED, ALL)).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS), body);
     const pd = { spec, P, body, state: 'still', x: 0, y: 0, z: 0, yaw: 0, near: null, hitOnce: false };
-    C.colInfo.set(col.handle, { kind: 'ped', ped: pd, name: spec.name || 'LOLLIPOP LADY' });
+    C.colInfo.set(col.handle, { kind: 'ped', ped: pd, name: 'LOLLIPOP LADY' });
     this.resetPed(pd);
     return pd;
   }
   resetPed(pd) {
     const R = C.RAPIER, s = pd.spec;
     if (pd.body.bodyType() !== R.RigidBodyType.KinematicPositionBased) pd.body.setBodyType(R.RigidBodyType.KinematicPositionBased, true); pd.body.setGravityScale(1, true);
-    pd.state = 'still'; pd.near = null; pd.hitOnce = false; pd.d = s.walk ? s.walk.d0 : s.d; pd.dir = 1; pd.stare = 0;
-    pd.s = s.s; pd.mode = 'amble'; pd.runK = 0; pd.side = 1; if (pd.P.body) { pd.P.body.rotation.x = 0; pd.P.body.position.y = 0; }
-    const p = C.world.P(s.s, pd.d);
+    pd.state = 'still'; pd.near = null; pd.hitOnce = false;
+    const p = C.world.P(s.s, s.d);
     pd.x = p.x; pd.y = p.y; pd.z = p.z; pd.yaw = -p.th + (s.d < 0 ? -Math.PI / 2 : Math.PI / 2);
     pd.body.setTranslation(p, true); pd.body.setNextKinematicTranslation(p);
     const upright = { x: 0, y: 0, z: 0, w: 1 };
     pd.body.setRotation(upright, true); pd.body.setNextKinematicRotation(upright);
     pd.P.group.position.copy(p); pd.P.group.rotation.set(0, pd.yaw, 0);
     pd.P.legL.rotation.set(0, 0, 0); pd.P.legR.rotation.set(0, 0, 0);
-    pd.P.armL.rotation.set(0, 0, 0); pd.P.armR.rotation.set(pd.P.sign ? -0.25 : 0, 0, 0);
+    pd.P.armL.rotation.set(0, 0, 0); pd.P.armR.rotation.set(-0.25, 0, 0);
   }
   hitPed(pd, tv) {
     // off she goes: launched up and away, spinning, falling far too slowly
@@ -145,8 +139,7 @@ export class Props {
     pd.state = 'down'; pd.body.setBodyType(R.RigidBodyType.Dynamic, true); pd.body.setGravityScale(0.35, true);
     const vh = Math.hypot(tv.x, tv.z) || 1, k = (14 + vh * 0.6) / vh;
     pd.body.setLinvel({ x: tv.x * k, y: 11, z: tv.z * k }, true); pd.body.setAngvel({ x: 9, y: 26, z: 7 }, true);
-    C.audio.sfx(pd.spec.kind === 'chimp' ? 'chimp' : 'spin');
-    if (pd.P.body) { pd.P.body.rotation.x = 0; pd.P.body.position.y = 0; }
+    C.audio.sfx('spin');
     const first = !pd.hitOnce; pd.hitOnce = true; return first;
   }
 
@@ -161,48 +154,16 @@ export class Props {
         A.armL.rotation.z = Math.cos(w) * 0.9 * fl; A.armR.rotation.z = -Math.cos(w * 1.2) * 0.9 * fl;
         continue;
       }
-      const dx = tp.x - pd.x, dz = tp.z - pd.z, dist = Math.hypot(dx, dz), vh = Math.hypot(tv.x, tv.z);
-      let want = Math.atan2(-dx, -dz);
-      const wk = pd.spec.walk, rn = pd.spec.runs;
-      if (wk) {
-        // ambling across. With something bearing down on it, it stops where it is, turns to look, and throws its arms
-        // up; or, if it is the kind that runs, it comes galloping up the route to meet it first.
-        let stare = dist < 14 && vh > 2.5, moved = false, bounce = 0;
-        if (rn) {
-          const L = C.world.locate(tp.x, tp.z, PL), R = C.world.roadAt(pd.s, PR), gap = pd.s - L.s, coming = tv.x * R.fx + tv.z * R.fz;
-          const go = gap > rn.stop + (pd.mode === 'run' ? 0 : 6) && gap < rn.see && coming > 2.5;
-          if (gap < -5 || gap > rn.see + 20) pd.mode = 'amble';
-          else if (go) { if (pd.mode === 'amble') pd.side = pd.d >= L.d ? 1 : -1; pd.mode = 'run'; }
-          else if (pd.mode === 'run') pd.mode = 'wait';
-          if (pd.mode === 'run') {
-            const dd = clamp(L.d + pd.side * rn.off, wk.d0, wk.d1) - pd.d, step = rn.v * 0.8 * dt;
-            pd.s = Math.max(pd.spec.s - rn.back, pd.s - rn.v * dt); pd.d += clamp(dd, -step, step); moved = true;
-          }
-          stare = pd.mode === 'wait' || (pd.mode === 'amble' && stare);
-        }
-        pd.runK += ((pd.mode === 'run' ? 1 : 0) - pd.runK) * Math.min(1, dt * 10);
-        pd.stare += ((stare ? 1 : 0) - pd.stare) * Math.min(1, dt * 9);
-        if (!stare && !moved) {
-          pd.d += pd.dir * wk.v * dt; if (pd.d > wk.d1) { pd.d = wk.d1; pd.dir = -1; } else if (pd.d < wk.d0) { pd.d = wk.d0; pd.dir = 1; }
-          want = -C.world.roadAt(pd.s, PR).th + (pd.dir > 0 ? -Math.PI / 2 : Math.PI / 2); moved = true;
-        }
-        if (rn && stare) bounce = Math.abs(Math.sin(t * 9)) * 0.2 * pd.stare; // (up and down on the spot)
-        if (moved || bounce || pd.bounce) {
-          const p = C.world.P(pd.s, pd.d); pd.x = p.x; pd.y = p.y; pd.z = p.z; pd.body.setNextKinematicTranslation(p); A.group.position.set(p.x, p.y + bounce, p.z); pd.bounce = bounce;
-        }
-        const k = pd.runK, sw = Math.sin(t * 6.5) * (1 - pd.stare) * (1 - k), up = pd.stare, gal = Math.sin(t * 17) * k;
-        // (galloping: down on all fours, the arms reaching forward together as the legs go back)
-        if (A.body) { A.body.rotation.x = -0.9 * k; A.body.position.y = (0.16 + 0.1 * Math.abs(gal)) * k; }
-        A.legL.rotation.x = sw * 0.55 + (0.9 - gal * 0.75) * k; A.legR.rotation.x = -sw * 0.55 + (0.9 - gal * 0.75) * k;
-        A.armL.rotation.x = -sw * 0.45 - up * 2.7 + (0.9 + gal * 0.8) * k; A.armR.rotation.x = sw * 0.45 - up * 2.7 + (0.9 + gal * 0.8) * k; A.armL.rotation.z = -up * 0.35; A.armR.rotation.z = up * 0.35;
-      }
-      pd.yaw += angDiff(want, pd.yaw) * Math.min(1, dt * (wk ? 6 : 4));
+      const dx = tp.x - pd.x, dz = tp.z - pd.z;
+      const want = Math.atan2(-dx, -dz);
+      pd.yaw += angDiff(want, pd.yaw) * Math.min(1, dt * 4);
       A.group.rotation.y = pd.yaw;
+      const dist = Math.hypot(dx, dz), vh = Math.hypot(tv.x, tv.z);
       if (dist < 4.5 && vh > 5 && !pd.hitOnce) {
         if (!pd.near) pd.near = { min: dist, t };
         else pd.near.min = Math.min(pd.near.min, dist);
       } else if (pd.near && dist > 5) {
-        if (pd.near.min < 1.7 && !pd.hitOnce && t - pd.near.t < 3) C.game.ev('nearMiss', { name: pd.spec.name || 'LOLLIPOP LADY', pts: 300 });
+        if (pd.near.min < 1.7 && !pd.hitOnce && t - pd.near.t < 3) C.game.ev('nearMiss', { name: 'LOLLIPOP LADY', pts: 300 });
         pd.near = null;
       }
     }
@@ -213,7 +174,7 @@ export class Props {
     for (const d of W.ducks || []) { const m = makeDuck(d.drake); C.scene.add(m); this.ducks.push({ ...d, mesh: m, state: 'swim', t: Math.random() * 10, y: 0, vx: 0, vz: 0, vy: 0 }); }
   }
   disturbDucks() {
-    if (this.ducksGone || !this.ducks.length) return false; this.ducksGone = true;
+    if (this.ducksGone) return false; this.ducksGone = true;
     for (const dk of this.ducks) { dk.state = 'fly'; const a = Math.random() * TAU; dk.vx = Math.cos(a) * 4; dk.vz = Math.sin(a) * 4; dk.vy = 3 + Math.random() * 2; dk.t = 0; const p = dk.mesh.position; C.fx.emit('feather', p.x, p.y + 0.3, p.z, 0, 1, 0, 6, 1.2); }
     C.audio.sfx('quack'); return true;
   }

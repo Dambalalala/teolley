@@ -1,8 +1,8 @@
-import { C } from './core.js?v=post1';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=post1';
-import { TX, ctex } from './textures.js?v=post1';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=post1';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=post1';
+import { C } from './core.js?v=dave1';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave1';
+import { TX, ctex } from './textures.js?v=dave1';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave1';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave1';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -348,10 +348,13 @@ function buildBottom(scene) {
     let c = [1, 1, 1]; if (pr < 1.05) c = [0.55, 0.5, 0.36]; else if (pr < 1.2) c = [0.75, 0.68, 0.5];
     colr.push(...c);
   }
-  for (let i = 0; i < gf; i++) for (let j = 0; j < gx; j++) { const a = i * (gx + 1) + j, b = a + 1, c = a + gx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
+  // (forward along the grid is south in the world, which turns it over: these triangles are wound so that they face
+  // up, or they are not drawn at all and all there is round the pond is the colour of the sky below the horizon)
+  const up = [];
+  for (let i = 0; i < gf; i++) for (let j = 0; j < gx; j++) { const a = i * (gx + 1) + j, b = a + 1, c = a + gx + 1, d = c + 1; idx.push(a, c, b, b, c, d); up.push(a, b, c, b, d, c); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(colr, 3)); g.setIndex(up); g.computeVertexNormals();
   const ground = new T.Mesh(g, MM.grass); ground.receiveShadow = true; scene.add(ground);
-  staticMeshCol(g, { kind: 'ground', name: 'BOTTOM PLAZA' }, { friction: 0.8, rest: 0.05 });
+  { const pg = new T.BufferGeometry(); pg.setAttribute('position', g.attributes.position); pg.setIndex(idx); staticMeshCol(pg, { kind: 'ground', name: 'BOTTOM PLAZA' }, { friction: 0.8, rest: 0.05 }); }
   // flat overlays
   const flat = (mat, lx0, lx1, lf0, lf1, uvs, lift = 0.02) => {
     const B = sb('bot', mat); const a = botToWorld(lx0, lf0), b = botToWorld(lx1, lf0), c = botToWorld(lx1, lf1), d = botToWorld(lx0, lf1);

@@ -1,4 +1,4 @@
-import { C } from './core.js?v=post1';
+import { C } from './core.js?v=dave1';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 
@@ -14,19 +14,15 @@ export class Input {
       const G = C.game; if (!G) return; C.audio && C.audio.init();
       const ui = G.state, typing = e.target?.tagName === 'INPUT';
       if (typing || ui === 'loading') return;
-      if (ui === 'title' || ui === 'levels' || ui === 'select' || ui === 'results' || G.paused) {
+      if (ui === 'select' || ui === 'results' || G.paused) {
         if (e.repeat && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); return; }
-      }
-      if (ui === 'title' || ui === 'levels') {
-        if (ui === 'levels' && e.code === 'Escape' && !e.repeat) { e.preventDefault(); G.toMenu('title'); }
-        return;
       }
       if (ui === 'select') {
         const onBtn = e.target && e.target.tagName === 'BUTTON';
         if (!e.repeat && (e.code === 'Enter' || e.code === 'Space') && !onBtn) { e.preventDefault(); C.select.confirm(); }
         else if (e.code === 'KeyA' || e.code === 'ArrowLeft') { e.preventDefault(); C.select.step(-1); }
         else if (e.code === 'KeyD' || e.code === 'ArrowRight') { e.preventDefault(); C.select.step(1); }
-        else if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); G.toMenu('levels'); }
+        else if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); C.select.confirm(); }
         return;
       }
       if (ui === 'results') {
@@ -34,7 +30,6 @@ export class Input {
         if (!e.repeat && (e.code === 'KeyR' || (!onButton && (e.code === 'Enter' || e.code === 'Space')))) {
           e.preventDefault(); G.startRun();
         } else if (!e.repeat && e.code === 'KeyT' && G.hasTrolleyChoice()) G.toMenu('select');
-        else if (!e.repeat && e.code === 'Escape') { e.preventDefault(); G.toMenu('levels'); }
         return;
       }
       if (G.paused) {

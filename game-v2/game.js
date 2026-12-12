@@ -1,15 +1,13 @@
-import { C } from './core.js?v=post1';
-import { clamp, lerp, angDiff } from './util.js?v=post1';
-import { ITEMS, VARIANTS } from './models.js?v=post1';
-import { Trolley } from './trolley.js?v=post1';
+import { C } from './core.js?v=dave1';
+import { clamp, lerp, angDiff } from './util.js?v=dave1';
+import { ITEMS, VARIANTS } from './models.js?v=dave1';
+import { Trolley } from './trolley.js?v=dave1';
 
-import { grumbleton } from './levels/grumbleton.js?v=post1';
-import { primsbury } from './levels/primsbury.js?v=post1';
+import { grumbleton } from './levels/grumbleton.js?v=dave1';
 
 const SAVE_KEY = 'trolley-save-v1';
-export const LEVELS = [grumbleton, primsbury];
-export const LIST_NAMES = { pineapple: 'Pineapple', sausage: 'Sausage roll', milk: 'Milk', tampons: 'Tampons', loo: 'Loo roll',
-  postcard: 'Postcard', loveletter: 'Love letter', airmail: 'Air mail', bill: 'Final demand', sternletter: 'Stern letter' };
+export const LEVELS = [grumbleton];
+export const LIST_NAMES = { pineapple: 'Pineapple', sausage: 'Sausage roll', milk: 'Milk', tampons: 'Tampons', loo: 'Loo roll' };
 const SPIN_NAMES = ['', '180', '360', '540', '720', 'THE 900', '1080', '1260', '1440'];
 // What a spin, a flip, or both in one jump are called.
 //   Spins go by their degrees, as they do in every game of this sort (and two and a half turns is THE 900).
@@ -28,7 +26,7 @@ function trickName(halfSpins, flips, back, fakie) {
   else name = deg + ' ' + many + (back ? 'BACKFLIP' : 'FRONTFLIP');
   return (fakie ? 'FAKIE ' : '') + name;
 }
-const BIG_COMBO = 50000, BIG_SHOP = 200000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for (a level can set its own: level.asks)
+const BIG_COMBO = 50000, BIG_SHOP = 200000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for
 // the only messages the game prints, each at most once a run
 const QUIPS = { lost: 'UNEXPECTED ITEM IN BAGGING AREA' };
 const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });
@@ -36,14 +34,14 @@ const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });
 const goalsDone = (save, id) => Object.keys(save.levels[id]?.goals || {}).length;
 export const UNLOCKS = {
   pensioner: { how: 'Finish ten runs', when: S => LEVELS.reduce((n, level) => n + S.levels[level.id].runs, 0) >= 10 },
-  gold: { how: 'Do ten Grumbleton goals', when: S => goalsDone(S, 'grumbleton') >= 10 },
+  gold: { how: 'Tick every challenge', when: S => LEVELS.every(level => goalsDone(S, level.id) >= Math.min(10, level.goals.length)) },
 };
 
 export class Game {
   constructor() {
-    this.state = 'title'; this.paused = false; this.level = null;
+    this.state = 'start'; this.paused = false; this.level = null;
     const levels = Object.fromEntries(LEVELS.map(level => [level.id, levelProgress(!level.requires)]));
-    this.save = { unlocked: { dave: true, postie: true }, sel: 'dave', muted: false, levels };
+    this.save = { unlocked: { dave: true }, sel: 'dave', muted: false, levels };
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (saved && typeof saved === 'object') {
@@ -83,8 +81,7 @@ export class Game {
   // anything newly earned (returns the keys)
   refreshUnlocks() { const fresh = []; for (const [key, u] of Object.entries(UNLOCKS)) if (!this.save.unlocked[key] && u.when(this.save)) { this.save.unlocked[key] = true; fresh.push(key); } return fresh; }
   get selectedTrolley() {
-    // (a level can have a trolley of its own waiting at the top, which is the one you get until you choose another)
-    const selected = this.progress.selected ?? this.level.trolley ?? this.save.sel;
+    const selected = this.progress.selected ?? this.save.sel;
     return this.canUseTrolley(selected) ? selected : 'dave';
   }
   hasTrolleyChoice() { return true; }
@@ -143,7 +140,7 @@ export class Game {
   bank(playSound = true) {
     const C2 = this.combo; if (!C2.list.length) return; const tot = Math.round(C2.base * C2.mult);
     this.run.score += tot; this.run.bestCombo = Math.max(this.run.bestCombo, tot); this.run.tricks += C2.list.length;
-    if (tot >= (this.level.asks?.combo ?? BIG_COMBO)) this.task('combo', true);
+    if (tot >= BIG_COMBO) this.task('combo', true);
     this.bankPop = { v: tot, mult: C2.mult, t: 0 };
     if (playSound) C.audio.sfx('kaching');
     this.combo = { list: [], base: 0, mult: 0, timer: 0, live: {} };
@@ -159,17 +156,14 @@ export class Game {
         this.addCombo(I.name, I.pts); if (active) this.listTick(d.k);
         if (I.goal) { this.task(I.goal); R.extras.push(d.k); } // (not on the list: the receipt says so)
         const t = C.time; this.collectTimes = this.collectTimes.filter(x => t - x < 4.5); this.collectTimes.push(t);
-        if (this.collectTimes.length >= 3) this.countCombo('spree', (this.level.spree || 'SHOPPING') + ' ×' + this.collectTimes.length, 150);
+        if (this.collectTimes.length >= 3) this.countCombo('spree', 'SHOPPING ×' + this.collectTimes.length, 150);
         break;
       }
-      case 'kerb': { C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2));
-        // (a level can say that a particular bump in the ground is something with a name of its own)
-        const q = C.trolley.pos(), bump = (C.world.namedBumps || []).find(b => Math.hypot(b.x - q.x, b.z - q.z) < b.r);
-        if (d.v > 5.5 && active) this.addCombo(bump ? bump.name : 'KERB', bump ? bump.pts : 80); } this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
+      case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); if (d.v > 5.5 && active) this.addCombo('KERB', 80); this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
       case 'hop': C.audio.sfx('hop'); break;
       case 'flick': C.audio.sfx('kerb', 0.45); break;
       case 'push': C.audio.sfx('push'); break;
-      case 'nearMiss': R.nearMisses++; this.addCombo('NEAR MISS', d.pts || 200); if (d.name === 'LAMP POST') this.goalCount('lamps'); break;
+      case 'nearMiss': R.nearMisses++; this.addCombo('NEAR MISS', d.pts || 200); break;
       case 'ducks': R.ducks = true; this.addCombo('DUCKS', 500); break;
     }
   }
@@ -197,7 +191,7 @@ export class Game {
       if (ts <= 1.2) return;
       if (C.props.knock(p, ts, tv)) this.broke(p, ts); else this.sfxFor(p.type, ts);
     }
-    else if ((pp = pair('trolley', 'ped'))) { const pd = pp[1].ped, S = pd.spec; if (ts > 1.6 && C.props.hitPed(pd, tv)) { this.run.peds++; this.addCombo(S.name || 'LOLLIPOP LADY', S.pts || 700, { big: !!S.big }); this.task(S.goal || 'lollipop'); } }
+    else if ((pp = pair('trolley', 'ped'))) { const pd = pp[1].ped; if (ts > 1.6 && C.props.hitPed(pd, tv)) { this.run.peds++; this.addCombo('LOLLIPOP LADY', 700); this.task('lollipop'); } }
     else if ((pp = pair('prop', 'prop'))) { const a = pp[0].prop, b = pp[1].prop; const moving = p => !p.body.isFixed() && !p.body.isSleeping() && (C.time - p.hitT < 3); const src = moving(a) ? a : moving(b) ? b : null, dst = src === a ? b : a; if (src && dst && !dst.hit) { const v = src.body.linvel(), rs = Math.hypot(v.x, v.y, v.z); if (rs > 1.5 && C.props.knock(dst, rs, v)) { this.broke(dst, rs, true); } } }
   }
   grazeCones(from, to, velocity, speed, scale) {
@@ -289,14 +283,10 @@ export class Game {
     // air and landing
     const air = tr.flying;
     if (air) {
-      if (!this.air && tr.airT > 0.22) { this.air = { t: 0, x0: p.x, z0: p.z, maxH: 0, pitch: tr.flipA || 0, yaw: tr.spunYaw || 0, roll: 0, wet0: this.wetN, fakie: tr.fakie, gaps: 0 }; tr.air = this.air; // (it can have begun to turn already)
-        // (and where it left the ground can have a name: the end of a ramp, say)
-        if (W.zones) for (const Z of W.zones) if ((p.x - Z.x) ** 2 + (p.z - Z.z) ** 2 < Z.r * Z.r && !(p.y < Z.y)) this.air.zone = Z; }
+      if (!this.air && tr.airT > 0.22) { this.air = { t: 0, x0: p.x, z0: p.z, maxH: 0, pitch: tr.flipA || 0, yaw: tr.spunYaw || 0, roll: 0, wet0: this.wetN, fakie: tr.fakie }; tr.air = this.air; } // (it can have begun to turn already)
       if (this.air) { this.air.t += dt; const h = p.y - W.groundY(p.x, p.z) - 0.5 * tr.s; if (h > this.air.maxH) this.air.maxH = h;
         // (right over the top of the bus, clear of its roof)
-        const B = C.props.bus; if (B && B.x != null && p.y > 4.7 && Math.abs(p.x - B.x) < 5.4 && Math.abs(p.z - B.z) < 1.25) this.air.bus = true;
-        // (or over some other gap that has a name)
-        if (W.gaps) for (let i = 0; i < W.gaps.length; i++) if (W.gaps[i].over(p.x, p.y, p.z)) this.air.gaps |= 1 << i; }
+        const B = C.props.bus; if (B && B.x != null && p.y > 4.7 && Math.abs(p.x - B.x) < 5.4 && Math.abs(p.z - B.z) < 1.25) this.air.bus = true; }
     } else if (this.air) { if (!tr.wreck) this.land(this.air, tr, v); this.air = null; tr.air = null; }
     // two wheels, scraping
     // (like skids, the first two in a combo add to its multiplier; after that they add their points and keep it alive)
@@ -323,7 +313,7 @@ export class Game {
     { const bay = W.finishes?.find(f => p.y < (f.y ?? 0) + 3 && Math.abs(p.x - f.x) < f.hx && Math.abs(p.z - f.z) < f.hz); if (bay) return this.endRun('returned', bay); }
     if (tr.submerged) {
       if (this.wetT === 0) {
-        C.fx.pondSplash(p.x, p.z, clamp(0.85 + sp * 0.045, 0.85, 1.5), W.pond || { x: p.x, z: p.z, rx: 1e6, rz: 1e6, water: tr.waterY });
+        C.fx.pondSplash(p.x, p.z, clamp(0.85 + sp * 0.045, 0.85, 1.5));
         if (C.props.disturbDucks()) this.ev('ducks', {});
       }
       this.wetN++; this.wetT += dt;
@@ -372,9 +362,6 @@ export class Game {
     // the bus: over the top of it, or down on its roof
     if (tr.onBus) this.addCombo('TOP DECK', 1500, { trick: true, big: true });
     else if (a.bus) this.addCombo('OVER THE BUS', 2500, { trick: true, big: true });
-    // a gap with a name, cleared; the end of a ramp with a name, left behind
-    if (a.gaps && !tr.submerged) C.world.gaps.forEach((gap, i) => { if (a.gaps & 1 << i && gap.landed(p.x, p.z)) { this.addCombo(gap.name, gap.pts, { trick: true, big: true }); if (gap.goal) this.task(gap.goal); } });
-    if (a.zone && !tr.submerged) { this.addCombo(a.zone.name, a.zone.pts, { trick: true }); if (a.zone.goal) this.task(a.zone.goal); }
     if (!hop && !L.sideways && L.off < 0.45 && L.level > 0.9 && (tricks || a.t > 0.9)) this.addCombo('CLEAN LANDING', 150 + tricks * 150);
     C.audio.sfx('land', clamp(a.t / 1.5, 0.3, 1.2)); this.shake = Math.max(this.shake, Math.min(0.6, a.t * 0.25));
     const q = tr.pos(); C.fx.emit('dust', q.x, q.y - 0.4 * tr.s, q.z, 0, 0.3, 0, 8, 1.2);
@@ -418,7 +405,7 @@ export class Game {
     C.audio.init(); C.audio.newRun(this.run ? this.run.time : 99); // a song for the run
     C.select.close(false); this.ensureTrolley(); this.resetWorld(); this.resetRun();
     this.msgs = []; this.pops = []; this.bankPop = null; this.lostPop = null;
-    this.state = 'push'; this.pushT = 2.4; this.paused = false; this.slowmo = 0;
+    this.state = 'push'; this.pushT = C.world.carParkCamera ? Infinity : 2.4; this.paused = false; this.slowmo = 0; // (the clock starts as the trolley leaves the car park, however long it waits there)
     if (C.pace) { C.pace.frames = 0; C.pace.time = 0; C.pace.slow = 0; }
     C.ui.show('hud');
   }
@@ -438,13 +425,13 @@ export class Game {
     else { this.bank(why !== 'returned'); }
     if (why === 'returned' && !(C.trolley && C.trolley.parking)) this.returned(); // (one being put away is counted when it is in)
   }
-  returned() { const R = this.run; if (R.done.return) return; this.task('return'); if (R.time <= (this.level.asks?.express ?? EXPRESS)) this.task('express', true); }
+  returned() { const R = this.run; if (R.done.return) return; this.task('return'); if (R.time <= EXPRESS) this.task('express', true); }
   showResults() {
     const R = this.run; this.state = 'results'; C.audio.alarm(false);
     const tally = () => R.score + (R.basketPts ?? 0) * 2 + (R.end === 'pond' ? 1500 : 0) + Math.round(R.dist * 2)
       + this.level.goals.reduce((sum, task) => sum + (R.done[task.id] ? task.pts : 0), 0) + Math.round(Math.max(0, R.maxMph - 30) * 40);
     let total = tally();
-    if (total >= (this.level.asks?.shop ?? BIG_SHOP) && !R.done.bigshop) { this.task('bigshop', true); total = tally(); } // (the big shop is judged on the whole bill)
+    if (total >= BIG_SHOP && !R.done.bigshop) { this.task('bigshop', true); total = tally(); } // (the big shop is judged on the whole bill)
     const progress = this.progress, newBest = total > progress.best;
     if (newBest) progress.best = total;
     progress.runs++;

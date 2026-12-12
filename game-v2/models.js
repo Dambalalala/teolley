@@ -1,6 +1,6 @@
-import { C } from './core.js?v=post1';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=post1';
-import { TX, labelTex, signTex } from './textures.js?v=post1';
+import { C } from './core.js?v=dave1';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=dave1';
+import { TX, labelTex, signTex } from './textures.js?v=dave1';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -14,16 +14,9 @@ export const TD = {
 };
 
 export const VARIANTS = {
-  dave: { name: 'Standard Dave', blurb: 'The one from the bay. Does everything all right.', scale: 1, metal: 0xc5c9cf, plastic: 0xf26a1b, plate: 'plate' },
+  dave: { name: 'Standard Dave', blurb: 'A Spendwells trolley, left in the Harrisons car park. Handles better than it has any right to.', scale: 1, metal: 0xc5c9cf, plastic: 0xf26a1b, plate: 'plate' },
   pensioner: { name: 'The Pensioner', blurb: 'Pulls to the right. Rolls faster than it should.', scale: 1, metal: 0x9a5a3a, plastic: 0x5a4a3a, plate: 'plateP' },
   gold: { name: 'Golden Dave', blurb: 'For ticking every box. Handles like a dream, looks like a mid-life crisis.', scale: 1, metal: 0xe6bb4e, plastic: 0x8a5a14, plate: 'plateAu' },
-  // A postman's trolley, of the four-wheeled kind that took over from the bicycle: a steel frame carrying two
-  // red pouches of post, with a box on the handlebar for the bundle in hand.
-  //   cart: it is drawn as one;  wheelR: how big its wheels are drawn;  axle: its front wheels turn together
-  //   body: where its load rides (see BODY: the floor is the top of the post in the pouches);  wheels: where they touch
-  postie: { name: 'The Postie', blurb: 'Property of the Royal Snail. Two pouches, four wheels, and it gets there in two to three working days.', scale: 1, metal: 0xcf1f25, plastic: 0x1b1b1e, plate: 'plateRS',
-    cart: true, wheelR: 0.13, axle: true, body: { floor: 0.49, top: 0.6, mount: 0.32, mouth: 0.42 },
-    wheels: [{ x: -0.25, z: -0.38, front: true }, { x: 0.25, z: -0.38, front: true }, { x: -0.25, z: 0.36, front: false }, { x: 0.25, z: 0.36, front: false }] },
 };
 // The basket: the space your shopping lives in, and what it is made of as far as the physics goes.
 // floor / top: heights above the ground; mount: where a new item appears (above the trolley's middle); mouth: where
@@ -33,80 +26,13 @@ export const BODY = { floor: 0.56, top: 0.98, mount: 0.32, mouth: 0.42, collider
   ['front', 0.27, 0.22, 0.015, 0, 0.77, -0.44, -Math.atan2(0.12, 0.42)], ['basket', 0.27, 0.21, 0.015, 0, 0.77, 0.385]] };
 
 const wireMats = new Map(), trolleyMaterial = lam();
-function meshMat(color) {
-  const key = 'd' + color;
-  if (!wireMats.has(key)) wireMats.set(key, new T.MeshLambertMaterial({ map: TX.diamond, alphaTest: 0.4, side: T.DoubleSide, color }));
-  return wireMats.get(key);
-}
 function wireMat(color) {
   if (!wireMats.has(color)) wireMats.set(color, new T.MeshLambertMaterial({ map: TX.wire, alphaTest: 0.45, side: T.DoubleSide, color }));
   return wireMats.get(color);
 }
 
-// The postman's trolley. The same sizes as the others where it matters (how high it rides, where its handle is), so
-// that it goes through the game as they do; everything else about it is its own.
-function makeCart(V) {
-  const s = V.scale, H = h => h + TD.GY, red = V.metal, black = V.plastic, matV = trolleyMaterial, grey = 0x8d9399, silver = 0xc9ccd0;
-  const root = new T.Group(); root.scale.setScalar(s);
-  const X = 0.27, ZF = -0.5, ZB = 0.46, Y0 = H(0.335), Y1 = H(0.6), L = ZB - ZF, ZM = (ZF + ZB) / 2; // the bed: half its width, its two ends, its floor and the top of the pouches
-  const basket = new T.Group(); root.add(basket);
-  {
-    const F = new Batch(), tube = 0.011;
-    // the frame: a tray, a rail round the top, posts at the corners and between the pouches
-    bx(F, null, 2 * X + 0.03, 0.022, L + 0.03, 0, Y0 - 0.012, ZM, 0x9a2024);
-    for (const sx of [-1, 1]) { seg(F, null, [sx * X, Y1 + 0.012, ZF], [sx * X, Y1 + 0.012, ZB], tube, silver); for (const z of [ZF, ZM, ZB]) seg(F, null, [sx * X, Y0, z], [sx * X, Y1 + 0.012, z], tube, silver); }
-    for (const z of [ZF, ZM, ZB]) seg(F, null, [-X, Y1 + 0.012, z], [X, Y1 + 0.012, z], tube, silver);
-    // the two pouches: red bags that fill the frame, a paler band round each for the dark mornings, and the flap of
-    // each thrown back over its outer end
-    for (const [z0, z1, out] of [[ZF + 0.012, ZM - 0.012, -1], [ZM + 0.012, ZB - 0.012, 1]]) {
-      const zc = (z0 + z1) / 2, len = z1 - z0, w = 2 * X - 0.024, hh = Y1 - Y0 - 0.004, th = 0.016;
-      for (const sx of [-1, 1]) bx(F, null, th, hh, len, sx * (w / 2 - th / 2), Y0 + hh / 2, zc, red);
-      for (const z of [z0 + th / 2, z1 - th / 2]) bx(F, null, w, hh, th, 0, Y0 + hh / 2, z, red);
-      for (const sx of [-1, 1]) bx(F, null, 0.004, 0.035, len - 0.01, sx * (w / 2 + 0.002), Y0 + hh * 0.62, zc, 0xd8dde0);
-      bx(F, null, w - 0.02, 0.16, 0.012, 0, Y1 - 0.085, out < 0 ? z0 - 0.008 : z1 + 0.008, 0xb3181d, out * 0.1);
-      // what is in them: the post, to the brim
-      bx(F, null, w - 2 * th, 0.02, len - 2 * th, 0, Y0 + 0.145, zc, 0xe9e4d4);
-      for (let i = 0; i < 6; i++) bx(F, null, w - 0.07 - (i % 3) * 0.03, 0.012, 0.004, (i % 2 ? 0.01 : -0.012), Y0 + 0.158, z0 + 0.04 + i * (len - 0.08) / 5, [0xf4f1e6, 0xd9c7a0, 0xe7edf2][i % 3], 0.5 - (i % 2) * 1.0);
-    }
-    const frame = new T.Mesh(F.geometry(), matV); frame.castShadow = true; basket.add(frame);
-  }
-  const plate = new T.Mesh(new T.PlaneGeometry(0.3, 0.105), lblMat(V.plate)); plate.position.set(0, (Y0 + Y1) / 2 + 0.01, ZF - 0.02); plate.rotation.y = Math.PI; basket.add(plate);
-  for (const sx of [-1, 1]) { const side = new T.Mesh(new T.PlaneGeometry(0.3, 0.105), lblMat(V.plate)); side.position.set(sx * (X + 0.006), (Y0 + Y1) / 2 - 0.03, ZM + 0.24); side.rotation.y = sx * Math.PI / 2; basket.add(side); }
-  // ---- what it stands on: two axles, with struts up to the bed ----
-  const WH = V.wheels, R = V.wheelR, ya = H(R), Ch = new Batch();
-  for (const z of [WH[0].z, WH[2].z]) {
-    bx(Ch, null, 0.5, 0.026, 0.026, 0, ya, z, black);
-    for (const sx of [-1, 1]) { seg(Ch, null, [sx * 0.2, ya, z], [sx * 0.12, Y0 - 0.02, z], 0.012, black); seg(Ch, null, [sx * 0.2, ya, z], [sx * 0.2, Y0 - 0.02, z + (z < 0 ? 0.14 : -0.14)], 0.01, black); }
-  }
-  bx(Ch, null, 0.2, 0.02, 0.16, 0, Y0 - 0.035, WH[0].z, black); // the plate the front axle turns under
-  const chassis = new T.Mesh(Ch.geometry(), matV); chassis.castShadow = true; root.add(chassis);
-  // ---- the handle: two uprights from the back of the frame, a bar across with grips and a brake lever, and on
-  // the bar the box that the later ones have, for the bundle being delivered ----
-  const handle = new T.Group(); handle.position.set(0, H(0.97), 0.5); root.add(handle);
-  const Hb = new Batch(), fy = Y1 - H(0.97), fz = ZB - 0.5;
-  for (const sx of [-1, 1]) { seg(Hb, null, [sx * 0.2, fy - 0.2, fz + 0.005], [sx * 0.2, -0.02, 0.07], 0.013, silver, 8); seg(Hb, null, [sx * 0.2, -0.02, 0.07], [sx * 0.2, 0.035, 0.1], 0.013, silver, 8); }
-  seg(Hb, null, [-0.26, 0.035, 0.1], [0.26, 0.035, 0.1], 0.014, silver, 8);
-  for (const sx of [-1, 1]) seg(Hb, null, [sx * 0.15, 0.035, 0.1], [sx * 0.265, 0.035, 0.1], 0.021, 0x26262a, 8); // the grips
-  seg(Hb, null, [0.17, 0.02, 0.118], [0.25, 0.005, 0.13], 0.006, 0x26262a, 6);                                   // the brake
-  bx(Hb, null, 0.3, 0.1, 0.17, 0, 0.0, 0.0, grey); bx(Hb, null, 0.31, 0.014, 0.18, 0, 0.056, 0.0, 0x70767c);     // the box, and its lid
-  const handleMesh = new T.Mesh(Hb.geometry(), matV); handleMesh.castShadow = true; handle.add(handleMesh);
-  // ---- wheels: grey tyres on red hubs, with spokes so that they can be seen to turn ----
-  const wb = new Batch(), wide = 0.06;
-  cy(wb, null, R, wide * 0.7, 0, 0, 0, 0x54585c, 12, 0, 0, Math.PI / 2); cy(wb, null, R * 0.92, wide, 0, 0, 0, 0x5d6166, 12, 0, 0, Math.PI / 2);
-  cy(wb, null, R * 0.66, wide + 0.006, 0, 0, 0, 0xb3181d, 12, 0, 0, Math.PI / 2); cy(wb, null, R * 0.18, wide + 0.02, 0, 0, 0, 0x33363a, 8, 0, 0, Math.PI / 2);
-  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; bx(wb, null, wide + 0.012, 0.014, R * 0.9, 0, 0, 0, 0xe2e4e6, a); }
-  const wheelGeo = wb.geometry(), wheels = [];
-  for (const w of WH) {
-    const pivot = new T.Group(); pivot.position.set(w.x + Math.sign(w.x) * 0.02, H(TD.pivotH), w.z); root.add(pivot);
-    const wheel = new T.Mesh(wheelGeo, matV); wheel.castShadow = true; wheel.position.set(0, R - TD.pivotH, 0); pivot.add(wheel);
-    wheels.push({ pivot, wheel, fork: null, spin: 0 });
-  }
-  return { root, basket, handle, wheels, plate };
-}
-
-export function makeTrolley(vkey) {
-  const V = VARIANTS[vkey] || VARIANTS.dave, s = V.scale, GY = TD.GY;
-  if (V.cart) return makeCart(V);
+export function makeTrolley(vkey, look = null) { // (look: other colours, for one that only stands about in the scenery)
+  const V = look ? { ...(VARIANTS[vkey] || VARIANTS.dave), ...look } : VARIANTS[vkey] || VARIANTS.dave, s = V.scale, GY = TD.GY;
   const root = new T.Group(); root.scale.setScalar(s);
   const metal = V.metal, plastic = V.plastic;
   const matV = trolleyMaterial;
@@ -192,14 +118,6 @@ export const ITEMS = {
   sausage: { name: 'EMERGENCY SAUSAGE ROLL', pts: 750, mass: 0.4, shape: ['cuboid', 0.115, 0.045, 0.055], bargain: true },
   // not on anybody's list: the thing from the middle aisle. It stands up in the basket and faces the way it is going.
   gnome: { name: 'GARDEN GNOME', pts: 1000, mass: 3, shape: ['cuboid', 0.09, 0.2, 0.08], stand: true, goal: 'aisle' },
-  // the post, in Primsbury Park (file: it is stood up on top of the rest, facing whoever is pushing)
-  postcard: { name: 'A POSTCARD', pts: 200, mass: 0.05, shape: ['cuboid', 0.13, 0.085, 0.006], file: true },
-  loveletter: { name: 'A LOVE LETTER', pts: 300, mass: 0.05, shape: ['cuboid', 0.13, 0.085, 0.006], file: true },
-  airmail: { name: 'AIR MAIL', pts: 400, mass: 0.05, shape: ['cuboid', 0.13, 0.085, 0.006], file: true },
-  bill: { name: 'A FINAL DEMAND', pts: 250, mass: 0.05, shape: ['cuboid', 0.13, 0.085, 0.006], file: true },
-  sternletter: { name: 'A STRONGLY WORDED LETTER', pts: 600, mass: 0.05, shape: ['cuboid', 0.13, 0.085, 0.006], file: true },
-  // and somebody who was not posted: it stands in the trolley and looks where it is going
-  penguin: { name: 'PENGUIN', pts: 1000, mass: 4, shape: ['cuboid', 0.09, 0.2, 0.08], stand: true, goal: 'penguin' },
 };
 
 const labelMats = {};
@@ -228,22 +146,6 @@ export function makeItemMesh(k) {
     B.add(GEO.cone8, M(0, -0.01, -0.045, Math.PI, 0, 0, 0.065, 0.15, 0.04), 0xf2f2ee);
     B.add(GEO.sph, M(0, 0.065, -0.068, 0, 0, 0, 0.02, 0.02, 0.02), 0xd8907a);
     B.add(GEO.cone8, M(0, 0.2, 0, 0, 0, 0, 0.08, 0.2, 0.08), 0xc8202a);
-  }
-  else if (ITEMS[k].file) { // a card or an envelope: the front on one side, the back on the other
-    B.add(GEO.box, M(0, 0, 0, 0, 0, 0, 0.26, 0.17, 0.008), k === 'bill' ? 0xb99a6a : 0xf4f1e6);
-    for (const [sd, lab] of [[1, k], [-1, k === 'postcard' ? 'postcardB' : k + 'B']]) { const f = new T.Mesh(new T.PlaneGeometry(0.26, 0.17), lblMat(lab)); f.position.z = sd * 0.0048; if (sd < 0) f.rotation.y = Math.PI; g.add(f); }
-  }
-  else if (k === 'penguin') {
-    // feet at the bottom (y = -0.2); it faces -z, which is the trolley's front
-    B.add(GEO.sph, M(0, -0.045, 0.006, 0, 0, 0, 0.086, 0.15, 0.078), 0x1d2026);
-    B.add(GEO.sph, M(0, -0.052, -0.024, 0, 0, 0, 0.066, 0.127, 0.062), 0xf4f3ee);
-    B.add(GEO.sph, M(0, 0.125, -0.004, 0, 0, 0, 0.058, 0.058, 0.06), 0x1d2026);
-    B.add(GEO.cone8, M(0, 0.118, -0.078, -Math.PI / 2, 0, 0, 0.02, 0.062, 0.016), 0xe8962a);
-    for (const sx of [-1, 1]) {
-      B.add(GEO.sph, M(sx * 0.03, 0.142, -0.05, 0, 0, 0, 0.012, 0.012, 0.008), 0xf4f3ee);
-      B.add(GEO.box, M(sx * 0.093, -0.03, 0.006, 0, 0, sx * 0.22, 0.016, 0.15, 0.05), 0x1d2026);
-      B.add(GEO.box, M(sx * 0.036, -0.192, -0.03, 0, 0, 0, 0.05, 0.016, 0.08), 0xe8962a);
-    }
   }
   if (!B.empty) { const m = new T.Mesh(B.geometry(), mv); g.add(m); }
   if (ITEMS[k].bargain) { const st = new T.Mesh(new T.PlaneGeometry(0.12, 0.06), new T.MeshBasicMaterial({ map: labelTex('reduced'), transparent: true, alphaTest: 0.3, side: T.DoubleSide })); st.position.set(0, 0.02, 0.08); g.add(st); }
@@ -345,30 +247,6 @@ export function makePerson(kind) {
     face.position.set(0, 0.9, -0.025); face.rotation.y = Math.PI; sign.add(face);
   }
   return { group: g, body, head, legL, legR, armL, armR, torso, sign, kind };
-}
-// A chimpanzee, put together like a person so that it can walk about and be sent flying like one.
-export function makeChimp() {
-  const fur = 0x2b2420, skin = 0xc79f82, mat = lam(), g = new T.Group(), body = new T.Group(); g.add(body);
-  const part = fn => { const B = new Batch(); fn(B); const m = new T.Mesh(B.geometry(), mat); m.castShadow = true; return m; };
-  const torso = part(B => {
-    B.add(GEO.sph, M(0, 0.8, 0.02, 0.2, 0, 0, 0.25, 0.3, 0.2), fur);
-    B.add(GEO.sph, M(0, 0.56, 0.05, 0, 0, 0, 0.21, 0.2, 0.18), fur);
-    B.add(GEO.sph, M(0, 0.76, -0.135, 0, 0, 0, 0.14, 0.17, 0.06), 0x40352e);
-  });
-  body.add(torso);
-  const head = new T.Group(); head.position.set(0, 1.08, -0.06); body.add(head);
-  head.add(part(B => {
-    B.add(GEO.sph, M(0, 0.02, 0.02, 0, 0, 0, 0.15, 0.15, 0.15), fur);
-    B.add(GEO.sph, M(0, 0.0, -0.085, 0, 0, 0, 0.105, 0.11, 0.07), skin);
-    B.add(GEO.sph, M(0, -0.055, -0.125, 0, 0, 0, 0.085, 0.065, 0.065), 0xd9b79c);
-    B.add(GEO.box, M(0, -0.075, -0.188, 0, 0, 0, 0.09, 0.012, 0.012), 0x3a2a24);
-    B.add(GEO.box, M(0, 0.065, -0.135, 0.2, 0, 0, 0.17, 0.03, 0.04), fur);
-    for (const sx of [-1, 1]) { B.add(GEO.sph, M(sx * 0.045, 0.03, -0.146, 0, 0, 0, 0.018, 0.02, 0.012), 0x1a1210); B.add(GEO.sph, M(sx * 0.155, 0.02, 0, 0, 0, 0, 0.03, 0.055, 0.045), skin); }
-  }));
-  const limb = (x, y, len, w, endLen) => { const grp = new T.Group(); grp.position.set(x, y, 0); body.add(grp); grp.add(part(B => { B.add(GEO.box, M(0, -len / 2, 0, 0, 0, 0, w, len, w * 1.1), fur); B.add(GEO.box, M(0, -len - 0.035, -endLen * 0.25, 0, 0, 0, w * 1.15, 0.07, endLen), skin); })); return grp; };
-  const legL = limb(-0.12, 0.5, 0.42, 0.14, 0.2), legR = limb(0.12, 0.5, 0.42, 0.14, 0.2);
-  const armL = limb(-0.3, 1.0, 0.7, 0.11, 0.13), armR = limb(0.3, 1.0, 0.7, 0.11, 0.13);
-  return { group: g, body, head, legL, legR, armL, armR, torso, sign: null, kind: 'chimp' };
 }
 export function makeDuck(drake) {
   const B = new Batch();

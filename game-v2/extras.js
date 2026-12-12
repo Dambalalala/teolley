@@ -1,9 +1,9 @@
-import { C } from './core.js?v=post1';
-import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=post1';
-import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=post1';
+import { C } from './core.js?v=dave1';
+import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=dave1';
+import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=dave1';
 const T = C.T;
 
-// ---------------- speed bump in the Spendwells car park ----------------
+// ---------------- speed bump in the Harrisons car park ----------------
 function speedBump() {
   const y = TOP.y, z0 = 12, half = 0.5, H = 0.085, x0 = -5.9, x1 = 5.9, NZ = 8, NX = 22;
   const h = (x, z) => { const u = (z - z0) / half; if (Math.abs(u) >= 1) return 0; return H * 0.5 * (1 + Math.cos(Math.PI * u)) * sstep(0, 0.7, Math.min(x - x0, x1 - x)); };
@@ -70,7 +70,7 @@ function transporter() {
   W.pickups.push({ k: 'sausage', x, y, z, reach: 1.08 });
 }
 
-// ---------------- embankments round Harrison's car park ----------------
+// ---------------- embankments round the Spendwells car park ----------------
 // Shallow concrete face with a grassy slope behind it.
 const BERM = { h: 0.7, lip: Math.PI / 4, deck: 1.0, back: 3.0 };
 BERM.r = BERM.h / (1 - Math.cos(BERM.lip)); BERM.u1 = BERM.r * Math.sin(BERM.lip); BERM.w = BERM.u1 + BERM.deck + BERM.back;

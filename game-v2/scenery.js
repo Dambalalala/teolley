@@ -1,10 +1,10 @@
-import { C } from './core.js?v=post1';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=post1';
+import { C } from './core.js?v=dave1';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave1';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=post1';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=post1';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=post1';
-import { makeTrolley, makeCar } from './models.js?v=post1';
+import { addRamp, rampPower, signPost } from './course.js?v=dave1';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=dave1';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave1';
+import { makeTrolley, makeCar } from './models.js?v=dave1';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -73,7 +73,7 @@ const GARDEN_FRONT = ['wall', 'hedge', 'wall', 'wall', 'hedge', 'picket'];
 // ---------------- graffiti ----------------
 // Painted the way the rest of the game is drawn: fat pixels, pale paint with a black edge. There are two pieces and
 // neither is where you start. A name in silver block capitals high on the side of the shop, where nobody could have
-// reached it, and Mr Chad looking over his wall beside the trolley park at Harrisons with the old complaint.
+// reached it, and Mr Chad looking over his wall beside the trolley park at Spendwells with the old complaint.
 const PIX = { 0: '111101101101111', 1: '010110010010111', F: '111100110100100', O: '111101101101111', T: '111010010010010', W: '1000110001101011101110001', N: '10011101101110011001',
   R: '110101110101101', L: '100100100100111', E: '111100110100111', Y: '101101010010010', S: '011100010001110', '?': '110001010000010', ',': '0000000110', ' ': '0000000000' };
 function pixText(on, text, x, y, k = 1, lean = 0) {
@@ -314,25 +314,139 @@ function roadworks(scene) {
   }
 }
 
-const PLANK = { s: 334, d: 1.7, width: 2.2, length: 4.8, height: 0.9 }; // three scaffold boards wide: room to be half a metre out
-
-function plankAndSkip(scene) {
-  const centre = P(PLANK.s, PLANK.d);
-  const grade = (prof(PLANK.s + 1, PLANK.d) - prof(PLANK.s - 1, PLANK.d)) / 2;
-  addRamp(scene, centre, centre.th, PLANK.width, PLANK.length, PLANK.height, 'wood', 'PLANK RAMP', 28, grade, sb(chunkOf(PLANK.s), 'wood'));
-
-  const skipWidth = 1.8, skipHeight = 1, skipLength = 3.1;
-  const lip = PLANK.s + PLANK.length / 2;
-  const gap = 1.7; // From the lip to the near edge of the skip.
-  const skipS = lip + gap + skipLength / 2;
-  const c = P(skipS, PLANK.d), F = frame(c.x, c.y, c.z, -c.th);
-  const metal = sb(chunkOf(skipS), 'lam');
-  bx(metal, F, skipWidth, skipHeight, skipLength, 0, skipHeight / 2, 0, 0xf2c81f);
-  for (let i = 0; i < 6; i++) {
-    const rubble = FM(F, (i % 3 - 1) * 0.5, skipHeight + 0.02, (Math.floor(i / 3) - 0.5) * 0.95, i, i, 0, 0.35, 0.24, 0.4);
-    metal.add(GEO.ico, rubble, pick(rng(i), [0x8a7a6a, 0xa4523a, 0x6a6a6a, 0x9b7148]));
+// ---------------- a long clipped hedge ----------------
+// One continuous hedge along the road from s0 to s1, `off` metres beyond the edge of it on one side: square-sided
+// with rounded shoulders, a touch uneven along its top, and the hedge texture running along it. (seed: its unevenness)
+function hedgeRun(side, s0, s1, off, wid, ht, seed) {
+  const pts = [], step = 1.5;
+  for (let s = s0; s <= s1 + 1e-6; s += step) { const R = roadAt(s, {}), p = P(s, side * (R.w + off)); pts.push({ s, x: p.x, y: p.y - 0.05, z: p.z }); }
+  let run = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], tx = b.x - a.x, tz = b.z - a.z, l = Math.hypot(tx, tz) || 1, P0 = pts[i];
+    P0.nx = tz / l; P0.nz = -tx / l; if (i) run += Math.hypot(P0.x - pts[i - 1].x, P0.z - pts[i - 1].z); P0.u = run;
+    P0.h = ht * (1 + 0.035 * Math.sin(P0.u * 0.9 + seed) + 0.025 * Math.sin(P0.u * 2.3 + seed * 2)); P0.w = wid * (1 + 0.04 * Math.sin(P0.u * 1.3 + seed * 3));
   }
-  colBox(F, -c.th, skipWidth, skipHeight, skipLength, 0, skipHeight / 2, 0, { kind: 'wall', name: 'SKIP' });
+  // the cross-section, from the ground on one side over the top to the ground on the other: [across, up] in units of half-width and height
+  const prof = [[-1, 0], [-1, 0.78], [-0.82, 0.95], [-0.45, 1], [0.45, 1], [0.82, 0.95], [1, 0.78], [1, 0]];
+  const at = (P0, k) => { const [a, b] = prof[k], w = P0.w / 2; return [P0.x + P0.nx * a * w, P0.y + b * P0.h, P0.z + P0.nz * a * w]; };
+  const vAt = k => { let v = 0; for (let j = 1; j <= k; j++) v += Math.hypot((prof[j][0] - prof[j - 1][0]) * wid / 2, (prof[j][1] - prof[j - 1][1]) * ht); return v; };
+  const V = prof.map((_, k) => vAt(k) / 1.2);
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const A = pts[i], Bp = pts[i + 1], B = sb(chunkOf((A.s + Bp.s) / 2), 'hedge'), u0 = A.u / 1.2, u1 = Bp.u / 1.2;
+    for (let k = 0; k + 1 < prof.length; k++) {
+      const a = at(A, k), b = at(Bp, k), c = at(Bp, k + 1), d = at(A, k + 1);
+      // (wound so that it faces out; which way round that is depends on which side of the road it is)
+      if (side > 0) B.quad(a, b, c, d, 0xffffff, [u0, V[k], u1, V[k + 1]]); else B.quad(b, a, d, c, 0xffffff, [u1, V[k], u0, V[k + 1]]);
+    }
+  }
+  // its two ends
+  for (const [P0, dir] of [[pts[0], -1], [pts[pts.length - 1], 1]]) {
+    const B = sb(chunkOf(P0.s), 'hedge'), ring = prof.map((_, k) => at(P0, k)), mid = [P0.x, P0.y + P0.h * 0.5, P0.z];
+    for (let k = 0; k + 1 < ring.length; k++) { const p0 = ring[k], p1 = ring[k + 1]; if ((dir > 0) === (side > 0)) B.quad(p0, p1, mid, mid, 0xffffff, [0, 0, 1, 1]); else B.quad(p1, p0, mid, mid, 0xffffff, [0, 0, 1, 1]); }
+  }
+}
+
+// ---------------- the skip ----------------
+// A builder's skip in the right-hand lane, full to the brim, with scaffold boards laid up its near end the way a
+// barrow is run up into one. Up the boards and either clean over the top of it, or (slower) across the rubble and
+// off the far end. The sizes are a six-yard skip's: 3.66 m long at the top, 2.6 m at the bottom, 1.22 m deep.
+export const SKIP = { s: 336.1, d: 1.7, len: 3.66, base: 2.6, w: 1.7, wb: 1.5, h: 1.22 };  // s: where its near rim is
+const BOARDS = { run: 3.7, n: 3, w: 0.225, gap: 0.014, mid: 0.24, t: 0.038, top: 0.06, over: 0.12 }; // two runs of three boards, `mid` apart, as a barrow is run up; top: how far over the rim they finish; over: how far in
+function plankAndSkip(scene) {
+  const S = SKIP, B = BOARDS, H = S.h, sc = S.s + S.len / 2, c = P(sc, S.d), grade = (prof(sc + 1, S.d) - prof(sc - 1, S.d)) / 2;
+  // everything is drawn in a frame sat on the road: x across it (right), y up off it, z along it (+ back up the hill)
+  const F = frame(c.x, c.y, c.z, -c.th, Math.atan(grade)), q = (x, y, z) => tp(F, x, y, z);
+  const L = sb(chunkOf(sc), 'lam'), yellow = 0xf2c81f, rim = 0xd9ae17, inside = 0x9c8a4a;
+  const zN = S.len / 2, zF = -S.len / 2, a = (S.len - S.base) / 2, hb = 0.1, W2 = S.w / 2, B2 = S.wb / 2;
+  const sideX = y => B2 + (W2 - B2) * (y - hb) / (H - hb), endZ = y => zN - a + a * (y - hb) / (H - hb); // (how far out the sloping faces are at a height)
+  // a four-sided face, turned to face the way it is meant to
+  const face = (pts, col, want, uv) => {
+    const [p0, p1, , p3] = pts, u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], v = [p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    if (n[0] * want[0] + n[1] * want[1] + n[2] * want[2] < 0) pts = [pts[0], pts[3], pts[2], pts[1]];
+    L.quad(...pts.map(p => q(...p)), col, uv);
+  };
+  // the body, outside
+  const TNL = [-W2, H, zN], TNR = [W2, H, zN], TFL = [-W2, H, zF], TFR = [W2, H, zF];
+  const BNL = [-B2, hb, zN - a], BNR = [B2, hb, zN - a], BFL = [-B2, hb, zF + a], BFR = [B2, hb, zF + a];
+  face([BNR, BFR, TFR, TNR], yellow, [1, 0, 0]); face([BNL, BFL, TFL, TNL], yellow, [-1, 0, 0]);
+  face([BNL, BNR, TNR, TNL], yellow, [0, -0.3, 1]); face([BFL, BFR, TFR, TFL], yellow, [0, -0.3, -1]);
+  // the inside, above the rubble, and the rolled lip round the top
+  const di = 0.04, yi = H - 0.32;
+  const IN = (x, y, z) => [x - Math.sign(x) * di, y, z - Math.sign(z) * di];
+  face([IN(...TNR), IN(...TFR), IN(sideX(yi), yi, endZ(yi) * -1 + 0), IN(sideX(yi), yi, endZ(yi))], inside, [-1, 0, 0]);
+  face([IN(...TNL), IN(...TFL), IN(-sideX(yi), yi, -endZ(yi)), IN(-sideX(yi), yi, endZ(yi))], inside, [1, 0, 0]);
+  face([IN(...TFL), IN(...TFR), IN(sideX(yi), yi, -endZ(yi)), IN(-sideX(yi), yi, -endZ(yi))], inside, [0, 0, 1]);
+  for (const [p0, p1, want] of [[TNL, TNR, [0, 0, 1]], [TFL, TFR, [0, 0, -1]], [TNR, TFR, [1, 0, 0]], [TNL, TFL, [-1, 0, 0]]]) {
+    const o = [want[0] * 0.03, 0, want[2] * 0.03];
+    face([[p0[0] + o[0], H + 0.04, p0[2] + o[2]], [p1[0] + o[0], H + 0.04, p1[2] + o[2]], [p1[0] + o[0], H - 0.07, p1[2] + o[2]], [p0[0] + o[0], H - 0.07, p0[2] + o[2]]], rim, want);
+    face([[p0[0] + o[0], H + 0.04, p0[2] + o[2]], [p1[0] + o[0], H + 0.04, p1[2] + o[2]], [p1[0] - o[0] * 2, H + 0.04, p1[2] - o[2] * 2], [p0[0] - o[0] * 2, H + 0.04, p0[2] - o[2] * 2]], rim, [0, 1, 0]);
+  }
+  // ribs down the sides, and the lugs it is lifted by, a pair at each end
+  for (const sx of [-1, 1]) {
+    for (const z of [-1.05, -0.35, 0.35, 1.05]) {
+      const x0 = sx * (B2 + 0.035), x1 = sx * (W2 + 0.035);
+      face([[x0, hb, z - 0.05], [x0, hb, z + 0.05], [x1, H - 0.08, z + 0.05], [x1, H - 0.08, z - 0.05]], rim, [sx, 0, 0]);
+      for (const e of [-0.05, 0.05]) face([[x0 - sx * 0.035, hb, z + e], [x0, hb, z + e], [x1, H - 0.08, z + e], [x1 - sx * 0.035, H - 0.08, z + e]], rim, [0, 0, Math.sign(e)]);
+    }
+    for (const z of [zN - 0.32, zF + 0.32]) { const y = H - 0.26, x = sx * (sideX(y) + 0.07); cy(L, F, 0.05, 0.16, x, y, z, 0x6d6f72, 8, 0, 0, Math.PI / 2); cy(L, F, 0.085, 0.03, x + sx * 0.08, y, z, 0x6d6f72, 8, 0, 0, Math.PI / 2); }
+  }
+  for (const sx of [-1, 1]) for (const z of [zN - a - 0.15, zF + a + 0.15]) bx(L, F, 0.12, 0.1, 0.5, sx * (B2 - 0.25), hb / 2, z, 0x3a3a3c); // (the runners it sits on)
+  // what is in it: heaped up a little above the rim, and rideable (rubble, mostly; somebody has put a loo in)
+  const nx = 6, nz = 11, xs = [], heap = (x, z) => { const u = z / zN, w = x / W2; return H + 0.03 + 0.16 * Math.max(0, 1 - u * u) * Math.max(0, 1 - w * w) + 0.018 * Math.sin(x * 9.1 + z * 4.3) * Math.max(0, 1 - u * u); };
+  const pos = [], idx = [], heapG = new Batch();
+  for (let k = 0; k <= nz; k++) for (let i = 0; i <= nx; i++) {
+    const x = -W2 + 0.03 + (S.w - 0.06) * i / nx, z = zF + 0.03 + (S.len - 0.06) * k / nz, p = q(x, heap(x, z), z); pos.push(...p); xs.push([x, z]);
+  }
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const v = k * (nx + 1) + i; idx.push(v, v + nx + 1, v + 1, v + 1, v + nx + 1, v + nx + 2); }
+  const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); hg.setIndex(idx);
+  { const r = rng(336); const cols = []; for (let v = 0; v < pos.length / 3; v++) { const k = pick(r, [0x8a7f72, 0x9b8c7a, 0x7d7368, 0xa0846a, 0x8f8f8a]); const cc = new T.Color(k); cols.push(cc.r, cc.g, cc.b); }
+    hg.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); hg.setAttribute('uv', new T.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0), 2)); hg.computeVertexNormals(); L.add(hg, null); }
+  staticMeshCol(hg, { kind: 'ground', name: 'SKIP' }, { friction: 0.75, rest: 0 });
+  { const r = rng(337);
+    for (let i = 0; i < 9; i++) { const x = (r() - 0.5) * (S.w - 0.5), z = (r() - 0.5) * (S.len - 0.8), y = heap(x, z); L.add(GEO.ico, FM(F, x, y + 0.02, z, r() * 3, r() * 3, 0, 0.12 + r() * 0.1, 0.08 + r() * 0.06, 0.12 + r() * 0.1), pick(r, [0x8a7a6a, 0xa4523a, 0x6a6a6a, 0x9b7148])); }
+    bx(L, F, 0.9, 0.02, 0.5, -0.35, heap(-0.35, -0.6) + 0.06, -0.6, 0xe9e6dc, 0.25, 0.4, 0.1); // a broken bit of plasterboard
+    bx(L, F, 0.08, 0.06, 1.3, 0.5, heap(0.5, 0.4) + 0.08, 0.4, 0x8a6a46, 0.2, 0.3, 0);         // a length of old timber
+    // the loo, on its side, near the far end
+    const lx = -0.3, lz = zF + 0.75, ly = heap(lx, lz) + 0.12;
+    cy(L, F, 0.17, 0.3, lx, ly, lz, 0xf6f4ee, 12, Math.PI / 2 - 0.3, 0.6, 0); bx(L, F, 0.34, 0.32, 0.14, lx + 0.12, ly + 0.08, lz + 0.22, 0xf6f4ee, -0.3, 0.6, 0); }
+  // the side of it says whose it is; the far end has the red and yellow stripes a skip on the road has to have
+  { const tex = signTex(512, 256, (g, w, h) => {
+      g.clearRect(0, 0, w, 128); g.fillStyle = '#16161a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      textFit(g, 'SKIP TO MY LOU', 256, 46, 470, 56, '"Bungee","Arial Black",Impact,sans-serif', '400'); textFit(g, 'SKIP HIRE · 01632 960 451', 256, 100, 430, 30, '"Barlow Condensed","Arial Narrow",Arial,sans-serif', '700');
+      for (let k = -8; k < 16; k++) { g.fillStyle = k % 2 ? '#d7262b' : '#f6c81e'; g.beginPath(); g.moveTo(k * 48, 256); g.lineTo(k * 48 + 48, 256); g.lineTo(k * 48 + 176, 128); g.lineTo(k * 48 + 128, 128); g.fill(); } });
+    const P4 = [], U4 = [], I4 = [], put = (pts, uv) => { const b = P4.length / 3; for (const p of pts) P4.push(...q(...p)); U4.push(...uv); I4.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+    const yb = 0.42, yt = 1.0, zl = 1.05;
+    for (const sx of [-1, 1]) { const xb = sx * (sideX(yb) + 0.012), xt = sx * (sideX(yt) + 0.012), z0 = sx > 0 ? zl : -zl, z1 = -z0; put([[xb, yb, z0], [xb, yb, z1], [xt, yt, z1], [xt, yt, z0]], [0, 0.5, 1, 0.5, 1, 1, 0, 1]); }
+    { const y0 = 0.3, y1 = 1.0, zb = -endZ(y0) - 0.012, zt = -endZ(y1) - 0.012, x0 = sideX(y0) * 0.72, x1 = sideX(y1) * 0.72; put([[x0, y0, zb], [-x0, y0, zb], [-x1, y1, zt], [x1, y1, zt]], [0, 0, 1, 0, 1, 0.5, 0, 0.5]); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P4, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U4, 2)); g.setIndex(I4); g.computeVertexNormals();
+    const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.4 })); m.receiveShadow = true; scene.add(m); }
+  // the skip itself, to run into: everything below the rubble
+  const hull = []; for (const p of [BNL, BNR, BFL, BFR, [-W2, H - 0.08, zN], [W2, H - 0.08, zN], [-W2, H - 0.08, zF], [W2, H - 0.08, zF]]) hull.push(...q(...p));
+  staticHull(hull, { kind: 'wall', name: 'SKIP' });
+  // the boards: up from the road to just over the near rim. (They are drawn on top of one smooth slope, which is
+  // what the wheels feel, so a trolley half on and half off them is not caught on the joins.)
+  const zB = zN + B.run, yTop = H + B.top, zT = zN - B.over, runW = B.n * B.w + (B.n - 1) * B.gap, bw = 2 * runW + B.mid, sl = Math.hypot(yTop, zB - zT);
+  const ny = (zB - zT) / sl, nzz = yTop / sl; // (the boards' top surface faces up and a little back down the hill)
+  const r = rng(338);
+  // (the wheels feel one smooth slope the whole width, gap and all: a trolley a little off the middle is not tipped into it)
+  for (let i = 0; i < 2 * B.n; i++) {
+    const sx = i < B.n ? -1 : 1, x = sx * (B.mid / 2 + B.w / 2 + (i % B.n) * (B.w + B.gap)), lo = (r() - 0.5) * 0.06, hi = (r() - 0.5) * 0.05, col = pick(r, [0xc4aa76, 0xb99f6a, 0xc9b27f, 0xb3976a]);
+    const A = [x, 0 - lo * nzz, zB + lo * ny], Z = [x, yTop + hi * nzz, zT - hi * ny], down = [0, -ny * B.t, -nzz * B.t];
+    const at = (p, dx, k) => [p[0] + dx, p[1] + down[1] * k, p[2] + down[2] * k], hw = B.w / 2;
+    face([at(A, -hw, 0), at(A, hw, 0), at(Z, hw, 0), at(Z, -hw, 0)], col, [0, ny, nzz]);
+    for (const sx of [-1, 1]) face([at(A, sx * hw, 0), at(Z, sx * hw, 0), at(Z, sx * hw, 1), at(A, sx * hw, 1)], col, [sx, 0, 0]);
+    face([at(Z, -hw, 0), at(Z, hw, 0), at(Z, hw, 1), at(Z, -hw, 1)], col, [0, nzz, -ny]);
+    // the steel bands round each end of a scaffold board
+    for (const k of [0.04, 0.96]) { const e = [A[0], A[1] + (Z[1] - A[1]) * k, A[2] + (Z[2] - A[2]) * k], f = [A[0], A[1] + (Z[1] - A[1]) * (k + 0.012), A[2] + (Z[2] - A[2]) * (k + 0.012)];
+      face([at(e, -hw - 0.004, -0.15), at(e, hw + 0.004, -0.15), at(f, hw + 0.004, -0.15), at(f, -hw - 0.004, -0.15)], 0x9aa0a6, [0, ny, nzz]); }
+  }
+  { const pts = [[-bw / 2, 0, zB], [bw / 2, 0, zB], [bw / 2, yTop, zT], [-bw / 2, yTop, zT], [-bw / 2, 0, zT], [bw / 2, 0, zT]].map(p => q(...p));
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3));
+    g.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 1, 5, 2, 3, 2, 5, 3, 5, 4, 0, 4, 5, 0, 5, 1]);
+    staticMeshCol(g, { kind: 'ground', name: 'SCAFFOLD BOARDS' }, { friction: 0.6, rest: 0.02 }); }
+  // and a cone at each far corner, as there ought to be
+  for (const sx of [-1, 1]) { const p = wp(F, sx * (W2 + 0.45), 0, zF - 0.35); W.dyn.push({ type: 'cone', x: p.x, y: p.y, z: p.z, yaw: 0 }); }
 }
 
 // ---------------- the hill ramp ----------------
@@ -406,8 +520,10 @@ function greens(scene) {
   for (const side of [-1, 1]) for (let s = 378; s < 484; s += 9 + r() * 6) { const R = roadAt(s, {}); if (Math.abs(s - RA_S) < 8) continue; const d = side * (R.w + 6 + r() * 6); const p = P(s, d); tree(p.x, p.z, 0.9 + r() * 0.4, Math.abs(Math.abs(d) - BACK_D) < 2.9 && s < 440); }
   // boundary hedges on the green
   // (it begins a little way on from the ends of the terraces, leaving the runs behind the houses a way out onto the green)
-  for (const side of [-1, 1]) for (let s = 406; s < 486; s += 4) { const R = roadAt(s, {}), d = side * (R.w + 14.5), p = P(s, d), yaw = -R.th; tbox(sb(chunkOf(s), 'hedge'), frame(p.x, p.y, p.z, yaw), 1.2, 1.6, 4.2, 0, 0.8, 0, 0xffffff, 1.2); staticBox(p.x, p.y + 0.8, p.z, 0.6, 0.8, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); }
-  for (const side of [-1, 1]) for (let s = 298; s < 376; s += 4) { if (side < 0) continue; const R = roadAt(s, {}), d = side * (R.w + 6.2), p = P(s, d), yaw = -R.th; tbox(sb(chunkOf(s), 'hedge'), frame(p.x, p.y, p.z, yaw), 0.8, 1.3, 4.2, 0, 0.65, 0, 0xffffff, 1.2); staticBox(p.x, p.y + 0.65, p.z, 0.4, 0.65, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); }
+  // (each one a single clipped hedge following the line of the road round the bend, not a row of blocks; what you
+  // run into is still a row of boxes, which nobody can see)
+  for (const side of [-1, 1]) { hedgeRun(side, 404, 488, 14.5, 1.2, 1.6, 41); for (let s = 406; s < 486; s += 4) { const R = roadAt(s, {}), d = side * (R.w + 14.5), p = P(s, d), yaw = -R.th; staticBox(p.x, p.y + 0.8, p.z, 0.6, 0.8, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); } }
+  hedgeRun(1, 296, 378, 6.2, 0.8, 1.3, 43); for (let s = 298; s < 376; s += 4) { const R = roadAt(s, {}), d = R.w + 6.2, p = P(s, d), yaw = -R.th; staticBox(p.x, p.y + 0.65, p.z, 0.4, 0.65, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); }
   // Allotment sheds sit behind the hedge.
   for (let s = 306; s < 370; s += 16) {
     const p = P(s, 13), yaw = -p.th + (r() - 0.5) * 0.3, F = frame(p.x, p.y, p.z, yaw), L = sb(chunkOf(s), 'lam');
@@ -436,27 +552,28 @@ function busShelter(scene, at, yaw, chunk) {
   const sp = wp(F, 2.0, 0, -0.4); signPost(scene, sp.x, sp.y, sp.z, yaw, signTex(128, 128, (g, w, h) => { g.fillStyle = '#c8202a'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(14, 50, 100, 28); g.fillStyle = '#1d3d8f'; g.textAlign = 'center'; g.font = '700 24px "Barlow Condensed",Arial'; g.fillText('BUS STOP', 64, 72); }), 0.55, 0.55, 2.4, { name: 'BUS STOP SIGN' });
 }
 
-// ---------------- the top: Spendwells ----------------
+// ---------------- the top: Harrisons ----------------
+// (a Spendwells trolley has been left in its car park, as they are: you take it home, down the hill)
 function topScenery(scene) {
   const y = TOP.y, L = sb('top', 'lam'), G = sb('top', 'glass');
   // store
   const sF = frame(0, y, 74, 0);
   tbox(sb('top', 'render'), sF, 64, 9, 24, 0, 4.5, 0, 0xf2efe6, 1.5);
-  bx(L, sF, 64.4, 1.8, 0.4, 0, 8.0, -12.2, 0xf26a1b); bx(L, sF, 64.4, 0.5, 0.42, 0, 9.3, -12.2, 0x1d3d8f);
+  bx(L, sF, 64.4, 1.8, 0.4, 0, 8.0, -12.2, 0x0c5a37); bx(L, sF, 64.4, 0.5, 0.42, 0, 9.3, -12.2, 0xffd21f);
   G.quad(tp(sF, 10, 0, -12.05), tp(sF, -10, 0, -12.05), tp(sF, -10, 4.2, -12.05), tp(sF, 10, 4.2, -12.05), 0xffffff, [0, 0, 8, 1.6]);
   bx(L, sF, 22, 0.3, 4, 0, 4.6, -14, 0xd8d4c8); for (const sx of [-10.5, 10.5]) cy(L, sF, 0.12, 4.5, sx, 2.25, -15.8, 0xf2f2ee, 8);
-  const fm = new T.Mesh(new T.PlaneGeometry(26, 2.6), new T.MeshBasicMaterial({ map: fascia('SPENDWELLS', { bg: '#f26a1b', fg: '#ffffff', w: 512, h: 64, size: 48 }) }));
+  const fm = new T.Mesh(new T.PlaneGeometry(26, 2.6), new T.MeshBasicMaterial({ map: fascia('HARRISONS', { bg: '#0c5a37', fg: '#ffd21f', w: 512, h: 64, size: 50 }) }));
   fm.position.set(0, y + 8.0, 74 - 12.45); fm.rotation.y = Math.PI; scene.add(fm);
-  staticBox(0, y + 4.5, 74, 32, 4.5, 12, 0, { kind: 'house', name: 'SPENDWELLS' });
+  staticBox(0, y + 4.5, 74, 32, 4.5, 12, 0, { kind: 'house', name: 'HARRISONS' });
   // trolley bay with a row of trolleys (one missing)
   const bayF = frame(-12, y, 30, Math.PI / 2);
   for (const sx of [-4, 4]) for (const sz of [-1.1, 1.1]) {
     bx(L, bayF, 0.1, 2.4, 0.1, sx, 1.2, sz, 0x9a9da2);
     colBox(bayF, Math.PI / 2, 0.1, 2.4, 0.1, sx, 1.2, sz, { kind: 'wall', name: 'TROLLEY BAY POST' });
   }
-  bx(L, bayF, 8.4, 0.08, 2.6, 0, 2.45, 0, 0x2f6a9a); bx(L, bayF, 8.4, 0.5, 0.06, 0, 2.15, -1.2, 0xf26a1b);
+  bx(L, bayF, 8.4, 0.08, 2.6, 0, 2.45, 0, 0x2f6a9a); bx(L, bayF, 8.4, 0.5, 0.06, 0, 2.15, -1.2, 0x0c5a37);
   colBox(bayF, Math.PI / 2, 8.4, 0.08, 2.6, 0, 2.45, 0, { kind: 'wall', name: 'TROLLEY BAY ROOF' });
-  const tmpl = makeTrolley('dave').root;
+  const tmpl = makeTrolley('dave', { plastic: 0x0c5a37, plate: 'plateH' }).root; // (Harrisons' own, in its colours)
   for (const offset of [-3.15, -2.81, -2.47, 1.8, 2.14]) {
     const t = tmpl.clone(); t.position.copy(wp(bayF, offset, 0.5, 0)); t.rotation.y = Math.PI; DECOR.add(t);
   }
@@ -464,7 +581,7 @@ function topScenery(scene) {
     colBox(bayF, Math.PI / 2, length, 0.76, 0.57, offset, 0.59, 0, { kind: 'wall', name: 'PARKED TROLLEYS' });
   }
   const bs = wp(bayF, 4.6, 0, 1.8);
-  signPost(scene, bs.x, bs.y, bs.z, Math.PI, plainSign(['RETURN', 'TROLLEYS', 'HERE'], { w: 128, h: 128, bg: '#f26a1b', fg: '#fff', border: '#f26a1b' }), 0.6, 0.6, 1.8, { name: 'TROLLEY SIGN' });
+  signPost(scene, bs.x, bs.y, bs.z, Math.PI, plainSign(['RETURN', 'TROLLEYS', 'HERE'], { w: 128, h: 128, bg: '#0c5a37', fg: '#ffd21f', border: '#ffd21f' }), 0.6, 0.6, 1.8, { name: 'TROLLEY SIGN' });
   // the ominous exit sign
   signPost(scene, -5.4, y, 3.2, Math.PI, plainSign(['TROLLEYS MUST NOT', 'BE TAKEN BEYOND', 'THIS POINT'], { w: 256, h: 150, bg: '#ffffff', fg: '#c81e1e', border: '#c81e1e' }), 1.4, 0.82, 1.2, { name: 'TROLLEY WARNING SIGN', twin: true });
   signPost(scene, 6.0, y, 3.2, Math.PI, plainSign(['WHEEL LOCK', 'ZONE', ['(currently broken)', 22]], { w: 192, h: 150, bg: '#ffd21f', fg: '#111', border: '#111' }), 0.9, 0.7, 1.4, { name: 'WHEEL LOCK SIGN' });
@@ -502,15 +619,15 @@ function bottomScenery(scene) {
   const L = sb('bot', 'lam'), G = sb('bot', 'glass'), r = rng(55);
   const BW = (lx, lf) => botToWorld(lx, lf);
   const bf = (lx, lf, yaw = 0) => { const p = BW(lx, lf); return frame(p.x, botH(lx, lf), p.z, yaw); };
-  // Harrisons store
+  // Spendwells, where the trolley lives
   { const F = bf(0, 118, 0); tbox(sb("bot", "brickY"), F, 74, 10, 24, 0, 5, 0, 0xffffff, 1.2);
-    bx(L, F, 74.4, 2.2, 0.4, 0, 8.6, 12.2, 0x0c5a37); bx(L, F, 74.4, 0.4, 0.42, 0, 7.4, 12.2, 0xffd21f);
+    bx(L, F, 74.4, 2.2, 0.4, 0, 8.6, 12.2, 0xf26a1b); bx(L, F, 74.4, 0.4, 0.42, 0, 7.4, 12.2, 0x1d3d8f);
     G.quad(tp(F, -12, 0, 12.06), tp(F, 12, 0, 12.06), tp(F, 12, 4.4, 12.06), tp(F, -12, 4.4, 12.06), 0xffffff, [0, 0, 10, 1.6]);
-    bx(L, F, 26, 0.35, 4.5, 0, 4.8, 14.2, 0x0c5a37); for (const sx of [-12.5, 12.5]) cy(L, F, 0.14, 4.8, sx, 2.4, 16.2, 0xffd21f, 8);
-    const p = BW(0, 118); staticBox(p.x, 5, p.z, 37, 5, 12, 0, { kind: 'house', name: 'HARRISONS' });
-    const fm = new T.Mesh(new T.PlaneGeometry(30, 2.4), new T.MeshBasicMaterial({ map: fascia('HARRISONS', { bg: '#0c5a37', fg: '#ffd21f', w: 512, h: 64, size: 50 }) })); const fp = BW(0, 118 - 12.45); fm.position.set(fp.x, 8.6, fp.z); scene.add(fm); }
+    bx(L, F, 26, 0.35, 4.5, 0, 4.8, 14.2, 0xf26a1b); for (const sx of [-12.5, 12.5]) cy(L, F, 0.14, 4.8, sx, 2.4, 16.2, 0xf2f2ee, 8);
+    const p = BW(0, 118); staticBox(p.x, 5, p.z, 37, 5, 12, 0, { kind: 'house', name: 'SPENDWELLS' });
+    const fm = new T.Mesh(new T.PlaneGeometry(30, 2.4), new T.MeshBasicMaterial({ map: fascia('SPENDWELLS', { bg: '#f26a1b', fg: '#ffffff', w: 512, h: 64, size: 48 }) })); const fp = BW(0, 118 - 12.45); fm.position.set(fp.x, 8.6, fp.z); scene.add(fm); }
   const tmpl = makeTrolley('dave').root;
-  const returnSign = plainSign(['RETURN', 'TROLLEYS', 'HERE'], { w: 128, h: 128, bg: '#0c5a37', fg: '#ffd21f', border: '#ffd21f' });
+  const returnSign = plainSign(['RETURN', 'TROLLEYS', 'HERE'], { w: 128, h: 128, bg: '#f26a1b', fg: '#fff', border: '#f26a1b' });
   W.finishes = [];
   const shelter = (lx, lf, n) => {
     const centre = BW(lx, lf), F = frame(centre.x, 0.03, centre.z, 0);
@@ -581,9 +698,9 @@ function placePickups() {
   // The remaining shopping, placed on the hill.
   const add = (k, x, y, z) => W.pickups.push({ k, x, y, z });
   { const p = P(136, -1.04, 1.17); add('loo', p.x, p.y, p.z); } // road hump on the hill
-  { const p = P(PLANK.s + PLANK.length / 2 - 0.4, PLANK.d, PLANK.height + 0.45); add('tampons', p.x, p.y, p.z); } // on the plank ramp itself
+  { const S = SKIP, c = P(S.s + S.len / 2, S.d), g = (prof(S.s + S.len / 2 + 1, S.d) - prof(S.s + S.len / 2 - 1, S.d)) / 2, p = wp(frame(c.x, c.y, c.z, -c.th, Math.atan(g)), 0, S.h + 0.5, S.len / 2 - 0.3); add('tampons', p.x, p.y, p.z); } // over the top of the boards, at the rim of the skip
   // pineapple: on the roundabout island (placed with the island); sausage roll: off the car transporter (extras)
-  // And something from the middle aisle, which is in the shop: by the doors at Spendwells, behind where you start.
+  // And something from the middle aisle, which is in the shop: by the doors at Harrisons, behind where you start.
   W.pickups.push({ k: 'gnome', x: 0, y: TOP.y + 0.95, z: 59.2, reach: 1.25 });
 }
 
