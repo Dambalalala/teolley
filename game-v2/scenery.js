@@ -1,10 +1,10 @@
-import { C } from './core.js?v=dave8';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave8';
+import { C } from './core.js?v=dave9';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave9';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=dave8';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave8';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave8';
-import { makeTrolley, makeCar } from './models.js?v=dave8';
+import { addRamp, rampPower, signPost } from './course.js?v=dave9';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave9';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave9';
+import { makeTrolley, makeCar } from './models.js?v=dave9';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -883,6 +883,7 @@ function lorryPoster(g, w, h) {
   g.textAlign = 'center'; g.fillStyle = 'rgba(255,214,120,.35)'; g.font = `400 72px ${BLOCK}`; g.fillText('TROLLEYS ARE COMING', w / 2 + 3, 124);
   g.fillStyle = '#ffffff'; textFit(g, 'TROLLEYS ARE COMING', w / 2, 120, w - 80, 72, BLOCK, '400');
 }
+// (draw: either a function that paints the poster on a canvas, or the address of a picture of one)
 function billboard(scene, s, side, draw, name) {
   const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01;
   const yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw), L = sb(chunkOf(s), 'lam');
@@ -893,13 +894,15 @@ function billboard(scene, s, side, draw, name) {
     bx(L, F, 0.7, 0.06, 0.06, wall + sx * 0.4, cy0 + bh / 2 + 0.3, cz + dz, 0x2a2e33);
     bx(L, F, 0.26, 0.12, 0.4, wall + sx * 0.75, cy0 + bh / 2 + 0.27, cz + dz, 0x2a2e33);
   }
-  const tex = signTex(1024, 512, draw);
+  const tex = typeof draw === 'string' ? new T.TextureLoader().load(draw, t => { t.anisotropy = 8; t.needsUpdate = true; }) : signTex(1024, 512, draw);
   const m = new T.Mesh(new T.PlaneGeometry(bw, bh), new T.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 }));
   m.name = name; m.applyMatrix4(FM(F, wall + sx * 0.15, cy0, cz, 0, sx * Math.PI / 2, 0)); scene.add(m);
 }
 function billboards(scene) {
   billboard(scene, 8 + 2.6, -1, barryPoster, 'BARRY BILLBOARD');
   billboard(scene, 8 + 2.6, 1, lorryPoster, 'LORRY BILLBOARD');
+  // and on the end of the pub, the first thing seen coming out of the roundabout: Dan's own, from the eighties
+  billboard(scene, 490 + 2.6, 1, 'game-v2/buy.webp?v=dave9', 'BUY SOMETHING BILLBOARD');
 }
 
 export function buildScenery(scene) {
