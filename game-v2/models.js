@@ -1,6 +1,6 @@
-import { C } from './core.js?v=park';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=park';
-import { TX, labelTex, signTex } from './textures.js?v=park';
+import { C } from './core.js?v=verge';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=verge';
+import { TX, labelTex, signTex } from './textures.js?v=verge';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================

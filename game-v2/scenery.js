@@ -1,10 +1,10 @@
-import { C } from './core.js?v=park';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=park';
+import { C } from './core.js?v=verge';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=verge';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=park';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=park';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=park';
-import { makeTrolley, makeCar } from './models.js?v=park';
+import { addRamp, rampPower, signPost } from './course.js?v=verge';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit } from './textures.js?v=verge';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=verge';
+import { makeTrolley, makeCar } from './models.js?v=verge';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -346,17 +346,14 @@ function hillRamp(scene) {
 
 // ---------------- kickers at the ends of the runs behind the houses ----------------
 // Between the backs of the houses and the fence at the edge of everything there is a gap just wide enough for a
-// trolley, and it runs the length of every terrace: a way down the hill that cannot be seen from the road. Each of
-// the four comes out at a plank kicker standing square in line with it, and nothing says so. The two on the upper
-// hill (the right-hand one after its run has carried on behind the allotment sheds) throw a trolley out onto the
-// green by the roundabout. The two at the bottom are big ones: they throw it over Station Road, and over the bus
-// if the bus is passing.
+// trolley, and it runs the length of every terrace: a way down the hill that cannot be seen from the road. The two
+// on the upper hill each come out at a plank kicker standing square in line with them (the right-hand one after its
+// run has carried on behind the allotment sheds), and nothing says so. It throws a trolley out onto the green by the
+// roundabout. The two lower runs just come out onto the verge above the junction.
 export const BACK_D = 18.3; // the middle of a back run, out from the middle of the road
 const KICKERS = [
   { side: -1, s: 375.6, w: 2.0, len: 5.2, h: 1.2, lip: 28 },
   { side: 1, s: 375.6, w: 2.0, len: 5.2, h: 1.2, lip: 28 },
-  { side: -1, s: 775.0, w: 2.4, len: 7.0, h: 2.2, lip: 34 },
-  { side: 1, s: 775.0, w: 2.4, len: 7.0, h: 2.2, lip: 34 },
 ];
 function backKickers(scene) {
   for (const K of KICKERS) {

@@ -1,5 +1,5 @@
-import { C } from './core.js?v=park';
-import { TAU, clamp } from './util.js?v=park';
+import { C } from './core.js?v=verge';
+import { TAU, clamp } from './util.js?v=verge';
 const T = C.T;
 
 // Point-sprite particles: sparks, dust, splashes, feathers and rubbish.

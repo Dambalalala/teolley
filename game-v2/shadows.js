@@ -1,6 +1,6 @@
-import { C, G, ig } from './core.js?v=park';
-import { clamp } from './util.js?v=park';
-import { ctex } from './textures.js?v=park';
+import { C, G, ig } from './core.js?v=verge';
+import { clamp } from './util.js?v=verge';
+import { ctex } from './textures.js?v=verge';
 
 const T = C.T;
 

@@ -1,6 +1,6 @@
-import { C } from './core.js?v=park';
-import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=park';
-import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=park';
+import { C } from './core.js?v=verge';
+import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=verge';
+import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=verge';
 const T = C.T;
 
 // ---------------- speed bump in the Spendwells car park ----------------

@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=park';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=park';
-import { TX } from './textures.js?v=park';
+import { C, G, ig, ALL } from './core.js?v=verge';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=verge';
+import { TX } from './textures.js?v=verge';
 
 const T = C.T;
 

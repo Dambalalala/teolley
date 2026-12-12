@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=park';
-import { buildTextures, TX } from './textures.js?v=park';
-import { flushStatics, mats } from './terrain.js?v=park';
-import { FX } from './fx.js?v=park';
-import { Props } from './props.js?v=park';
-import { Shopping } from './shopping.js?v=park';
-import { Audio } from './audio.js?v=park';
-import { Game, LEVELS } from './game.js?v=park';
-import { Input } from './input.js?v=park';
-import { Cam } from './camera.js?v=park';
-import { HUD } from './hud.js?v=park';
-import { UI } from './ui.js?v=park';
-import { Select } from './select.js?v=park';
-import { makeContactShadow } from './shadows.js?v=park';
+import { C } from './core.js?v=verge';
+import { buildTextures, TX } from './textures.js?v=verge';
+import { flushStatics, mats } from './terrain.js?v=verge';
+import { FX } from './fx.js?v=verge';
+import { Props } from './props.js?v=verge';
+import { Shopping } from './shopping.js?v=verge';
+import { Audio } from './audio.js?v=verge';
+import { Game, LEVELS } from './game.js?v=verge';
+import { Input } from './input.js?v=verge';
+import { Cam } from './camera.js?v=verge';
+import { HUD } from './hud.js?v=verge';
+import { UI } from './ui.js?v=verge';
+import { Select } from './select.js?v=verge';
+import { makeContactShadow } from './shadows.js?v=verge';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
