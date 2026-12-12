@@ -1,20 +1,20 @@
-import { C } from './core.js?v=dave4';
-import { Batch, cy } from './util.js?v=dave4';
-import { mats, staticCyl, staticMeshCol } from './terrain.js?v=dave4';
+import { C } from './core.js?v=dave5';
+import { Batch, cy } from './util.js?v=dave5';
+import { mats, staticCyl, staticMeshCol } from './terrain.js?v=dave5';
 
 const T = C.T;
 
 const MATSIGN = new WeakMap();
 function signMat(tex) { if (!MATSIGN.has(tex)) MATSIGN.set(tex, new T.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.1 })); return MATSIGN.get(tex); }
-const backing = new T.MeshLambertMaterial({ color: 0x8a8d92 });
 // a sign on a post: plate faces local -z (towards whoever approaches up the road), posts get a collider and can wobble
 export function signPost(scene, x, y, z, yaw, tex, w, h, postH = 2.4, opts = {}) {
   const g = new T.Group(); g.name = opts.name || 'SIGN'; g.position.set(x, y, z); g.rotation.y = yaw; scene.add(g);
   const posts = opts.twin ? [-w * 0.35, w * 0.35] : [0];
+  // (the posts and the grey back of the sign are one mesh, and the face another: two draws a sign, not three)
   const pb = new Batch(); for (const px of posts) cy(pb, null, 0.04, postH, px, postH / 2, 0.03, opts.postCol || 0x8a8d92, 8);
+  if (!opts.noBack) { const back = new T.PlaneGeometry(w * 0.98, h * 0.98); pb.add(back, new T.Matrix4().makeTranslation(0, postH + h / 2 - (opts.sink || 0), 0.012), 0x8a8d92); }
   const pm = new T.Mesh(pb.geometry(), mats().lam); pm.castShadow = true; g.add(pm);
   const plate = new T.Mesh(new T.PlaneGeometry(w, h), signMat(tex)); plate.position.set(0, postH + h / 2 - (opts.sink || 0), 0); plate.rotation.y = Math.PI; g.add(plate);
-  if (!opts.noBack) { const back = new T.Mesh(new T.PlaneGeometry(w * 0.98, h * 0.98), backing); back.position.set(0, postH + h / 2 - (opts.sink || 0), 0.012); g.add(back); }
   plate.castShadow = true;
   const { wobblers } = C.world;
   const wob = wobblers.length;

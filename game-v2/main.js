@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=dave4';
-import { buildTextures, TX } from './textures.js?v=dave4';
-import { flushStatics, mats } from './terrain.js?v=dave4';
-import { FX } from './fx.js?v=dave4';
-import { Props } from './props.js?v=dave4';
-import { Shopping } from './shopping.js?v=dave4';
-import { Audio } from './audio.js?v=dave4';
-import { Game, LEVELS } from './game.js?v=dave4';
-import { Input } from './input.js?v=dave4';
-import { Cam } from './camera.js?v=dave4';
-import { HUD } from './hud.js?v=dave4';
-import { UI } from './ui.js?v=dave4';
-import { Select } from './select.js?v=dave4';
-import { makeContactShadow } from './shadows.js?v=dave4';
+import { C } from './core.js?v=dave5';
+import { buildTextures, TX } from './textures.js?v=dave5';
+import { flushStatics, mats } from './terrain.js?v=dave5';
+import { FX } from './fx.js?v=dave5';
+import { Props } from './props.js?v=dave5';
+import { Shopping } from './shopping.js?v=dave5';
+import { Audio } from './audio.js?v=dave5';
+import { Game, LEVELS } from './game.js?v=dave5';
+import { Input } from './input.js?v=dave5';
+import { Cam } from './camera.js?v=dave5';
+import { HUD } from './hud.js?v=dave5';
+import { UI } from './ui.js?v=dave5';
+import { Select } from './select.js?v=dave5';
+import { makeContactShadow } from './shadows.js?v=dave5';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -110,9 +110,11 @@ async function boot() {
     const hidden = [], culled = [];
     scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } if ((o.isMesh || o.isPoints) && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
     const target = new T.WebGLRenderTarget(8, 8);
-    try { renderer.setRenderTarget(target); renderer.render(scene, camera); } finally { renderer.setRenderTarget(null); target.dispose(); }
-    for (const o of hidden) o.visible = false;
-    for (const o of culled) o.frustumCulled = true;
+    try { renderer.setRenderTarget(target); renderer.render(scene, camera); } finally {
+      renderer.setRenderTarget(null); target.dispose();
+      for (const o of hidden) o.visible = false;
+      for (const o of culled) o.frustumCulled = true;
+    }
   }
 
   C.loadLevel = async (id, go = false) => {
@@ -127,11 +129,18 @@ async function boot() {
       game.level = level; assemble(level, builder);
       acc = gameAcc = 0;
       if (go) game.startRun(); else game.toMenu('select'); // (go: straight into a run, with the trolley waiting in the car park)
-      renderer.compile(scene, camera); warm(); dirty = true;
+      if (location.search.includes('fresh=')) { const q = new URLSearchParams(location.search); q.delete('fresh'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+      // (getting the shaders ready now saves a stutter later, but it is not worth failing the load over)
+      try { if (!contextLost) { renderer.compile(scene, camera); warm(); } } catch (e) { console.warn('Shader warm-up skipped', e); }
+      dirty = true;
     } catch (e) {
       console.error(e);
       disposeLevel(); game.level = null;
-      return fail('The game could not load. Reload to try again.');
+      // Most often this is the browser holding on to some of the files from a version of a few minutes ago while the
+      // site sends the rest from this one, which do not fit together. So once, quietly, go back for all of it afresh.
+      const q = new URLSearchParams(location.search);
+      if (go && !q.has('fresh')) { q.set('fresh', Date.now().toString(36)); location.replace(location.pathname + '?' + q + location.hash); return; }
+      return fail('The game could not load (' + String(e && e.message || e).slice(0, 140) + '). Reload to try again.');
     } finally {
       $('loading').classList.add('hidden');
     }

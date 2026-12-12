@@ -1,15 +1,17 @@
-import { C } from './core.js?v=dave4';
-import { clamp, lerp, angDiff } from './util.js?v=dave4';
-import { ITEMS, VARIANTS } from './models.js?v=dave4';
-import { Trolley } from './trolley.js?v=dave4';
+import { C } from './core.js?v=dave5';
+import { clamp, lerp, angDiff } from './util.js?v=dave5';
+import { ITEMS, VARIANTS } from './models.js?v=dave5';
+import { Trolley } from './trolley.js?v=dave5';
 
-import { grumbleton } from './levels/grumbleton.js?v=dave4';
+import { grumbleton } from './levels/grumbleton.js?v=dave5';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
 export const LIST_NAMES = { pineapple: 'Pineapple', sausage: 'Sausage roll', milk: 'Milk', tampons: 'Tampons', loo: 'Loo roll',
   beans: 'Beans', bread: 'Bread', teabags: 'Tea bags', eggs: 'Eggs', cucumber: 'Cucumber', biscuits: 'Custard creams', fishfingers: 'Fish fingers',
   peas: 'Frozen peas', bananas: 'Bananas', crumpets: 'Crumpets', squash: 'Squash', scotchegg: 'Scotch eggs', trifle: 'Trifle', porkpie: 'Pork pie', quiche: 'Quiche' };
+// (the reduced things are on the list as yellow-label ones)
+for (const k of ['pineapple', 'sausage', 'scotchegg', 'trifle', 'porkpie', 'quiche']) LIST_NAMES[k] = 'Yellow label ' + LIST_NAMES[k].toLowerCase();
 // What can be on the list. Each spot on the hill takes one of the ordinary things, or (the two hardest to get to) one
 // of the reduced ones, and a new list is written out for every run.
 const PLAIN = ['milk', 'loo', 'tampons', 'beans', 'bread', 'teabags', 'eggs', 'cucumber', 'biscuits', 'fishfingers', 'peas', 'bananas', 'crumpets', 'squash'];

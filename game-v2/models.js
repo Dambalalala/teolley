@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave4';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=dave4';
-import { TX, labelTex, signTex } from './textures.js?v=dave4';
+import { C } from './core.js?v=dave5';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=dave5';
+import { TX, labelTex, signTex } from './textures.js?v=dave5';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -114,8 +114,8 @@ export const ITEMS = {
   milk: { name: 'MILK', pts: 150, mass: 2.3, shape: ['cuboid', 0.06, 0.12, 0.06] },
   loo: { name: 'TOILET ROLL', pts: 200, mass: 0.7, shape: ['cuboid', 0.11, 0.075, 0.11] },
   tampons: { name: 'TAMPONS', pts: 110, mass: 0.15, shape: ['cuboid', 0.05, 0.06, 0.035] },
-  pineapple: { name: 'PINEAPPLE', pts: 500, mass: 1.2, shape: ['cuboid', 0.07, 0.15, 0.07], bargain: true },
-  sausage: { name: 'EMERGENCY SAUSAGE ROLL', pts: 750, mass: 0.4, shape: ['cuboid', 0.115, 0.045, 0.055], bargain: true },
+  pineapple: { name: 'YELLOW LABEL PINEAPPLE', pts: 500, mass: 1.2, shape: ['cuboid', 0.07, 0.15, 0.07], bargain: true },
+  sausage: { name: 'YELLOW LABEL SAUSAGE ROLL', pts: 750, mass: 0.4, shape: ['cuboid', 0.115, 0.045, 0.055], bargain: true },
   // and the rest of the shop, any of which can be on the list (bargain: from the reduced-to-clear shelf, worth more)
   beans: { name: 'BAKED BEANS', pts: 160, mass: 0.45, shape: ['cuboid', 0.045, 0.06, 0.045] },
   bread: { name: 'SLICED WHITE', pts: 140, mass: 0.8, shape: ['cuboid', 0.06, 0.065, 0.125] },
@@ -128,10 +128,10 @@ export const ITEMS = {
   bananas: { name: 'BANANAS', pts: 140, mass: 0.9, shape: ['cuboid', 0.1, 0.045, 0.06] },
   crumpets: { name: 'CRUMPETS', pts: 160, mass: 0.35, shape: ['cuboid', 0.055, 0.045, 0.055] },
   squash: { name: 'ORANGE SQUASH', pts: 210, mass: 1.1, shape: ['cuboid', 0.048, 0.12, 0.048] },
-  scotchegg: { name: 'SCOTCH EGGS', pts: 550, mass: 0.3, shape: ['cuboid', 0.08, 0.04, 0.05], bargain: true },
-  trifle: { name: 'A TRIFLE', pts: 700, mass: 0.8, shape: ['cuboid', 0.075, 0.05, 0.075], bargain: true },
-  porkpie: { name: 'A PORK PIE', pts: 600, mass: 0.5, shape: ['cuboid', 0.06, 0.035, 0.06], bargain: true },
-  quiche: { name: 'HALF A QUICHE', pts: 650, mass: 0.4, shape: ['cuboid', 0.095, 0.022, 0.06], bargain: true },
+  scotchegg: { name: 'YELLOW LABEL SCOTCH EGGS', pts: 550, mass: 0.3, shape: ['cuboid', 0.08, 0.04, 0.05], bargain: true },
+  trifle: { name: 'YELLOW LABEL TRIFLE', pts: 700, mass: 0.8, shape: ['cuboid', 0.075, 0.05, 0.075], bargain: true },
+  porkpie: { name: 'YELLOW LABEL PORK PIE', pts: 600, mass: 0.5, shape: ['cuboid', 0.06, 0.035, 0.06], bargain: true },
+  quiche: { name: 'YELLOW LABEL QUICHE', pts: 650, mass: 0.4, shape: ['cuboid', 0.095, 0.022, 0.06], bargain: true },
   // not on anybody's list: the thing from the middle aisle. It stands up in the basket and faces the way it is going.
   gnome: { name: 'GARDEN GNOME', pts: 1000, mass: 3, shape: ['cuboid', 0.09, 0.2, 0.08], stand: true, goal: 'aisle' },
 };
@@ -179,7 +179,12 @@ export function makeItemMesh(k) {
     B.add(GEO.cone8, M(0, 0.2, 0, 0, 0, 0, 0.08, 0.2, 0.08), 0xc8202a);
   }
   if (!B.empty) { const m = new T.Mesh(B.geometry(), mv); g.add(m); }
-  if (ITEMS[k].bargain) { const st = new T.Mesh(new T.PlaneGeometry(0.12, 0.06), new T.MeshBasicMaterial({ map: labelTex('reduced'), transparent: true, alphaTest: 0.3, side: T.DoubleSide })); st.position.set(0, 0.02, 0.08); g.add(st); }
+  if (ITEMS[k].bargain) { // the yellow label: front and back, sized and placed to whatever it is stuck on
+    const bb = new T.Box3().setFromObject(g), sz = bb.getSize(new T.Vector3()), w = Math.min(0.15, sz.x * 0.7), h = w * 0.56;
+    const sm = new T.MeshBasicMaterial({ map: labelTex('reduced') }), y = Math.min(bb.max.y - h * 0.6, (bb.min.y + bb.max.y) / 2), x = (bb.min.x + bb.max.x) / 2;
+    if (sz.y < h * 0.8) { const st = new T.Mesh(new T.PlaneGeometry(w, h), sm); st.rotation.x = -Math.PI / 2; st.position.set(x, bb.max.y + 0.004, (bb.min.z + bb.max.z) / 2); g.add(st); } // (flat things: on the lid)
+    else for (const sd of [1, -1]) { const st = new T.Mesh(new T.PlaneGeometry(w, h), sm); st.position.set(x, y, sd > 0 ? bb.max.z + 0.004 : bb.min.z - 0.004); if (sd < 0) st.rotation.y = Math.PI; g.add(st); }
+  }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   itemModels.set(k, g);
   return g.clone();
