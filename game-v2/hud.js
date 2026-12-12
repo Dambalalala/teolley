@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave13';
-import { clamp, fmt } from './util.js?v=dave13';
-import { LIST_NAMES } from './game.js?v=dave13';
+import { C } from './core.js?v=dave14';
+import { clamp, fmt } from './util.js?v=dave14';
+import { LIST_NAMES } from './game.js?v=dave14';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -125,14 +125,19 @@ export class HUD {
     if (G.msgs.length) this.message(G.msgs[0], W, H, small);
     // speed
     const mph = Math.round((tr ? tr.speed() : 0) * 2.237);
-    const speedSize = width < 375 ? 24 : small ? 32 : 40;
-    const lift = C.touch ? C.padLift || 0 : 0; // (it sits between the thumb pads, which are lifted clear of the bottom edge on a phone)
     // (the number is gold while PUSH is adding to it, so the button can be seen to be doing something)
     if (!(tr && tr.parking)) { // (no speed to read while it is being put away)
-      const shoved = tr && tr.pushing;
-      const up = C.touch && H > W ? (C.padSize || 64) + 10 : 0; // (on a phone held upright: just above the row of thumb pads; held sideways the middle is free)
-      this.text(String(mph), mid, H - bottom - pad - lift - up - (small ? 36 : 48), 'd', speedSize, null, 'center', { metal: shoved ? GOLD : mph > 30 ? HOT : STEEL });
-      this.text('MPH', mid, H - bottom - pad - lift - up - 8, 'l', 16, PAPER, 'center');
+      const shoved = tr && tr.pushing, metal = shoved ? GOLD : mph > 30 ? HOT : STEEL;
+      if (C.touch) {
+        // on a phone, small and out of the way: top centre when held upright (the clock is at the top right then),
+        // and at the bottom between the thumb pads when held sideways
+        const y = narrow ? yPad + 14 : H - bottom - 14, num = String(mph), nw = (g.font = `24px ${FACE.d}`, this.measure(num)), x = mid - (nw + 6 + 28) / 2;
+        this.text(num, x, y, 'd', 24, null, 'left', { metal }); this.text('MPH', x + nw + 6, y + 3, 'l', 16, PAPER, 'left');
+      } else {
+        const speedSize = small ? 32 : 40;
+        this.text(String(mph), mid, H - bottom - pad - (small ? 36 : 48), 'd', speedSize, null, 'center', { metal });
+        this.text('MPH', mid, H - bottom - pad - 8, 'l', 16, PAPER, 'center');
+      }
     }
     if (G.flash > 0 && !this.motion.matches) { g.fillStyle = `rgba(255,255,255,${G.flash * 0.5})`; g.fillRect(0, 0, W, H); }
   }

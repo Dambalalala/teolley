@@ -1,8 +1,8 @@
-import { C } from './core.js?v=dave13';
-import { clamp, lerp, sstep, fmt } from './util.js?v=dave13';
-import { makeTrolley, VARIANTS } from './models.js?v=dave13';
-import { trolleyStats } from './trolley.js?v=dave13';
-import { UNLOCKS } from './game.js?v=dave13';
+import { C } from './core.js?v=dave14';
+import { clamp, lerp, sstep, fmt } from './util.js?v=dave14';
+import { makeTrolley, VARIANTS } from './models.js?v=dave14';
+import { trolleyStats } from './trolley.js?v=dave14';
+import { UNLOCKS } from './game.js?v=dave14';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.
