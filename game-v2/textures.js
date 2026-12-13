@@ -1,5 +1,5 @@
-import { C } from './core.js?v=dave18';
-import { rng } from './util.js?v=dave18';
+import { C } from './core.js?v=dave19';
+import { rng } from './util.js?v=dave19';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -94,6 +94,18 @@ export const FONT = '"Barlow Condensed","Arial Narrow",Arial,sans-serif';
 const DISP = '"Bungee","Arial Black",Impact,sans-serif';
 export function textFit(g, text, x, y, maxW, size, font = FONT, weight = '700') {
   let s = size; g.font = `${weight} ${s}px ${font}`; while (g.measureText(text).width > maxW && s > 6) { s -= 1; g.font = `${weight} ${s}px ${font}`; } g.fillText(text, x, y);
+}
+// the hump bridge warning triangle, with the weight limit plate under it (a round sign: 3 tonnes)
+export function humpBridgeSign() {
+  return signTex(128, 214, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const tri = (inset, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(64, 4 + inset * 1.6); g.lineTo(124 - inset * 1.4, 112 - inset * 0.8); g.lineTo(4 + inset * 1.4, 112 - inset * 0.8); g.closePath(); g.fill(); };
+    tri(0, '#d0202a'); tri(12, '#ffffff'); g.strokeStyle = '#111'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(30, 90); g.lineTo(44, 90); g.quadraticCurveTo(64, 50, 84, 90); g.lineTo(98, 90); g.stroke();
+    g.fillStyle = '#111'; g.fillRect(44, 92, 40, 6); // (the water under it)
+    g.fillStyle = '#d0202a'; g.beginPath(); g.arc(64, 164, 46, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(64, 164, 36, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 40px ${FONT}`; g.fillText('3T', 64, 166);
+  });
 }
 export function plainSign(lines, o = {}) {
   const w = o.w || 256, h = o.h || 128;

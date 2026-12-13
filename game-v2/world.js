@@ -1,8 +1,8 @@
-import { C } from './core.js?v=dave18';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave18';
-import { TX, ctex, FONT } from './textures.js?v=dave18';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave18';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave18';
+import { C } from './core.js?v=dave19';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave19';
+import { TX, ctex } from './textures.js?v=dave19';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave19';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave19';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -11,7 +11,7 @@ export const RA_ENTRY = 15.5;
 export const ZEBRA_S = 180;
 const HUMP_HALF_LENGTH = 0.9;
 export const S_END = 782;           // where the hill road meets the bottom junction
-const KERB = 0.13, PAVE = 2.2, CROWN = 0.07;
+export const KERB = 0.13, PAVE = 2.2, CROWN = 0.07;
 const kerbHeight = s => lerp(0.018, KERB, sstep(1.6, 3.2, Math.abs(s - ZEBRA_S)));
 const makeWorld = () => ({
   KERB, PAVE,
@@ -385,10 +385,7 @@ function buildTop(scene) {
   const MB = sb('top', 'mark');
   const mq = (x0, x1, z0, z1, c) => MB.quad([x0, y + 0.01, z1], [x1, y + 0.01, z1], [x1, y + 0.01, z0], [x0, y + 0.01, z0], c);
   for (const zr of [14, 30]) for (let x = -40; x <= 40; x += 2.7) { if (Math.abs(x) < 6) continue; mq(x - 0.05, x + 0.05, zr, zr + 5, 0xf2f2ee); }
-  mq(-6, 6, 2.0, 2.25, 0xf2c81f); // the trolley boundary line, and what it is, painted on the tarmac behind it
-  { const tex = ctex(256, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f2c81f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 52px ${FONT}`; g.fillText('TROLLEY LIMIT', w / 2, h / 2 + 2); });
-    const m = new T.Mesh(new T.PlaneGeometry(7, 1.75), new T.MeshLambertMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    m.rotation.x = -Math.PI / 2; m.position.set(0, y + 0.012, 3.4); scene.add(m); } // (reads the right way up to someone about to cross it)
+  mq(-6, 6, 2.0, 2.25, 0xf2c81f); // the wheel-lock line across the way out, as supermarkets paint them
   // skirts down the sides of the car park so it reads as a terrace on the hilltop
   const K = sb('top', 'brickB');
   const edge = (ax, az, bx2, bz) => K.quad([ax, y - 8, az], [bx2, y - 8, bz], [bx2, y, bz], [ax, y, az], 0xffffff, [0, 0, Math.hypot(bx2 - ax, bz - az) / 1.2, 8 / 1.2]);

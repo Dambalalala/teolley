@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=dave18';
-import { buildTextures, TX } from './textures.js?v=dave18';
-import { flushStatics, mats } from './terrain.js?v=dave18';
-import { FX } from './fx.js?v=dave18';
-import { Props } from './props.js?v=dave18';
-import { Shopping } from './shopping.js?v=dave18';
-import { Audio } from './audio.js?v=dave18';
-import { Game, LEVELS } from './game.js?v=dave18';
-import { Input } from './input.js?v=dave18';
-import { Cam } from './camera.js?v=dave18';
-import { HUD } from './hud.js?v=dave18';
-import { UI } from './ui.js?v=dave18';
-import { Select } from './select.js?v=dave18';
-import { makeContactShadow } from './shadows.js?v=dave18';
+import { C } from './core.js?v=dave19';
+import { buildTextures, TX } from './textures.js?v=dave19';
+import { flushStatics, mats } from './terrain.js?v=dave19';
+import { FX } from './fx.js?v=dave19';
+import { Props } from './props.js?v=dave19';
+import { Shopping } from './shopping.js?v=dave19';
+import { Audio } from './audio.js?v=dave19';
+import { Game, LEVELS } from './game.js?v=dave19';
+import { Input } from './input.js?v=dave19';
+import { Cam } from './camera.js?v=dave19';
+import { HUD } from './hud.js?v=dave19';
+import { UI } from './ui.js?v=dave19';
+import { Select } from './select.js?v=dave19';
+import { makeContactShadow } from './shadows.js?v=dave19';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -370,6 +370,8 @@ async function boot() {
     W.clouds.rotation.y += drawDt * 0.002;
     if (W.water?.material.map) W.water.material.map.offset.x += drawDt * 0.01;
     for (const t of W.turbines) t.rotation.z += drawDt * 0.9;
+    if (W.snowman) W.snowman.rotation.z = 0.05 * Math.sin(C.time * 1.9); // (an inflatable, in a breeze)
+    if (W.fairyLights) for (const m of W.fairyLights) m.visible = Math.sin(C.time * 3 + m.userData.phase * 2.1) > -0.45;
     if (W.balloon) { const t = C.time; W.balloon.position.set(150 + 30 * Math.sin(t * 0.02), 115 + 6 * Math.sin(t * 0.09), -330 + 25 * Math.cos(t * 0.013)); W.balloon.rotation.y = t * 0.05; }
     renderer.render(scene, camera);
     C.hud.draw(dtR);

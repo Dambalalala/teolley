@@ -1,10 +1,10 @@
-import { C } from './core.js?v=dave18';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave18';
+import { C } from './core.js?v=dave19';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave19';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=dave18';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave18';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=dave18';
-import { makeTrolley, makeCar } from './models.js?v=dave18';
+import { addRamp, rampPower, signPost } from './course.js?v=dave19';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=dave19';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=dave19';
+import { makeTrolley, makeCar } from './models.js?v=dave19';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -20,14 +20,26 @@ export function tbox(B, F, w, h, d, cx, cy, cz, color = 0xffffff, tile = 1.2, no
 }
 // box collider in a frame
 function colBox(F, yaw, w, h, d, cx, cy, cz, info, opts) { const c = wp(F, cx, cy, cz); return staticBox(c.x, c.y, c.z, w / 2, h / 2, d / 2, yaw, info, 0, 0, opts); }
-function lampPost(s, side, chunk) {
+// a patch of paint on the road, between two distances along it and two across it (its corners go round so that it faces up)
+function roadQuad(MB, s0, s1, d0, d1, col) { const a = P(s0, d0), b = P(s0, d1), c = P(s1, d1), d = P(s1, d0); MB.quad([a.x, a.y + 0.012, a.z], [b.x, b.y + 0.012, b.z], [c.x, c.y + 0.012, c.z], [d.x, d.y + 0.012, d.z], col); }
+function lampPost(s, side, chunk, notice = null) {
   const R = roadAt(s, {}), d = side * (R.w + 0.45), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d);
   const B = sb(chunk, 'lam'), yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw);
   cy(B, F, 0.09, 6.2, 0, 3.1, 0, 0x8c9096, 8); cy(B, F, 0.13, 0.5, 0, 0.25, 0, 0x6a6e74, 8);
   bx(B, F, 0.08, 0.08, 1.2, 0, 6.15, 0.55, 0x8c9096); bx(B, F, 0.32, 0.12, 0.55, 0, 6.12, 1.15, 0x6a6e74); bx(B, F, 0.26, 0.03, 0.45, 0, 6.05, 1.15, 0xfff6d8);
   staticCyl(x, y + 3, z, 0.1, 3, { kind: 'pole', name: 'LAMP POST' });
   W.nearTargets.push({ x, z, r: 0.25, kind: 'LAMP POST' });
+  if (notice === 'watch') { const m = new T.Mesh(new T.PlaneGeometry(0.34, 0.42), new T.MeshLambertMaterial({ map: plainSign(['NEIGHBOURHOOD', 'WATCH', ['area', 20]], { w: 128, h: 160, bg: '#ffd21f', fg: '#111', border: '#111' }) })); m.position.copy(wp(F, 0, 2.4, 0.12)); m.rotation.y = yaw; C.scene.add(m); }
+  if (notice === 'lost') { const m = new T.Mesh(new T.PlaneGeometry(0.21, 0.3), new T.MeshLambertMaterial({ map: lostCatPoster() })); m.position.copy(wp(F, 0, 1.7, 0.11)); m.rotation.y = yaw; C.scene.add(m); }
 }
+// a lost cat poster, printed at home and taped to a lamp post
+const lostCatPoster = () => signTex(96, 136, (g, w, h) => {
+  g.fillStyle = '#f6f2e7'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 24px ${SIGN_FONT}`; g.fillText('LOST CAT', w / 2, 16);
+  g.fillStyle = '#5a5a5e'; g.beginPath(); g.ellipse(w / 2, 54, 22, 18, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(32, 42); g.lineTo(38, 26); g.lineTo(44, 40); g.fill(); g.beginPath(); g.moveTo(52, 40); g.lineTo(58, 26); g.lineTo(64, 42); g.fill();
+  g.fillStyle = '#111'; g.font = `700 14px ${SIGN_FONT}`; g.fillText('MITTENS', w / 2, 86); g.font = `12px ${SIGN_FONT}`; g.fillText('grey, very fat', w / 2, 102); g.fillText('01632 960 777', w / 2, 118);
+});
+const SIGN_FONT = '"Barlow Condensed","Arial Narrow",Arial,sans-serif';
 
 // ---------------- houses ----------------
 const DOORS = [0xb3202a, 0x1f3f8a, 0x1f5a36, 0x1c1c20, 0xf2c81f, 0x6a2a6a, 0x2a8a8a, 0xf4f2ea];
@@ -42,6 +54,15 @@ function house(F, yaw, r, chunk, kind, front = null) {
   bx(L, F, wd + 0.03, 0.12, 0.14, 0, ht - 0.02, 0.38, 0x2a2a2e); // gutter
   tbox(WB, F, 0.8, 1.6, 0.7, wd / 2 - 0.44, ht + 1.85, -dp / 2, tint, 1.2);
   for (const dx of [0.28, 0.6]) cy(L, F, 0.085, 0.32, wd / 2 - dx, ht + 2.76, -dp / 2, 0xb5603a, 6);
+  if (r() < 0.65) { // a TV aerial strapped to the stack: a mast and its rungs
+    const ax = wd / 2 - 0.44 + 0.42, ay = ht + 2.6, az = -dp / 2 + 0.1, G2 = 0x4a4a4e;
+    cy(L, F, 0.02, 1.5, ax, ay + 0.75, az, G2, 4); bx(L, F, 0.03, 0.03, 1.0, ax, ay + 1.45, az, G2);
+    for (const dz of [-0.45, -0.25, -0.05, 0.15, 0.35]) bx(L, F, 0.46 - Math.abs(dz) * 0.3, 0.02, 0.02, ax, ay + 1.45, az + dz, G2);
+  }
+  if (r() < 0.3) { // a satellite dish under the eaves
+    const sx2 = r() < 0.5 ? -wd / 2 + 0.55 : wd / 2 - 0.55;
+    bx(L, F, 0.05, 0.05, 0.4, sx2, ht - 0.9, 0.2, 0x8a8d92); L.add(GEO.cyl12, FM(F, sx2, ht - 0.75, 0.42, -0.9, 0, 0, 0.6, 0.04, 0.6), 0xb8bcc2);
+  }
   // bay window (a shop or a pub has its own front instead, with nothing sticking out over the sign)
   if (!front) {
     tbox(WB, F, 2.2, 2.9 - (low + 0.4), 0.75, -1.15, (2.9 + low + 0.4) / 2, 0.375, tint, 1.2); // (from below the ground up to its roof)
@@ -138,9 +159,50 @@ function terraces(scene) {
       const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01;
       const yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw), chunk = chunkOf(s);
       house(F, yaw, r, chunk); frontGarden(F, yaw, chunk, GARDEN_FRONT[n % GARDEN_FRONT.length]);
+      if (side > 0 && Math.abs(s - 211.4) < 2.6) christmasHouse(F, chunk); // (it is December)
+      if (side < 0 && Math.abs(s - 252.6) < 2.6) forSaleBoard(F, chunk);
+      if (side < 0 && Math.abs(s - 322.6) < 2.6 && GARDEN_FRONT[n % GARDEN_FRONT.length] === 'wall') catOnWall(F, chunk);
+      if (side > 0 && Math.abs(s - 55.8) < 2.6 && GARDEN_FRONT[n % GARDEN_FRONT.length] === 'wall') catOnWall(F, chunk);
     }
   }
 }
+function christmasHouse(F, chunk) {
+  const L = sb(chunk, 'lam'), wd = 5.05, ht = 6.0, cols = [0xff2a2a, 0x2aff5a, 0x2a6aff, 0xffd21f, 0xff6ad5];
+  // (the bulbs are three strings, each one mesh, that twinkle in turn: three draw calls, not thirty)
+  const strings = [new Batch(), new Batch(), new Batch()], bulb = new T.SphereGeometry(0.06, 6, 4); let k = 0;
+  const add = (x, y, z) => { const p = wp(F, x, y, z); strings[k % 3].add(bulb, M(p.x, p.y, p.z, 0, 0, 0, 1, 1, 1), cols[k % cols.length]); k++; };
+  for (let x = -wd / 2 + 0.2; x < wd / 2; x += 0.35) add(x, ht - 0.14 + (k % 2) * 0.1, 0.5); // along the gutter
+  for (let i = 0; i < 14; i++) add(-2.25 + i / 13 * 2.2, 2.95, 0.8); // and round the bay window
+  W.fairyLights = W.fairyLights || [];
+  strings.forEach((b, i) => { const m = new T.Mesh(b.geometry(), new T.MeshBasicMaterial({ vertexColors: true })); m.userData.phase = i; C.scene.add(m); W.fairyLights.push(m); });
+  // the inflatable snowman in the front garden, swaying slightly
+  const g = new T.Group(), white = new T.MeshLambertMaterial({ color: 0xf4f6f8 });
+  for (const [y, rr] of [[0.55, 0.55], [1.35, 0.42], [1.95, 0.3]]) { const b = new T.Mesh(new T.SphereGeometry(rr, 10, 8), white); b.position.y = y; g.add(b); }
+  const hat = new T.Mesh(GEO.cyl12, new T.MeshLambertMaterial({ color: 0x1c1c1e })); hat.scale.set(0.22, 0.28, 0.22); hat.position.y = 2.3; g.add(hat);
+  const brim = new T.Mesh(GEO.cyl12, hat.material); brim.scale.set(0.34, 0.04, 0.34); brim.position.y = 2.18; g.add(brim);
+  const nose = new T.Mesh(GEO.cone8, new T.MeshLambertMaterial({ color: 0xff7a1a })); nose.scale.set(0.05, 0.22, 0.05); nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.95, 0.38); g.add(nose);
+  const scarf = new T.Mesh(GEO.cyl12, new T.MeshLambertMaterial({ color: 0xd0202a })); scarf.scale.set(0.34, 0.1, 0.34); scarf.position.y = 1.68; g.add(scarf);
+  g.position.copy(wp(F, 1.6, 0, 2.4)); g.rotation.y = Math.atan2(F.elements[8], F.elements[10]); g.userData.animated = true; C.scene.add(g); W.snowman = g;
+  const c = wp(F, 1.6, 0.9, 2.4); staticCyl(c.x, c.y, c.z, 0.5, 0.9, { kind: 'wall', name: 'INFLATABLE SNOWMAN' });
+}
+function forSaleBoard(F, chunk) {
+  const L = sb(chunk, 'lam'), p = wp(F, -2.1, 0, 3.6), yaw = Math.atan2(F.elements[8], F.elements[10]);
+  const BF = frame(p.x, p.y, p.z, yaw); cy(L, BF, 0.035, 2.4, 0, 1.2, 0, 0x6a5a48, 6);
+  const m = new T.Mesh(new T.PlaneGeometry(0.8, 0.6), new T.MeshLambertMaterial({ map: plainSign(['FOR SALE', ['Grumbleton Homes', 24], ['01632 960 123', 22]], { w: 192, h: 144, bg: '#f2f2ee', fg: '#1d3d8f', border: '#1d3d8f' }), side: T.DoubleSide }));
+  m.position.copy(wp(BF, 0.42, 2.0, 0)); m.rotation.y = yaw + Math.PI / 2; C.scene.add(m);
+}
+function catOnWall(F, chunk) { // sat on the garden wall, watching the road, as they do
+  const L = sb(chunk, 'lam'), c = 0x3a3a3e, x = 1.3, y = 0.66, z = 3.88;
+  bx(L, F, 0.18, 0.22, 0.36, x, y + 0.11, z, c); bx(L, F, 0.16, 0.16, 0.16, x, y + 0.3, z + 0.2, c);
+  for (const dx of [-0.05, 0.05]) bx(L, F, 0.04, 0.06, 0.04, x + dx, y + 0.4, z + 0.2, c);
+  bx(L, F, 0.04, 0.04, 0.3, x + 0.1, y + 0.08, z - 0.3, c); // the tail, hanging down the back
+  for (const dx of [-0.035, 0.035]) bx(L, F, 0.025, 0.02, 0.01, x + dx, y + 0.32, z + 0.285, 0xffd21f); // eyes
+}
+const chalkBoard = () => signTex(96, 140, (g, w, h) => {
+  g.fillStyle = '#1e1f22'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7a5a3a'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
+  g.fillStyle = '#f2f2ee'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 18px ${SIGN_FONT}`;
+  g.fillText('QUIZ NIGHT', w / 2, 30); g.fillText('TUESDAYS 8PM', w / 2, 52); g.fillStyle = '#ffd21f'; g.font = `16px ${SIGN_FONT}`; g.fillText('£1 a go', w / 2, 76); g.fillStyle = '#f2f2ee'; g.font = `14px ${SIGN_FONT}`; g.fillText('Sunday roast', w / 2, 102); g.fillText('12 till it runs out', w / 2, 118);
+});
 function shopFront(scene, s, side) {
   const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01, yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw), chunk = chunkOf(s), r = rng(5);
   house(F, yaw, r, chunk, 'brickY', { wood: 0x1d3d8f });
@@ -177,12 +239,19 @@ function pubFront(scene, s, side) {
     const hs = new T.Mesh(new T.PlaneGeometry(0.8, 1.0), new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide })); hs.position.copy(hp); hs.rotation.y = yaw + Math.PI / 2; scene.add(hs);
     bx(L, F, 0.06, 0.06, 1.1, -2.3, 4.0, 0.55, 0x1c1c1e);
   }
-  for (const px of [-1.4, 0.6]) { const p = wp(F, px, 0.0, 2.4); const T2 = frame(p.x, p.y, p.z, yaw); bx(L, T2, 1.6, 0.06, 0.7, 0, 0.74, 0, 0x9b7148); bx(L, T2, 1.6, 0.05, 0.28, 0, 0.45, 0.55, 0x9b7148); bx(L, T2, 1.6, 0.05, 0.28, 0, 0.45, -0.55, 0x9b7148); for (const sx of [-0.7, 0.7]) bx(L, T2, 0.06, 0.74, 1.3, sx, 0.37, 0, 0x7a5a3a); staticBox(p.x, p.y + 0.4, p.z, 0.8, 0.4, 0.7, yaw, { kind: 'wall', name: 'PICNIC BENCH' }); }
+  for (const px of [-1.4, 0.6]) { const p = wp(F, px, 0.0, 2.4); const T2 = frame(p.x, p.y, p.z, yaw);
+    bx(L, T2, 1.6, 0.05, 0.7, 0, 0.74, 0, 0x9b7148); for (const sz of [-0.55, 0.55]) bx(L, T2, 1.6, 0.05, 0.28, 0, 0.45, sz, 0x9b7148); // the top and the two seats
+    // at each end a pair of legs leaning out from under the top to the ground, crossing like an A, with a seat rail across them
+    for (const sx of [-0.65, 0.65]) { for (const sz of [-1, 1]) { const c = wp(T2, sx, 0.36, sz * 0.42); bx(L, frame(c.x, c.y, c.z, yaw, -sz * 0.48), 0.07, 0.8, 0.045, 0, 0, 0, 0x7a5a3a); } bx(L, T2, 0.07, 0.045, 1.35, sx, 0.42, 0, 0x7a5a3a); }
+    staticBox(p.x, p.y + 0.4, p.z, 0.8, 0.4, 0.7, yaw, { kind: 'wall', name: 'PICNIC BENCH' }); }
+  { const bp = wp(F, 2.2, 0, 4.3), BF = frame(bp.x, bp.y, bp.z, yaw + 0.3), board = chalkBoard(); // the chalkboard, leaning in an A on the pavement
+    for (const sgn of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(0.55, 0.8), new T.MeshLambertMaterial({ map: board })); m.position.copy(wp(BF, 0, 0.42, sgn * 0.19)); m.rotation.set(sgn * -0.42, yaw + 0.3 + (sgn < 0 ? Math.PI : 0), 0, 'YXZ'); scene.add(m); }
+    staticBox(bp.x, bp.y + 0.4, bp.z, 0.3, 0.4, 0.25, yaw + 0.3, { kind: 'wall', name: 'A-BOARD' }); }
 }
 
 // ---------------- street furniture ----------------
 function street(scene) {
-  for (let s = 18, k = 0; s < 770; s += 34, k++) { if (Math.abs(s - RA_S) < 22) continue; lampPost(s, k % 2 ? 1 : -1, chunkOf(s)); }
+  for (let s = 18, k = 0; s < 770; s += 34, k++) { if (Math.abs(s - RA_S) < 22) continue; lampPost(s, k % 2 ? 1 : -1, chunkOf(s), s === 154 ? 'watch' : s === 324 ? 'lost' : null); }
   // bin day: wheelie bins at the kerb
   const r = rng(7);
   for (let s = 30; s < 740; s += 9 + r() * 14) {
@@ -205,6 +274,18 @@ function street(scene) {
   S(10, -1, L30, 0.75, 0.75, 2.2, { name: '30 SIGN' }); S(10, 1, L30, 0.75, 0.75, 2.2, { name: '30 SIGN' }); S(498, -1, L30, 0.75, 0.75, 2.2, { name: '30 SIGN' });
   S(52, -1, warnSign('humps'), 0.8, 0.72, 2.0, { name: 'HUMPS SIGN' }); S(146, -1, warnSign('children'), 0.85, 0.77, 2.0, { name: 'SCHOOL SIGN' });
   S(202, -1, warnSign('works'), 0.85, 0.77, 1.6, { name: 'ROADWORKS SIGN' });
+  // drain gullies at the kerb edge, every so often, both sides
+  for (let s = 26; s < 770; s += 27) for (const side of [-1, 1]) { if (Math.abs(s - RA_S) < 24 || Math.abs(s - ZEBRA_S) < 6) continue; const R = roadAt(s, {}), d = side * (R.w - 0.32); roadQuad(sb(chunkOf(s), 'mark'), s - 0.22, s + 0.22, d - 0.2, d + 0.2, 0x26272a); }
+  // telegraph poles down the right-hand pavement, at its back edge, as a terraced street has
+  for (let s = 40; s < 760; s += 46) { if (Math.abs(s - RA_S) < 50 || Math.abs(s - ZEBRA_S) < 10) continue; const R = roadAt(s, {}), d = R.w + PAVE - 0.3, p = P(s, d), L = sb(chunkOf(s), 'lam'), F = frame(p.x, p.y, p.z, yawTo(-R.rx, -R.rz));
+    cy(L, F, 0.14, 7.5, 0, 3.75, 0, 0x5a4634, 8); for (const yy of [6.6, 7.1]) { bx(L, F, 1.1, 0.07, 0.07, 0, yy, 0, 0x4a3a2c); for (const xx of [-0.45, -0.15, 0.15, 0.45]) cy(L, F, 0.035, 0.1, xx, yy + 0.08, 0, 0xf2f2ee, 6); }
+    staticCyl(p.x, p.y + 3.75, p.z, 0.15, 3.75, { kind: 'pole', name: 'TELEGRAPH POLE' }); }
+  // the junction at the bottom: give way lines across the mouth of the hill road, the triangle before them
+  { const sj = S_END - 1.6, R = roadAt(sj, {}), MB = sb(chunkOf(sj), 'mark');
+    for (const ss of [sj, sj - 0.45]) for (let d = -(R.w - 0.25); d < -0.3; d += 0.9) roadQuad(MB, ss - 0.1, ss + 0.1, d, Math.min(d + 0.6, -0.3), 0xf2f2ee);
+    const tri = (s0, s1, dMid, w0, w1) => { const a = P(s0, dMid - w0 / 2), b = P(s0, dMid + w0 / 2), c = P(s1, dMid + w1 / 2), e = P(s1, dMid - w1 / 2); MB.quad([a.x, a.y + 0.012, a.z], [b.x, b.y + 0.012, b.z], [c.x, c.y + 0.012, c.z], [e.x, e.y + 0.012, e.z], 0xf2f2ee); };
+    const dm = -(R.w / 2); for (let k = 0; k < 6; k++) tri(sj - 8 + k * 0.6, sj - 8 + (k + 1) * 0.6, dm, 1.5 * (1 - k / 6), 1.5 * (1 - (k + 1) / 6)); // (the give way triangle, point towards the junction)
+    const np = P(S_END - 3.0, -(R.w + 1.2)); signPost(scene, np.x, np.y, np.z, yawTo(-R.fx, -R.fz) + Math.PI, plainSign(['STATION ROAD'], { w: 256, h: 64, bg: '#f2f2ee', fg: '#111', border: '#111', size: 40 }), 1.3, 0.32, 0.55, { name: 'STREET NAMEPLATE', twin: true }); }
   const roundWarn = warnSign('roundabout'), yieldSign = giveWay();
   for (const direction of [1, -1]) {
     const turn = direction < 0 ? Math.PI : 0;
@@ -220,6 +301,7 @@ function street(scene) {
     cy(L, F, 0.08, 3.0, 0, 1.5, 0, 0x8c9096); bx(L, F, 0.55, 0.65, 0.75, 0, 3.2, 0, 0xf2c81f); bx(L, F, 0.4, 0.3, 0.05, 0, 3.3, 0.4, 0x1c1c1e);
     for (let i = 0; i < 4; i++) bx(L, F, 0.56, 0.06, 0.76, 0, 2.95 + i * 0.17, 0, i % 2 ? 0x1c1c1e : 0xf2c81f);
     staticCyl(x, y + 1.5, z, 0.1, 1.5, { kind: 'pole', name: 'SPEED CAMERA' }); W.speedCam = { s, x, y: y + 3.3, z };
+    const MB = sb(chunkOf(s), 'mark'); for (let k = 0; k < 6; k++) { const ss = s + 2 + k * 1.6; roadQuad(MB, ss - 0.06, ss + 0.06, -(R.w - 0.3), -0.35, 0xf2f2ee); }
   }
 }
 
@@ -320,6 +402,8 @@ function roadworks(scene) {
 // through, on a black foot, with an overhanging cap and the slot under it, and a door with the cipher, POST OFFICE
 // and a white plate of collection times. (yaw: the way its door faces, measured from north, which here is up the hill.)
 const PB_RED = 0xcf1f25, PB_BLACK = 0x17181a;
+// the sign supermarkets put at the edge of the car park, by the painted line
+const wheelLockSign = () => plainSign(['TROLLEY WHEELS', 'LOCK BEYOND', 'THE YELLOW LINE', ['(currently broken)', 17]], { w: 200, h: 150, bg: '#ffd21f', fg: '#111', border: '#111' });
 function pillarBox(scene, x, y, z, yaw, key) {
   const F = frame(x, y, z, yaw + Math.PI), L = sb(key, 'lam'), r = 0.195;
   cy(L, F, 0.215, 0.3, 0, 0.15, 0, PB_BLACK, 12); cy(L, F, 0.205, 0.03, 0, 0.315, 0, PB_BLACK, 12);                   // the foot
@@ -504,6 +588,7 @@ function plankAndSkip(scene) {
   // the skip itself, to run into: everything below the rubble
   const hull = []; for (const p of [BNL, BNR, BFL, BFR, [-W2, H - 0.08, zN], [W2, H - 0.08, zN], [-W2, H - 0.08, zF], [W2, H - 0.08, zF]]) hull.push(...q(...p));
   staticHull(hull, { kind: 'wall', name: 'SKIP' });
+  for (const sx of [-W2 + 0.12, W2 - 0.12]) { cy(L, F, 0.025, 0.45, sx, H + 0.2, zN - 0.1, 0x3a3a3e, 6); bx(L, F, 0.14, 0.14, 0.14, sx, H + 0.5, zN - 0.1, 0xffb000); } // (the amber lamps on the corners facing traffic)
   // the boards: up from the road to just over the near rim. (They are drawn on top of one smooth slope, which is
   // what the wheels feel, so a trolley half on and half off them is not caught on the joins.)
   const zB = zN + B.run, yTop = H + B.top, zT = zN - B.over, runW = B.n * B.w + (B.n - 1) * B.gap, bw = 2 * runW + B.mid, sl = Math.hypot(yTop, zB - zT);
@@ -604,23 +689,43 @@ function greens(scene) {
   // run into is still a row of boxes, which nobody can see)
   for (const side of [-1, 1]) { hedgeRun(side, 404, 488, 14.5, 1.2, 1.6, 41); for (let s = 406; s < 486; s += 4) { const R = roadAt(s, {}), d = side * (R.w + 14.5), p = P(s, d), yaw = -R.th; staticBox(p.x, p.y + 0.8, p.z, 0.6, 0.8, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); } }
   hedgeRun(1, 296, 378, 6.2, 0.8, 1.3, 43); for (let s = 298; s < 376; s += 4) { const R = roadAt(s, {}), d = R.w + 6.2, p = P(s, d), yaw = -R.th; staticBox(p.x, p.y + 0.65, p.z, 0.4, 0.65, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); }
-  // Allotment sheds sit behind the hedge.
+  // Allotment sheds sit behind the hedge, and the allotments have their sign at the gap in it.
+  { const R = roadAt(302, {}), p = P(302, R.w + 5.6); signPost(scene, p.x, p.y, p.z, yawTo(R.rx, R.rz), plainSign(['GRUMBLETON', 'ALLOTMENTS', ['Plot holders only. No dogs. No ball games.', 15]], { w: 256, h: 150, bg: '#2f5d3a', fg: '#f2f2ee', border: '#f2f2ee' }), 1.2, 0.7, 1.3, { name: 'ALLOTMENTS SIGN' }); }
   for (let s = 306; s < 370; s += 16) {
     const p = P(s, 13), yaw = -p.th + (r() - 0.5) * 0.3, F = frame(p.x, p.y, p.z, yaw), L = sb(chunkOf(s), 'lam');
     bx(L, F, 2.2, 2, 1.8, 0, 1, 0, pick(r, [0x6a8a5a, 0x7a5a3a, 0x5a6a8a]));
     L.add(GEO.prism, FM(F, 0, 2, 0, 0, 0, 0, 2.4, 0.6, 2), 0x3a3a3e);
     colBox(F, yaw, 2.2, 2, 1.8, 0, 1, 0, { kind: 'wall', name: 'ALLOTMENT SHED' });
+    // (a door and a window on the side that faces the road, a water butt at the corner, bean poles on the plot)
+    bx(L, F, 0.7, 1.6, 0.04, -0.5, 0.8, 0.92, 0x3a3a3e); bx(L, F, 0.6, 0.5, 0.04, 0.55, 1.3, 0.92, 0x9fb9c4); bx(L, F, 0.05, 0.05, 0.05, -0.25, 0.85, 0.95, 0xd9ae17);
+    cy(L, F, 0.3, 0.9, 1.35, 0.45, 0.7, 0x2f5d3a, 10);
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 5; j++) { const a = j / 5 * TAU; bx(L, F, 0.03, 2.0, 0.03, 1.75 + k * 0.9 + Math.sin(a) * 0.25, 1.0, -1.6 + Math.cos(a) * 0.25, 0x8a6a3c); }
     for (let k = 0; k < 3; k++) bx(L, F, 0.5, 0.25, 5, 1.75 + k * 0.9, 0.12, 0, k % 2 ? 0x5a8a3e : 0x6a5038); // (beds: kept clear of the strip along the fence, which is a way through)
   }
   // bus shelter, phone box, post box and benches on the green
-  { const R = roadAt(404, {}); busShelter(scene, P(404, R.w + 3.2), yawTo(R.rx, R.rz), 'mid'); }
+  { const R = roadAt(355, {}); busShelter(scene, P(355, R.w + 3.2), yawTo(R.rx, R.rz), 'mid'); const f = P(359.5, R.w + 0.7); busFlag(scene, f.x, f.y, f.z, yawTo(R.rx, R.rz), 'mid'); busCage(349, 362, 1); }
   // the phone box, which is the village library now (nobody has rung anybody from it for years), and the pillar box
-  { const R = roadAt(455, {}), p = P(455, -(R.w + 4.5)); libraryBox(scene, p.x, p.y, p.z, Math.atan2(R.rx, R.rz), 'ra'); }
-  { const R = roadAt(440, {}), p = P(440, -(R.w + 2.0)); pillarBox(scene, p.x, p.y, p.z, Math.atan2(R.rx, R.rz), 'ra'); }
+  { const R = roadAt(455, {}), p = P(455, -(R.w + PAVE - 0.5)); libraryBox(scene, p.x, p.y, p.z, Math.atan2(R.rx, R.rz), 'ra'); } // (back edge of the pavement)
+  { const R = roadAt(449, {}), p = P(449, -(R.w + PAVE - 0.4)); pillarBox(scene, p.x, p.y, p.z, Math.atan2(R.rx, R.rz), 'ra'); }
   for (const [s, d] of [[392, 9], [448, 9], [430, -10]]) { const R = roadAt(s, {}), p = P(s, Math.sign(d) * (R.w + Math.abs(d) - 3.6)), F = frame(p.x, p.y, p.z, yawTo(-Math.sign(d) * R.rx, -Math.sign(d) * R.rz)), L = sb('ra', 'lam'); bx(L, F, 1.8, 0.06, 0.45, 0, 0.45, 0, 0x9b7148); bx(L, F, 1.8, 0.45, 0.06, 0, 0.7, -0.22, 0x9b7148); for (const sx of [-0.8, 0.8]) bx(L, F, 0.06, 0.45, 0.45, sx, 0.22, 0, 0x2a2a2e); staticBox(p.x, p.y + 0.45, p.z, 0.9, 0.45, 0.25, yawTo(-Math.sign(d) * R.rx, -Math.sign(d) * R.rz), { kind: 'wall', name: 'BENCH' }); }
-  { const R = roadAt(462, {}), p = P(462, R.w + 6); signPost(scene, p.x, p.y, p.z, yawTo(R.rx, R.rz) + Math.PI, plainSign(['NO BALL GAMES', ['By order of Grumbleton Council', 18]], { w: 256, h: 110, bg: '#f2f2ee', fg: '#111', border: '#2a6a3a' }), 1.2, 0.52, 1.4, { name: 'NO BALL GAMES SIGN' }); }
+  { const R = roadAt(462, {}), p = P(462, R.w + 6); signPost(scene, p.x, p.y, p.z, yawTo(R.rx, R.rz), plainSign(['NO BALL GAMES', ['By order of Grumbleton Council', 18]], { w: 256, h: 110, bg: '#f2f2ee', fg: '#111', border: '#2a6a3a' }), 1.2, 0.52, 1.4, { name: 'NO BALL GAMES SIGN' }); }
 }
 function locS(x, z) { const L = (C.world && C.world.locate) ? C.world.locate(x, z, {}) : { s: 0 }; return L.s; }
+// a bus stop's pole and flag
+function busFlag(scene, x, y, z, yaw, chunk) {
+  const L = sb(chunk, 'lam'), F = frame(x, y, z, yaw);
+  cy(L, F, 0.04, 2.7, 0, 1.35, 0, 0x8c9096, 6); bx(L, F, 0.5, 0.36, 0.03, 0, 2.5, 0, 0xf2f2ee);
+  const m = new T.Mesh(new T.PlaneGeometry(0.48, 0.34), new T.MeshLambertMaterial({ map: plainSign(['BUS STOP'], { w: 128, h: 90, bg: '#f2f2ee', fg: '#111', border: '#c81e1e' }), side: T.DoubleSide }));
+  m.position.copy(wp(F, 0, 2.5, 0.02)); m.rotation.y = yaw; scene.add(m);
+  staticCyl(x, y + 1.35, z, 0.06, 1.35, { kind: 'pole', name: 'BUS STOP' });
+}
+// the yellow box painted on the road at a bus stop
+function busCage(s0, s1, side) {
+  const MB = sb(chunkOf(s0), 'mark'), Y = 0xf2c81f, q = (sa, sb_, da, db) => roadQuad(MB, sa, sb_, da, db, Y);
+  const R = roadAt((s0 + s1) / 2, {}), e = side * (R.w - 0.25), i = side * (R.w - 2.6);
+  q(s0, s1, i - 0.06 * side, i + 0.06 * side); for (const s of [s0, s1]) q(s - 0.06, s + 0.06, i, e);
+  for (let s = s0 + 0.8; s < s1 - 0.8; s += 1.6) q(s, s + 0.8, e - 0.12 * side, e); // (the dashed kerb edge)
+}
 function busShelter(scene, at, yaw, chunk) {
   const F = frame(at.x, at.y, at.z, yaw), L = sb(chunk, 'lam'), G = sb(chunk, 'glass');
   for (const sx of [-1.6, 1.6]) for (const sz of [-0.6, 0.6]) bx(L, F, 0.08, 2.3, 0.08, sx, 1.15, sz, 0x2a2a2e);
@@ -664,7 +769,7 @@ function topScenery(scene) {
   const bs = wp(bayF, 4.6, 0, 1.8);
   signPost(scene, bs.x, bs.y, bs.z, Math.PI, plainSign(['RETURN', 'TROLLEYS', 'HERE'], { w: 128, h: 128, bg: '#0c5a37', fg: '#ffd21f', border: '#ffd21f' }), 0.6, 0.6, 1.8, { name: 'TROLLEY SIGN' });
   // the ominous exit sign
-  signPost(scene, 6.0, y, 3.2, Math.PI, plainSign(['TROLLEYS MUST NOT', 'BE TAKEN BEYOND', 'THIS POINT'], { w: 256, h: 150, bg: '#ffffff', fg: '#c81e1e', border: '#c81e1e' }), 1.4, 0.82, 1.2, { name: 'TROLLEY WARNING SIGN', twin: true });
+  signPost(scene, 6.0, y, 3.2, Math.PI, wheelLockSign(), 1.1, 0.82, 1.2, { name: 'WHEEL LOCK SIGN', twin: true });
   // car park furniture: lamps, recycling, a few cars, boundary wall
   for (const [x, z] of [[-24, 10], [24, 10], [-24, 40], [24, 40], [0, 44]]) { cy(L, null, 0.1, 7, x, y + 3.5, z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, x, y + 7, z, 0x6a6e74); staticCyl(x, y + 3.5, z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); }
   // a crow on the lamp nearest the start, watching
@@ -738,8 +843,11 @@ function bottomScenery(scene) {
   }
   // car park lamps (none on the centre line: that is where the bridge lands you)
   for (const [lx, lf] of [[-14, 62], [14, 62], [-14, 88], [14, 88]]) { const p = BW(lx, lf); cy(L, null, 0.1, 7, p.x, 3.5, p.z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, p.x, 7, p.z, 0x6a6e74); staticCyl(p.x, 3.5, p.z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); W.nearTargets.push({ x: p.x, z: p.z, r: 0.25, kind: 'LAMP POST' }); }
-  // bus stop on Station Road
-  { const p = BW(-24, 16.3); busShelter(scene, { x: p.x, y: 0.05, z: p.z }, Math.PI, 'bot'); W.busStop = { lx: -24 }; }
+  // the wheel-lock line across the way into the car park, and its sign, as at Harrisons
+  { const MB = sb('bot', 'mark'), a = BW(-7, 53.9), b = BW(7, 53.9), c = BW(7, 54.15), d = BW(-7, 54.15); MB.quad([a.x, 0.05, a.z], [b.x, 0.05, b.z], [c.x, 0.05, c.z], [d.x, 0.05, d.z], 0xf2c81f);
+    const sp = BW(8.2, 56); signPost(scene, sp.x, 0, sp.z, 0, wheelLockSign(), 1.1, 0.82, 1.2, { name: 'WHEEL LOCK SIGN', twin: true }); }
+  // bus stop on Station Road, with its pole and flag
+  { const p = BW(-24, 16.3); busShelter(scene, { x: p.x, y: 0.05, z: p.z }, Math.PI, 'bot'); W.busStop = { lx: -24 }; const f = BW(-20.5, 15.4); busFlag(scene, f.x, 0, f.z, Math.PI, 'bot'); }
   // the river: a humpback bridge over it on the way to the car park, a ford beside it, reeds, ducks, a sign about bread
   {
     const { lf: RL, half: RH, bank: RB, water: WATER } = RIVER;
@@ -811,6 +919,10 @@ function bottomScenery(scene) {
       // and the abutments' outer faces, for anyone riding along the bank into them
       for (const f of [[F0, RL - 4.4], [RL + 4.4, F1]]) { const c = BW(0, (f[0] + f[1]) / 2); staticBox(c.x, -0.95, c.z, HW + PT, 0.8, (f[1] - f[0]) / 2, 0, { kind: 'wall', name: 'BRIDGE' }); } // (below the deck)
     }
+    // the warning sign a hump bridge gets, with the weight limit old bridges carry, before it; the river's name on it
+    { const sp = BW(HW + PT + 1.4, F0 - 6); signPost(scene, sp.x, 0, sp.z, Math.PI, humpBridgeSign(), 0.85, 1.42, 1.5, { name: 'HUMP BRIDGE SIGN' });
+      const np = BW(-(HW + PT + 0.02), RL - 3.2), plate = new T.Mesh(new T.PlaneGeometry(1.2, 0.3), new T.MeshLambertMaterial({ map: plainSign(['RIVER GRUMBLE'], { w: 256, h: 64, bg: '#f2f2ee', fg: '#111', border: '#111', size: 38 }) }));
+      plate.position.set(np.x, deck(RL - 3.2) + 0.55, np.z); plate.rotation.y = Math.PI / 2; scene.add(plate); }
     // the milk, on the ridge
     { const m = BW(0, RL); W.pickups.push({ k: 'milk', x: m.x, y: RISE + 0.95, z: m.z, reach: 1.5, list: 'plain' }); }
     // the ford: a depth gauge in the water and a sign on the bank
@@ -825,7 +937,8 @@ function bottomScenery(scene) {
       const p = BW(lx, lf), h = botH(lx, lf);
       for (let j = 0; j < 3; j++) L.add(GEO.cone8, M(p.x + (r() - 0.5) * 0.5, h + 0.5, p.z + (r() - 0.5) * 0.5, 0, 0, 0, 0.08, 1.0 + r() * 0.4, 0.08), 0x6f8a3a);
     }
-    for (let k = 0; k < 16; k++) { const lx = -40 + r() * 80, lf = RL + (r() - 0.5) * 5; if (Math.abs(lx) < HW + 1) continue; const p = BW(lx, lf); L.add(GEO.cyl12, M(p.x, WATER + 0.02, p.z, 0, 0, 0, 0.45, 0.02, 0.45), 0x4c8a3a); }
+    // 13, 14. (no lily pads: they are for still water.) A trolley somebody has dumped in the river, nose down, as there always is
+    { const dumped = makeTrolley('dave').root, p = BW(-9.5, RL + 1.2); dumped.position.set(p.x, WATER - 0.55, p.z); dumped.rotation.set(0.55, 2.4, 0.35); DECOR.add(dumped, 'bottom'); }
     const sp = BW(-12, RL - RH - RB - 2.4); signPost(scene, sp.x, 0, sp.z, Math.PI, plainSign(['PLEASE DO NOT', 'FEED THE DUCKS', 'BREAD'], { w: 192, h: 150, bg: '#f2f2ee', fg: '#1f5a36', border: '#1f5a36' }), 0.9, 0.7, 1.2, { name: 'DUCK SIGN' });
     const pc = BW(POND.lx, POND.lf);
     W.pond = { x: pc.x, z: pc.z, rx: POND.rx, rz: POND.rz, water: WATER, band: true };
@@ -896,10 +1009,10 @@ function billboard(scene, s, side, draw, name) {
   m.name = name; m.applyMatrix4(FM(F, wall + sx * 0.15, cy0, cz, 0, sx * Math.PI / 2, 0)); scene.add(m);
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave18', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave18', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave19', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave19', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave18', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave19', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {
