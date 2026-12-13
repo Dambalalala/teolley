@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#7ea8d9">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=tips1">
+<link rel="modulepreload" href="game-v2/main.js?v=tips2">
 <link rel="preload" as="image" href="game-v2/coin.webp"><link rel="preload" as="image" href="game-v2/coin-edge.webp">
 <link rel="preload" as="image" href="game-v2/receipt-top.webp"><link rel="preload" as="image" href="game-v2/receipt-mid.webp"><link rel="preload" as="image" href="game-v2/receipt-bottom.webp">
 <style>
@@ -258,6 +258,19 @@ input{touch-action:manipulation}
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=tips1"></script>
+<script>
+// If the game's own files don't all arrive (one that fails to come, or the site part way through putting up a new
+// version), it would sit at FETCHING A TROLLEY for ever. So it goes back for all of it once, afresh, and if that fails
+// too it says so. (main.js says when it has arrived, with everything it needs.)
+function trolleyAgain() {
+  var q = new URLSearchParams(location.search);
+  if (!q.has('fresh')) { q.set('fresh', Date.now().toString(36)); location.replace(location.pathname + '?' + q + location.hash); return; }
+  var l = document.getElementById('loading'), e = document.getElementById('err');
+  if (l) l.classList.add('hidden');
+  if (e) { e.textContent = "The game didn't load. Check your connection, then reload."; e.classList.remove('hidden'); }
+}
+setTimeout(function () { if (!window.trolleyArrived && !new URLSearchParams(location.search).has('fresh')) trolleyAgain(); }, 30000);
+</script>
+<script type="module" src="game-v2/main.js?v=tips2" onerror="trolleyAgain()"></script>
 </body>
 </html>

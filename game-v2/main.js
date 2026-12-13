@@ -1,19 +1,20 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=tips1';
-import { buildTextures, TX } from './textures.js?v=tips1';
-import { flushStatics, mats } from './terrain.js?v=tips1';
-import { FX } from './fx.js?v=tips1';
-import { Props } from './props.js?v=tips1';
-import { Shopping } from './shopping.js?v=tips1';
-import { Audio } from './audio.js?v=tips1';
-import { Game, LEVELS } from './game.js?v=tips1';
-import { Input } from './input.js?v=tips1';
-import { Cam } from './camera.js?v=tips1';
-import { HUD } from './hud.js?v=tips1';
-import { UI } from './ui.js?v=tips1';
-import { makeContactShadow } from './shadows.js?v=tips1';
-import { stepDoors } from './stores.js?v=tips1';
+import { C } from './core.js?v=tips2';
+import { buildTextures, TX } from './textures.js?v=tips2';
+import { flushStatics, mats } from './terrain.js?v=tips2';
+import { FX } from './fx.js?v=tips2';
+import { Props } from './props.js?v=tips2';
+import { Shopping } from './shopping.js?v=tips2';
+import { Audio } from './audio.js?v=tips2';
+import { Game, LEVELS } from './game.js?v=tips2';
+import { Input } from './input.js?v=tips2';
+import { Cam } from './camera.js?v=tips2';
+import { HUD } from './hud.js?v=tips2';
+import { UI } from './ui.js?v=tips2';
+import { makeContactShadow } from './shadows.js?v=tips2';
+import { stepDoors } from './stores.js?v=tips2';
 
+window.trolleyArrived = true; // (for the page: everything the game needs has come; see index.html)
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
 const DT = 1 / 120, GAME_DT = 2 * DT, MAX_STEPS = 6;

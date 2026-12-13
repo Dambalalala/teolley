@@ -1,5 +1,5 @@
-import { C } from './core.js?v=tips1';
-import { rng } from './util.js?v=tips1';
+import { C } from './core.js?v=tips2';
+import { rng } from './util.js?v=tips2';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
