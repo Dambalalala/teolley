@@ -1,20 +1,19 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=snd4';
-import { TAU, TURN } from './util.js?v=snd4';
-import { buildTextures, TX } from './textures.js?v=snd4';
-import { flushStatics, mats } from './terrain.js?v=snd4';
-import { FX } from './fx.js?v=snd4';
-import { Props } from './props.js?v=snd4';
-import { Shopping } from './shopping.js?v=snd4';
-import { Audio } from './audio.js?v=snd4';
-import { Game, LEVELS } from './game.js?v=snd4';
-import { Input } from './input.js?v=snd4';
-import { Cam } from './camera.js?v=snd4';
-import { HUD } from './hud.js?v=snd4';
-import { UI } from './ui.js?v=snd4';
-import { Select } from './select.js?v=snd4';
-import { makeContactShadow } from './shadows.js?v=snd4';
-import { stepDoors } from './stores.js?v=snd4';
+import { C } from './core.js?v=veil3';
+import { buildTextures, TX } from './textures.js?v=veil3';
+import { flushStatics, mats } from './terrain.js?v=veil3';
+import { FX } from './fx.js?v=veil3';
+import { Props } from './props.js?v=veil3';
+import { Shopping } from './shopping.js?v=veil3';
+import { Audio } from './audio.js?v=veil3';
+import { Game, LEVELS } from './game.js?v=veil3';
+import { Input } from './input.js?v=veil3';
+import { Cam } from './camera.js?v=veil3';
+import { HUD } from './hud.js?v=veil3';
+import { UI } from './ui.js?v=veil3';
+import { Select } from './select.js?v=veil3';
+import { makeContactShadow } from './shadows.js?v=veil3';
+import { stepDoors } from './stores.js?v=veil3';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -39,9 +38,14 @@ async function boot() {
   renderer.shadowMap.enabled = !touchy;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const camera = C.camera = new T.PerspectiveCamera(62, 1, 0.3, 4000);
-  // The menus' sky is the level's own sky and clouds (layer 1), seen from a little below the clouds (skyCam), and on
-  // the trolleys screen a trolley turns on a stand in front of it (layer 2, stageCam, its own two lights).
-  const skyCam = new T.PerspectiveCamera(62, 1, 1, 4000); skyCam.layers.set(1); skyCam.rotation.set(20 * Math.PI / 180, 0, 0, 'YXZ');
+  // The menus stand in the game: behind them, the world as the game has it (the trolley waiting in the car park, or the
+  // run as it was paused), under a dark veil; on the trolleys screen a trolley turns on a stand in front of that
+  // (layer 2, stageCam, its own two lights).
+  // (the veil is light over the sky, so the day stays a bright one, and darker going down, where the lettering is)
+  const veilCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), veil = new T.Scene();
+  { const c = document.createElement('canvas'); c.width = 1; c.height = 64; const g = c.getContext('2d'), grad = g.createLinearGradient(0, 0, 0, 64);
+    grad.addColorStop(0, 'rgba(13,15,18,.1)'); grad.addColorStop(0.382, 'rgba(13,15,18,.3)'); grad.addColorStop(1, 'rgba(13,15,18,.55)'); g.fillStyle = grad; g.fillRect(0, 0, 1, 64);
+    veil.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false }))); }
   const stageCam = new T.PerspectiveCamera(30, 1, 0.1, 60); stageCam.layers.set(2);
   const UP = 18 * Math.PI / 180; // (the stand is looked down on from this far above level)
   const SUN = new T.Vector3(0.55, 0.78, 0.3).normalize(), snapP = new T.Vector3();
@@ -87,7 +91,7 @@ async function boot() {
     r.addColorStop(0, 'rgba(22,22,26,.32)'); r.addColorStop(0.55, 'rgba(22,22,26,.14)'); r.addColorStop(1, 'rgba(22,22,26,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
     const shadow = new T.Mesh(new T.PlaneGeometry(1.4, 1.4), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.004; group.add(shadow);
-    group.traverse(o => o.layers.set(2)); scene.add(group);
+    group.traverse(o => o.layers.set(2)); group.userData.animated = true; scene.add(group); // (animated: never put away for being far off)
     return { group };
   }
   function assemble(level, builder) {
@@ -108,7 +112,6 @@ async function boot() {
     releaseWorld = builder.release; C.time = 0;
     builder.build(scene);
     flushStatics(scene);
-    C.world.sky.layers.enable(1); C.world.clouds.layers.enable(1);
     const animated = new Set([C.world.sky, C.world.clouds, C.world.balloon, C.world.pigeons?.mesh, ...C.world.turbines, ...C.world.wobblers.map(w => w.obj)]);
     for (const object of scene.children) {
       if (object.isLight || object === sun.target || object.userData.animated) continue;
@@ -213,7 +216,7 @@ async function boot() {
     if (w === width && h === height && ratio === pixelRatio) return;
     if (w !== width || h !== height) {
       C.hud.resize(w, h);
-      camera.aspect = skyCam.aspect = w / h; camera.updateProjectionMatrix(); skyCam.updateProjectionMatrix();
+      camera.aspect = w / h; camera.updateProjectionMatrix();
     }
     width = w; height = h; pixelRatio = ratio; dirty = true;
     renderer.setDrawingBufferSize(w, h, ratio);
@@ -401,13 +404,11 @@ async function boot() {
     { const tr = C.trolley, g = C.game, on = !!tr && (g.state === 'run' || g.state === 'push') && !g.paused; C.ui.flipPads(on && g.state === 'run' && tr.flipOpen);
       C.ui.pushPad(on && tr.mode === 'ride' && tr.pushDead); C.ui.awayPads(!!tr && !!tr.parking); }
   }
-  // A menu's picture: the sky with its clouds going slowly round (once every 64 TURNs), and on the trolleys screen
-  // the trolley on its stand, placed in the space the page leaves for it (#selStage) and sized to fill it.
+  // A menu's picture: the game, veiled, and on the trolleys screen the trolley on its stand in front, placed in the
+  // space the page leaves for it (#selStage) and sized to fill it.
   function renderMenu(dt) {
-    const W = C.world;
-    W.sky.position.copy(skyCam.position); W.clouds.position.set(0, 0, 0);
-    W.clouds.rotation.y += dt * TAU / (64 * TURN);
-    renderer.render(scene, skyCam);
+    render(dt);
+    renderer.autoClear = false; renderer.render(veil, veilCam); renderer.autoClear = true;
     if (C.select.open) {
       C.select.update(dt);
       const r = $('selStage').getBoundingClientRect(), w = innerWidth, h = innerHeight, size = Math.max(64, Math.min(r.width, r.height));
@@ -417,7 +418,6 @@ async function boot() {
       stageCam.aspect = w / h; stageCam.setViewOffset(w, h, w / 2 - (r.left + r.width / 2), h / 2 - (r.top + r.height / 2), w, h);
       renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, stageCam); renderer.autoClear = true;
     }
-    C.hud.draw(dt);
   }
   function updateAudio(dt) {
     if (!C.audio.ok || !C.trolley) return;

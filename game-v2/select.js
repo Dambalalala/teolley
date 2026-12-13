@@ -1,13 +1,13 @@
-import { C } from './core.js?v=snd4';
-import { fmt, TURN } from './util.js?v=snd4';
-import { makeTrolley, VARIANTS } from './models.js?v=snd4';
-import { trolleyStats } from './trolley.js?v=snd4';
-import { UNLOCKS } from './game.js?v=snd4';
+import { C } from './core.js?v=veil3';
+import { fmt, TURN } from './util.js?v=veil3';
+import { makeTrolley, VARIANTS } from './models.js?v=veil3';
+import { trolleyStats } from './trolley.js?v=veil3';
+import { UNLOCKS } from './game.js?v=veil3';
 const T = C.T, $ = id => document.getElementById(id);
 
 const ORDER = ['dave', 'pensioner', 'gold'];
 
-// The trolleys, one at a time, turning on a stand against the sky. The picture is drawn by main.js (the stage): this
+// The trolleys, one at a time, turning on a stand in front of the veiled street. The picture is drawn by main.js (the stage): this
 // keeps the models, which one is showing, and the card that names it.
 export class Select {
   constructor() {

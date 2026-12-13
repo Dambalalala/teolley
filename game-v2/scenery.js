@@ -1,11 +1,11 @@
-import { C } from './core.js?v=snd4';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=snd4';
+import { C } from './core.js?v=veil3';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=veil3';
 const DECOR = new Baker();
-import { addRamp, signPost } from './course.js?v=snd4';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=snd4';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=snd4';
-import { makeTrolley, makeCar } from './models.js?v=snd4';
-import { harrisons, spendwells } from './stores.js?v=snd4';
+import { addRamp, signPost } from './course.js?v=veil3';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=veil3';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=veil3';
+import { makeTrolley, makeCar } from './models.js?v=veil3';
+import { harrisons, spendwells } from './stores.js?v=veil3';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -1094,7 +1094,6 @@ function placePickups() {
 // ---------------- pedestrians ----------------
 function placePeds() {
   W.peds.push({ kind: 'lollipop', s: 181, d: -1.8 });
-  W.peds.push({ kind: 'skater', s: 668, d: -1.9 }); // (with his board, in the left-hand lane, as she is)
   // Two glaziers carrying a pane of glass across the right-hand lane near the bottom, one either end of it.
   const G = W.glass = { s: 692, d: 1.9, y: 1.12, w: 2.0, h: 1.3 };
   W.peds.push({ kind: 'glazier', s: G.s, d: G.d - G.w / 2 - 0.6, face: 1, glass: true }, { kind: 'glazier2', s: G.s, d: G.d + G.w / 2 + 0.6, face: -1, glass: true });
@@ -1148,10 +1147,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=snd4', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=snd4', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=veil3', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=veil3', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=snd4', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=veil3', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

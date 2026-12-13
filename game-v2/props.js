@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=snd4';
-import { clamp, TAU, angDiff } from './util.js?v=snd4';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=snd4';
+import { C, G, ig, ALL } from './core.js?v=veil3';
+import { clamp, TAU, angDiff } from './util.js?v=veil3';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=veil3';
 const T = C.T;
 
 // What can be knocked over, and what each is worth (name, and many: what the combo line calls one, and a few).
@@ -119,7 +119,7 @@ export class Props {
     const body = C.phys.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0));
     const col = C.phys.createCollider(R.ColliderDesc.capsule(0.55, 0.24).setTranslation(0, 0.82, 0).setMass(70).setFriction(0.7).setCollisionGroups(ig(G.PED, ALL)).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS), body);
     const pd = { spec, P, body, state: 'still', x: 0, y: 0, z: 0, yaw: 0, near: null, hitOnce: false };
-    C.colInfo.set(col.handle, { kind: 'ped', ped: pd, name: { skater: 'SKATER', glazier: 'GLAZIER', glazier2: 'GLAZIER' }[spec.kind] || 'LOLLIPOP LADY' });
+    C.colInfo.set(col.handle, { kind: 'ped', ped: pd, name: spec.glass ? 'GLAZIER' : 'LOLLIPOP LADY' });
     this.resetPed(pd);
     return pd;
   }
@@ -135,9 +135,6 @@ export class Props {
     pd.P.group.position.copy(p); pd.P.group.rotation.set(0, pd.yaw, 0);
     pd.P.legL.rotation.set(0, 0, 0); pd.P.legR.rotation.set(0, 0, 0);
     pd.P.armL.rotation.set(0, 0, 0); pd.P.armR.rotation.set(-0.25, 0, 0);
-    // (the skater stands with the board on its tail beside him, holding the nose)
-    // (held up by the nose at his side, its bright underside to the front, the way a skater stands with his board)
-    if (pd.P.board) { pd.P.armR.rotation.set(-0.08, 0, 0.14); pd.P.board.position.set(0.38, 0.45, -0.12); pd.P.board.rotation.set(Math.PI / 2, 0, 0); }
     // (the glaziers hold the pane up between them, a hand on each corner)
     if (s.glass) { pd.P.armL.rotation.set(1.25, 0, 0.32); pd.P.armR.rotation.set(1.25, 0, -0.32); }
   }
@@ -145,19 +142,11 @@ export class Props {
     const R = C.RAPIER; if (pd.state === 'down') return false;
     pd.state = 'down'; pd.body.setBodyType(R.RigidBodyType.Dynamic, true);
     const vh = Math.hypot(tv.x, tv.z) || 1;
-    if (pd.P.board) {
-      // the skater: away up into the sky on the board, turning slowly, one hand up, never to come down
-      const k = (9 + vh * 0.5) / vh; pd.body.setGravityScale(-0.08, true);
-      pd.body.setLinvel({ x: tv.x * k, y: 9, z: tv.z * k }, true); pd.body.setAngvel({ x: 0, y: 4.5, z: 0 }, true);
-      const A = pd.P; A.legL.rotation.set(0.35, 0, 0.08); A.legR.rotation.set(0.35, 0, -0.08); A.armR.rotation.set(0.6, 0, 0.3); A.armL.rotation.set(-2.7, 0, -0.35);
-      A.board.position.set(0, 0.03, -0.27); A.board.rotation.set(0, Math.PI / 2, 0);
-      C.audio.sfx('sent');
-    } else {
-      // off she goes: launched up and away, spinning, falling far too slowly
-      const k = (14 + vh * 0.6) / vh; pd.body.setGravityScale(0.35, true);
-      pd.body.setLinvel({ x: tv.x * k, y: 11, z: tv.z * k }, true); pd.body.setAngvel({ x: 9, y: 26, z: 7 }, true);
-      C.audio.sfx('spin');
-    }
+    // off they go: launched up and away, spinning, falling far too slowly
+    const k = (14 + vh * 0.6) / vh; pd.body.setGravityScale(0.35, true);
+    pd.body.setLinvel({ x: tv.x * k, y: 11, z: tv.z * k }, true); pd.body.setAngvel({ x: 9, y: 26, z: 7 }, true);
+    C.audio.sfx('spin');
+    if (pd.spec.glass) this.smash(tv); // (a glazier hit: the pane goes down with him)
     const first = !pd.hitOnce; pd.hitOnce = true; return first;
   }
 
@@ -181,6 +170,10 @@ export class Props {
     const g = this.glass; if (!g || g.broken) return;
     const dx = tp.x - g.x, dz = tp.z - g.z, along = dx * g.fx + dz * g.fz, across = dx * g.fz - dz * g.fx, last = g.last; g.last = along;
     if (last === null || last >= 0 || along < 0 || Math.abs(across) > g.G.w / 2 + 0.15 || tp.y > g.y + g.G.h / 2 + 0.3) return;
+    this.smash(tv);
+  }
+  smash(tv) {
+    const g = this.glass; if (!g || g.broken) return;
     g.broken = true; g.mesh.visible = false;
     for (let k = 0; k < 7; k++) C.fx.emit('glass', g.x - g.fz * (k - 3) * g.G.w / 7, g.y + (Math.random() - 0.3) * g.G.h * 0.8, g.z + g.fx * (k - 3) * g.G.w / 7, tv.x * 0.35, 1.2, tv.z * 0.35, 7, 2.2);
     C.audio.sfx('smash');
@@ -192,7 +185,6 @@ export class Props {
     this.updateGlass(tp, tv);
     for (const pd of this.peds) {
       const A = pd.P;
-      if (pd.state === 'down' && A.board) continue; // (the skater holds his pose all the way up)
       if (pd.state === 'down') {
         const lv = pd.body.linvel(), fl = Math.min(1, Math.hypot(lv.x, lv.y, lv.z) / 3), w = t * 22;
         A.legL.rotation.x = Math.sin(w) * 1.3 * fl; A.legR.rotation.x = -Math.sin(w * 1.1) * 1.3 * fl;

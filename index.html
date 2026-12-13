@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#7ea8d9">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=snd4">
+<link rel="modulepreload" href="game-v2/main.js?v=veil3">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -65,34 +65,34 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .touch .key-hint,.touch .only-keys{display:none!important}
 
 /* ---- menus ----
-   Every menu is the same: ink lettering straight on the sky, as on the loading screen. (The sky and its clouds are the
-   level's own, drawn by the game behind.) Held upright a menu is one column, with its middle at the golden section
+   Every menu is the same: paper lettering with a hard shadow, as the HUD's is, over the game itself (the world as the
+   game has it, under a dark veil, drawn by the game behind). Held upright a menu is one column, with its middle at the golden section
    of the screen (38.2% of the way down) rather than half way; on its side, or on a computer, it is two columns. */
 .menu{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:32px;
   padding:calc(24px + var(--safe-t)) calc(24px + var(--safe-r)) calc(24px + 23.6vh + var(--safe-b)) calc(24px + var(--safe-l));
-  overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;color:var(--ink);text-align:center}
+  overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;color:var(--paper);text-shadow:.125em .125em 0 rgba(12,12,16,.85);text-align:center}
 .mMain,.mSide{display:flex;flex-direction:column;align-items:center;gap:24px;width:min(400px,100%);flex:none}
 .mTitle{font:400 32px/40px var(--display);text-transform:uppercase;overflow-wrap:break-word}
 .mTitle.long{font-size:24px;line-height:32px}
 .mText{font:400 16px/24px var(--body);max-width:24em}
 .mLabel{display:block;font:700 16px/24px var(--label);text-transform:uppercase}
-.mError{font:400 16px/24px var(--body);color:#a5221a}
+.mError{font:400 16px/24px var(--body);color:#ff8a73}
 .mKeys{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;font:400 16px/24px var(--body)}
 .mKeys span{display:inline-flex;gap:4px;align-items:center}
 .mForm{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%}
-.mField{display:block;width:100%;max-width:320px;height:48px;padding:0 16px;border:4px solid var(--ink);border-radius:0;background:rgba(255,255,255,.55);color:var(--ink);font:400 16px/1 var(--display);text-align:center;-webkit-user-select:text;user-select:text}
+.mField{display:block;width:100%;max-width:320px;height:48px;padding:0 16px;border:4px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);text-shadow:none;box-shadow:4px 4px 0 rgba(12,12,16,.85);font:400 16px/1 var(--display);text-align:center;-webkit-user-select:text;user-select:text}
 .mField::placeholder{color:rgba(22,22,26,.4)}
 .mField:focus{outline:none;background:#fff}
 /* the choices: big letters, one under another; the one a keyboard (or a mouse) is on has an arrow by it */
 .mOpts{display:flex;flex-direction:column;align-items:center}
-.opt{position:relative;min-height:40px;padding:8px 40px;font:400 24px/24px var(--display);text-transform:uppercase;color:var(--ink);white-space:nowrap}
-.opt::before{content:"";position:absolute;left:8px;top:11px;width:10px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 9' shape-rendering='crispEdges'%3E%3Cpath fill='%2316161a' d='M0 0h1v1H0zM0 1h2v1H0zM0 2h3v1H0zM0 3h4v1H0zM0 4h5v1H0zM0 5h4v1H0zM0 6h3v1H0zM0 7h2v1H0zM0 8h1v1H0z'/%3E%3C/svg%3E") 0 0/100% 100%;visibility:hidden;animation:blink 1s steps(1) infinite}
+.opt{position:relative;min-height:40px;padding:8px 40px;font:400 24px/24px var(--display);text-transform:uppercase;white-space:nowrap}
+.opt::before{content:"";position:absolute;left:8px;top:11px;width:10px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6f2e7' d='M0 0h1v1H0zM0 1h2v1H0zM0 2h3v1H0zM0 3h4v1H0zM0 4h5v1H0zM0 5h4v1H0zM0 6h3v1H0zM0 7h2v1H0zM0 8h1v1H0z'/%3E%3C/svg%3E") 0 0/100% 100%;visibility:hidden;animation:blink 1s steps(1) infinite;filter:drop-shadow(2px 2px 0 rgba(12,12,16,.85))}
 .opt:focus{outline:none}
 .opt:focus-visible::before{visibility:visible}
 @media (hover:hover){.opt:hover::before{visibility:visible}}
-.opt:active{background:var(--ink);color:var(--paper)}
+.opt:active{background:var(--paper);color:var(--ink);text-shadow:none}
 .opt:active::before{filter:invert(1)}
-.opt.off{color:rgba(22,22,26,.4)}
+.opt.off{color:rgba(246,242,231,.4)}
 .opt .key-hint{font-size:16px}
 .opt.small{font-size:16px;padding:12px 24px;min-height:48px}
 .opt.small::before{top:15px}
@@ -104,9 +104,9 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .mCols h3{font:700 16px/24px var(--label);text-transform:uppercase;margin-bottom:8px}
 .ticks{list-style:none}
 .ticks li{display:flex;gap:8px;align-items:flex-start}
-.ticks li::before{content:"";width:16px;height:16px;flex:none;margin-top:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2316161a' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7z'/%3E%3C/svg%3E") 0 0/100% 100%}
+.ticks li::before{content:"";width:16px;height:16px;flex:none;margin-top:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6f2e7' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7z'/%3E%3C/svg%3E") 0 0/100% 100%;filter:drop-shadow(2px 2px 0 rgba(12,12,16,.85))}
 .ticks li.done{opacity:.55}
-.ticks li.done::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2316161a' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7zM6 2h1v1H6zM5 3h2v1H5zM1 4h1v1H1zM4 4h2v1H4zM1 5h4v1H1zM2 6h2v1H2z'/%3E%3C/svg%3E")}
+.ticks li.done::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6f2e7' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7zM6 2h1v1H6zM5 3h2v1H5zM1 4h1v1H1zM4 4h2v1H4zM1 5h4v1H1zM2 6h2v1H2z'/%3E%3C/svg%3E");filter:drop-shadow(2px 2px 0 rgba(12,12,16,.85))}
 .ticks small{margin-left:auto;padding-left:8px;font:inherit;white-space:nowrap}
 .how p{margin-bottom:8px}
 .how b{font-family:var(--label);font-weight:700}
@@ -118,18 +118,18 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .selStats{display:grid;gap:8px;width:min(320px,100%)}
 .sst{display:grid;grid-template-columns:128px 1fr;align-items:center;font:700 16px/24px var(--label);text-transform:uppercase;text-align:left}
 .segs{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
-.segs i{height:16px;background:rgba(22,22,26,.14)}
-.segs i.on{background:var(--ink)}
+.segs i{height:16px;background:rgba(246,242,231,.22)}
+.segs i.on{background:var(--paper);box-shadow:2px 2px 0 rgba(12,12,16,.85)}
 .selUnlock{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(320px,100%)}
 #selBest:empty{display:none}
-#selProgress{display:block;width:100%;height:16px;appearance:none;background:rgba(22,22,26,.14)}
-#selProgress::-webkit-meter-bar{background:rgba(22,22,26,.14);border:0;border-radius:0}
-#selProgress::-webkit-meter-optimum-value,#selProgress::-webkit-meter-suboptimum-value,#selProgress::-webkit-meter-even-less-good-value{background:var(--ink)}
-#selProgress::-moz-meter-bar{background:var(--ink)}
+#selProgress{display:block;width:100%;height:16px;appearance:none;background:rgba(246,242,231,.22)}
+#selProgress::-webkit-meter-bar{background:rgba(246,242,231,.22);border:0;border-radius:0}
+#selProgress::-webkit-meter-optimum-value,#selProgress::-webkit-meter-suboptimum-value,#selProgress::-webkit-meter-even-less-good-value{background:var(--paper)}
+#selProgress::-moz-meter-bar{background:var(--paper)}
 .selNav{display:flex;align-items:center;justify-content:center}
 .opt.arrow{padding:8px 16px}
 .opt.arrow::before{display:none}
-.opt.arrow .px{width:15px;height:27px}
+.opt.arrow .px{width:15px;height:27px;filter:drop-shadow(2px 2px 0 rgba(12,12,16,.85))}
 
 /* ---- the menu: the logo (the game draws it, gold and turning, into #menuLogo), the name and the choices, then the
    high scores, one under another (so however long the list, START is near the top); on its side, or on a computer,
@@ -145,7 +145,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .nameRow .opt.small::before{display:none}
 
 /* ---- the high scores: a till receipt, with the run just played at the top ---- */
-.receipt{width:min(400px,100%);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;background:var(--paper);color:var(--ink);font:400 16px/24px var(--body);text-align:left;padding:24px 24px 32px;box-shadow:8px 8px 0 rgba(22,22,26,.25);-webkit-mask:linear-gradient(#000 calc(100% - 8px),transparent 0) top/100% 100% no-repeat,linear-gradient(90deg,#000 50%,transparent 0) bottom/16px 8px repeat-x;mask:linear-gradient(#000 calc(100% - 8px),transparent 0) top/100% 100% no-repeat,linear-gradient(90deg,#000 50%,transparent 0) bottom/16px 8px repeat-x}
+.receipt{width:min(400px,100%);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;background:var(--paper);color:var(--ink);text-shadow:none;font:400 16px/24px var(--body);text-align:left;padding:24px 24px 32px;box-shadow:8px 8px 0 rgba(12,12,16,.6);-webkit-mask:linear-gradient(#000 calc(100% - 8px),transparent 0) top/100% 100% no-repeat,linear-gradient(90deg,#000 50%,transparent 0) bottom/16px 8px repeat-x;mask:linear-gradient(#000 calc(100% - 8px),transparent 0) top/100% 100% no-repeat,linear-gradient(90deg,#000 50%,transparent 0) bottom/16px 8px repeat-x}
 .receipt .rTitle{font:400 24px/32px var(--display);text-align:center}
 .receipt hr{border:0;border-top:2px dashed #6b6b6b;margin:8px 0}
 .receipt dl div{display:flex;justify-content:space-between;gap:8px}
@@ -314,6 +314,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=snd4"></script>
+<script type="module" src="game-v2/main.js?v=veil3"></script>
 </body>
 </html>

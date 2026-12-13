@@ -1,6 +1,6 @@
-import { C } from './core.js?v=snd4';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=snd4';
-import { TX, labelTex, signTex } from './textures.js?v=snd4';
+import { C } from './core.js?v=veil3';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=veil3';
+import { TX, labelTex, signTex } from './textures.js?v=veil3';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -244,24 +244,9 @@ export function makePallet() {
 // ======================= PEOPLE & ANIMALS =======================
 const PEOPLE = {
   lollipop: { top: 0xf4f4f0, legs: 0x2a2a36, shoes: 0x1a1a1a, skin: 0xf0c8a8, hair: 0xb8b8b8, hat: 'peak', h: 0.98, hivis: true },
-  // the skater by the kicker at the bottom of the hill: beanie, hoodie, baggy jeans, white trainers, and the board
   glazier: { top: 0x2a3550, legs: 0x3b4a66, shoes: 0x5a3a22, skin: 0xe2b48c, hair: 0x5a4030, hat: 'hard', h: 0.98, vest: 0xf27a1a },
   glazier2: { top: 0x4a4a52, legs: 0x2f3a52, shoes: 0x3a2a1a, skin: 0xc99a74, hair: 0x2a2018, hat: 'hard', h: 1.0, vest: 0xf27a1a },
-  skater: { top: 0x2f6aa8, legs: 0x4a5a78, shoes: 0xf2f2ee, skin: 0xd9a77c, hair: 0x3a2a1a, hat: 'beanie', beanie: 0xd8262c, h: 0.84 },
 };
-// A skateboard: the deck along z, its grip up, with kicked-up ends, trucks and wheels; its middle at the origin. The
-// underside is bright, with a stripe down it, so it reads as a board from the front when he holds it up.
-function makeBoard(part) {
-  return part(B => {
-    B.add(GEO.box, M(0, 0, 0, 0, 0, 0, 0.23, 0.018, 0.6), 0xf2c21a); B.add(GEO.box, M(0, 0.01, 0, 0, 0, 0, 0.225, 0.004, 0.6), 0x1c1c1e);
-    B.add(GEO.box, M(0, -0.0095, 0, 0, 0, 0, 0.07, 0.002, 0.6), 0xd8262c);
-    for (const s of [-1, 1]) {
-      B.add(GEO.box, M(0, 0.03, s * 0.35, s * -0.38, 0, 0, 0.23, 0.018, 0.13), 0xf2c21a); B.add(GEO.box, M(0, 0.04, s * 0.35, s * -0.38, 0, 0, 0.225, 0.004, 0.13), 0x1c1c1e);
-      B.add(GEO.box, M(0, -0.03, s * 0.2, 0, 0, 0, 0.17, 0.035, 0.05), 0x9aa0a6);
-      for (const x of [-0.1, 0.1]) B.add(GEO.cyl8, M(x, -0.052, s * 0.2, 0, 0, Math.PI / 2, 0.028, 0.032, 0.028), 0xf4f0e2);
-    }
-  });
-}
 export function makePerson(kind) {
   const P = PEOPLE[kind] || PEOPLE.lollipop, s = P.h, mat = lam();
   const g = new T.Group(); const body = new T.Group(); body.scale.setScalar(s); g.add(body);
@@ -281,7 +266,6 @@ export function makePerson(kind) {
     B.add(GEO.box, M(-0.04, 0.03, -0.11, 0, 0, 0, 0.025, 0.018, 0.01), 0x1a1a1a); B.add(GEO.box, M(0.04, 0.03, -0.11, 0, 0, 0, 0.025, 0.018, 0.01), 0x1a1a1a);
     if (P.hat === 'peak') { B.add(GEO.cyl12, M(0, 0.1, 0, 0, 0, 0, 0.13, 0.07, 0.13), 0xf4f4f0); B.add(GEO.box, M(0, 0.08, -0.13, -0.2, 0, 0, 0.2, 0.02, 0.1), 0x1a1a1a); }
     else if (P.hat === 'hard') { B.add(GEO.ico1, M(0, 0.07, 0, 0, 0, 0, 0.14, 0.1, 0.15), 0xf2c81a); B.add(GEO.cyl12, M(0, 0.04, -0.02, 0, 0, 0, 0.17, 0.015, 0.18), 0xf2c81a); }
-    else if (P.hat === 'beanie') { B.add(GEO.ico1, M(0, 0.06, 0.01, 0, 0, 0, 0.132, 0.115, 0.132), P.beanie); B.add(GEO.cyl12, M(0, 0.015, 0.01, 0, 0, 0, 0.136, 0.05, 0.136), P.beanie); }
     else B.add(GEO.ico1, M(0, 0.05, 0.02, 0, 0, 0, 0.125, 0.1, 0.12), P.hair);
   }));
   const limb = (x, y, len, w, colTop, colEnd, endH) => { const grp = new T.Group(); grp.position.set(x, y, 0); body.add(grp); grp.add(part(B => { B.add(GEO.box, M(0, -len / 2, 0, 0, 0, 0, w, len, w * 1.1), colTop); B.add(GEO.box, M(0, -len - endH / 2, -0.03, 0, 0, 0, w * 1.05, endH, w * 1.6), colEnd); })); return grp; };
@@ -303,9 +287,7 @@ export function makePerson(kind) {
     const face = new T.Mesh(new T.PlaneGeometry(0.4, 0.2), new T.MeshBasicMaterial({ map: label, transparent: true }));
     face.position.set(0, 0.9, -0.025); face.rotation.y = Math.PI; sign.add(face);
   }
-  let board = null;
-  if (kind === 'skater') { board = new T.Group(); board.rotation.order = 'YXZ'; body.add(board); board.add(makeBoard(part)); }
-  return { group: g, body, head, legL, legR, armL, armR, torso, sign, board, kind };
+  return { group: g, body, head, legL, legR, armL, armR, torso, sign, kind };
 }
 export function makeDuck(drake) {
   const B = new Batch();

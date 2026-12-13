@@ -1,18 +1,18 @@
-import { C } from './core.js?v=snd4';
-import { fmt } from './util.js?v=snd4';
-import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=snd4';
+import { C } from './core.js?v=veil3';
+import { fmt } from './util.js?v=veil3';
+import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=veil3';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 // what the receipt says when a run ends without the trolley going back
 const OVER = { crash: 'Unexpected item in bagging area', void: 'Unexpected item in bagging area', pond: 'Trolley found in river', stopped: 'Trolley gave up' };
-// the screens that stand on the sky instead of the street (and the menu, which does whenever it is up: see backdrop)
+// the screens drawn over the game veiled (and the menu, which is whenever it is up: see backdrop)
 const MENUS = new Set(['pause', 'select']);
 // two columns, and room for the top ten (one column, or not much height: the top five)
 const ROOMY = matchMedia('(min-aspect-ratio: 5/4) and (min-height: 640px)');
 
-// The menus. Every one is ink lettering on the sky.
+// The menus. Every one is paper lettering over the game, veiled.
 //
 //   MENU ── START ─────────────── a run ── PAUSE: RESUME · RESTART · MENU
 //     │                              └── its end: back to the MENU, the run on the receipt
@@ -42,7 +42,7 @@ export class UI {
     $('menuReceipt').addEventListener('click', e => { if (e.target.closest('[data-retry]')) this.loadBoard(); });
     this.setMuteBtn();
   }
-  // true while a menu is up: the game draws the sky behind it instead of the street
+  // true while a menu is up: the game draws itself behind it under a veil
   backdrop() { return !!C.gate || MENUS.has(this.cur); }
   show(name) {
     this.cur = name;

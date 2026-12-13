@@ -1,5 +1,5 @@
-import { C } from './core.js?v=snd4';
-import { clamp } from './util.js?v=snd4';
+import { C } from './core.js?v=veil3';
+import { clamp } from './util.js?v=veil3';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -72,7 +72,6 @@ export class Audio {
       case 'trick': this.tone(880, 0.08, 'triangle', 0.04); this.tone(1320, 0.12, 'triangle', 0.035, 0, 0.06); break;
       case 'click': this.tone(1400, 0.04, 'square', 0.03); break;
       case 'smash': this.hiss(0.5, 0.2, 5200, 0.7, 'highpass'); this.hiss(0.18, 0.14, 2400, 1, 'bandpass'); for (let i = 0; i < 9; i++) this.tone(2600 + Math.random() * 3800, 0.12 + Math.random() * 0.25, 'sine', 0.02, 0, 0.04 + i * 0.045 + Math.random() * 0.04); break; // a pane of glass, everywhere
-      case 'sent': this.tone(330, 1.1, 'triangle', 0.05, 1760); this.hiss(0.7, 0.03, 900, 1.2, 'bandpass', 0, 2600); break; // the skater, gone up into the sky
       case 'doors': this.hiss(0.55, 0.09, 700, 1.4, 'bandpass', 0, 1100); break; // automatic doors parting
       case 'chime': this.tone(659, 0.55, 'sine', 0.05); this.tone(523, 0.8, 'sine', 0.05, 0, 0.34); break; // and the bing-bong as you go in
       case 'push': this.hiss(0.09, 0.1, 700, 1.2, 'bandpass'); break; // a shoe, scuffing off

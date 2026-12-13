@@ -1,9 +1,9 @@
-import { C } from './core.js?v=snd4';
-import { clamp, lerp, angDiff } from './util.js?v=snd4';
-import { ITEMS, VARIANTS } from './models.js?v=snd4';
-import { Trolley } from './trolley.js?v=snd4';
+import { C } from './core.js?v=veil3';
+import { clamp, lerp, angDiff } from './util.js?v=veil3';
+import { ITEMS, VARIANTS } from './models.js?v=veil3';
+import { Trolley } from './trolley.js?v=veil3';
 
-import { grumbleton } from './levels/grumbleton.js?v=snd4';
+import { grumbleton } from './levels/grumbleton.js?v=veil3';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -180,8 +180,7 @@ export class Game {
     }
     else if ((pp = pair('trolley', 'ped'))) {
       const pd = pp[1].ped; if (ts <= 1.6 || !C.props.hitPed(pd, tv)) return;
-      if (pd.spec.kind === 'skater') this.addCombo('SENT IT', 1000);
-      else { this.addCombo('LOLLIPOP LADY', 700); this.task('lollipop'); }
+      if (pd.spec.kind === 'lollipop') { this.addCombo('LOLLIPOP LADY', 700); this.task('lollipop'); }
     }
     else if ((pp = pair('prop', 'prop'))) { const a = pp[0].prop, b = pp[1].prop; const moving = p => !p.body.isFixed() && !p.body.isSleeping() && (C.time - p.hitT < 3); const src = moving(a) ? a : moving(b) ? b : null, dst = src === a ? b : a; if (src && dst && !dst.hit) { const v = src.body.linvel(), rs = Math.hypot(v.x, v.y, v.z); if (rs > 1.5 && C.props.knock(dst, rs, v)) { this.broke(dst, rs, true); } } }
   }
