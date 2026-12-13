@@ -6,12 +6,12 @@ import { FX } from './fx.js?v=dave21';
 import { Props } from './props.js?v=dave21';
 import { Shopping } from './shopping.js?v=dave21';
 import { Audio } from './audio.js?v=dave21';
-import { Game, LEVELS } from './game.js?v=dave21';
-import { Input } from './input.js?v=leaderboard1';
+import { Game, LEVELS } from './game.js?v=clean-run';
+import { Input } from './input.js?v=clean-run';
 import { Cam } from './camera.js?v=dave21';
-import { HUD } from './hud.js?v=dave21';
-import { UI } from './ui.js?v=leaderboard1';
-import { Select } from './select.js?v=dave21';
+import { HUD } from './hud.js?v=clean-run';
+import { UI } from './ui.js?v=clean-run';
+import { Select } from './select.js?v=clean-run';
 import { makeContactShadow } from './shadows.js?v=dave21';
 
 const T = C.T, $ = id => document.getElementById(id);

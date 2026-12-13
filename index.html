@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=leaderboard1">
+<link rel="modulepreload" href="game-v2/main.js?v=clean-run">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -108,7 +108,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 
 #pause .btn,.resbtns .btn,.selNav .btn{font-size:clamp(10px,2.7vw,14px);min-height:44px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-.plist section+section ul{grid-template-columns:1fr}
 
 #results{align-items:center;justify-content:safe center;background:rgba(22,22,26,.6);overflow-y:auto;touch-action:pan-y}
 .receipt{width:min(400px,92vw);max-height:calc(100% - 96px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.25;padding:20px 20px 24px;box-shadow:8px 8px 0 rgba(0,0,0,.45);-webkit-mask:linear-gradient(#000 calc(100% - 8px),transparent 0) top/100% 100% no-repeat,linear-gradient(90deg,#000 50%,transparent 0) bottom/16px 8px repeat-x;mask:linear-gradient(#000 calc(100% - 8px),transparent 0) top/100% 100% no-repeat,linear-gradient(90deg,#000 50%,transparent 0) bottom/16px 8px repeat-x}
@@ -122,7 +121,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .receipt dl{padding:3px 0}
 .receipt dl div{display:flex;justify-content:space-between;gap:8px;margin:4px 0}
 .receipt dd{text-align:right}
-.receipt .items .miss{opacity:.45}
 .receipt .total{font-family:var(--display);font-size:clamp(18px,6vw,24px);line-height:1.2;margin:6px 0 2px}
 .receipt .total dd{font-size:inherit}
 .receipt .rbest{text-align:center;font:700 14px/1.3 var(--label);color:var(--ink);margin:2px 0 4px}
@@ -140,6 +138,10 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .rankBoard .rankAction{border:0;background:transparent;color:inherit;padding:6px 0;min-height:36px;text-decoration:underline;font:700 15px/1.15 var(--label)}
 .rankBoard form{margin-top:7px}
 .resbtns{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;justify-content:center}
+#crash{align-items:center;justify-content:center;background:rgba(22,22,26,.38)}
+.crashCard{width:min(360px,100%);padding:18px 20px 22px;background:var(--paper);color:var(--ink);border-top:8px solid var(--yellow);box-shadow:7px 7px 0 rgba(0,0,0,.7);text-align:center}
+.crashCard h2{margin:0 0 16px;font:400 clamp(14px,4vw,19px)/1.55 var(--display)}
+.crashCard .btn{min-height:44px;font-size:clamp(11px,3.3vw,15px)}
 @media (max-width:420px){
   .resbtns{gap:12px}
   .resbtns .btn{font-size:12px;padding:9px 12px;min-height:44px}
@@ -149,17 +151,18 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 #pause h2{font-family:var(--display);font-weight:400;font-size:32px;--fp:4px;text-transform:uppercase;margin-bottom:8px}
 .plist{background:var(--paper);color:var(--ink);padding:16px 20px 12px;min-width:min(320px,90vw);font-size:16px;line-height:1.5;box-shadow:8px 8px 0 rgba(0,0,0,.4)}
 .plist h3{font-family:var(--label);font-size:16px;font-weight:700;line-height:1;margin-bottom:8px}
-.plist ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
-.plist section+section{border-top:2px solid rgba(22,22,26,.22);margin-top:8px;padding-top:8px}
-.plist li{display:flex;align-items:center;gap:8px}
 .plist .how p{font-size:14px;line-height:1.35;margin:0 0 3px;max-width:34em}
 .plist .how b{font-family:var(--label);font-weight:700}
 .plist .pace p{font-size:12px;line-height:1.35;margin:0;color:#4a4a52}
-.plist li::before{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2316161a' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7z'/%3E%3C/svg%3E") 0 0/100% 100%}
-.plist li.done{color:#4a4a52}
-.plist li.done::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2316161a' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7z'/%3E%3Cpath fill='%231f8a3a' d='M6 2h1v1H6zM5 3h2v1H5zM1 4h1v1H1zM4 4h2v1H4zM1 5h4v1H1zM2 6h2v1H2z'/%3E%3C/svg%3E")}
 
-#hudBtns{position:fixed;top:calc(8px + var(--safe-t));right:calc(8px + var(--safe-r));z-index:4;display:flex;gap:8px}
+#hudBtns{position:fixed;top:calc(8px + var(--safe-t));right:calc(8px + var(--safe-r));z-index:4;display:flex;gap:6px}
+.hudPlayer{position:absolute;top:48px;right:0;pointer-events:none;max-width:min(63vw,16rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 7px;background:rgba(22,22,26,.78);color:var(--paper);font:700 clamp(11px,3.5vw,14px)/1.2 var(--label);animation:usernameTurn 10s -6s infinite ease-in-out}
+@keyframes usernameTurn{0%,92%{transform:perspective(180px) rotateX(0)}100%{transform:perspective(180px) rotateX(360deg)}}
+@media (prefers-reduced-motion:reduce){.hudPlayer{animation:none}}
+.challengeGuide{border-top:1px dashed currentColor;margin-top:8px;padding-top:6px}
+.challengeGuide summary{cursor:pointer;font-family:var(--label);font-weight:700}
+.challengeGuide ul{padding:4px 0 0 16px}
+.challengeGuide li{display:list-item;list-style:disc;margin-left:3px}
 .hb{min-width:44px;height:44px;padding:0 8px;background:rgba(22,22,26,.6);border:2px solid rgba(246,242,231,.85);color:var(--paper);font-family:var(--display);font-size:16px;line-height:1;display:grid;place-items:center}
 #touch{position:fixed;inset:0;z-index:3;pointer-events:none}
 .pad{position:absolute;pointer-events:none;display:grid;place-items:center;width:var(--pad);height:var(--pad);background:rgba(22,22,26,.18);border:4px solid rgba(246,242,231,.42);color:rgba(246,242,231,.8);font-family:var(--label);font-weight:700;font-size:clamp(16px,5vw,20px);line-height:1;text-align:center}
@@ -196,7 +199,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
   #selBlurb{font-size:24px;line-height:1.334}
   #pause h2{font-size:48px;--fp:6px}
   .plist{font-size:24px;line-height:1.334}
-  .plist li::before{width:16px;height:16px}
 }
 @media (max-width:759px){
   #select .logo{font-size:clamp(16px,5.6vw,26px)}
@@ -213,8 +215,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
   #pause{gap:8px}
   #pause h2{font-size:24px;--fp:3px;margin:0}
   .plist{padding:8px 16px;line-height:1.25}
-  #pause .plist section+section{margin-top:4px;padding-top:4px}
-  #pause .plist section+section ul{grid-template-columns:1fr 1fr;gap:0 24px}
   .receipt{max-height:calc(100% - 80px)}
   .resbtns{margin-top:8px}
 }
@@ -282,6 +282,13 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
   <div class="resbtns"><button id="bAgain" class="btn">Again<span class="key-hint"> (R)</span></button><button id="bTrolleys" class="btn alt hidden">Trolleys</button></div>
 </div>
 
+<div id="crash" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="crashTitle">
+  <div class="crashCard">
+    <h2 id="crashTitle">Unexpected item in bagging area</h2>
+    <button id="bCrashRestart" class="btn">Restart<span class="key-hint"> (R)</span></button>
+  </div>
+</div>
+
 <div id="pause" class="screen hidden" role="dialog" aria-label="Paused">
   <h2 class="metal">Paused</h2>
   <div class="row"><button id="bResume" class="btn">Resume</button><button id="bRestart" class="btn alt">Restart</button></div>
@@ -292,6 +299,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="hudBtns" class="hidden">
   <button id="bMute" class="hb" aria-label="Sound on or off" aria-pressed="false"></button>
   <button id="bPause" class="hb" aria-label="Pause">II</button>
+  <span id="hudPlayer" class="hudPlayer"></span>
 </div>
 <div id="touch" class="hidden">
   <button id="tL" class="pad" aria-label="Steer left"><svg class="px" viewBox="0 0 5 9" width="15" height="27"><path d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM1 3h4v1h-4zM0 4h5v1h-5zM1 5h4v1h-4zM2 6h3v1h-3zM3 7h2v1h-2zM4 8h1v1h-1z"/></svg></button>
@@ -305,6 +313,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=leaderboard1"></script>
+<script type="module" src="game-v2/main.js?v=clean-run"></script>
 </body>
 </html>

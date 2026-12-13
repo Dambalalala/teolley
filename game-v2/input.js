@@ -29,7 +29,7 @@ export class Input {
         const onButton = e.target?.tagName === 'BUTTON';
         if (!e.repeat && (e.code === 'KeyR' || (!onButton && (e.code === 'Enter' || e.code === 'Space')))) {
           e.preventDefault(); G.startRun();
-        } else if (!e.repeat && e.code === 'KeyT' && G.hasTrolleyChoice()) G.toMenu('select');
+        } else if (!e.repeat && e.code === 'KeyT' && !G.crashed && G.hasTrolleyChoice()) G.toMenu('select');
         return;
       }
       if (G.paused) {

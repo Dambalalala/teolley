@@ -143,7 +143,11 @@ function chadArt(on, block) {
 function frontGarden(F, yaw, chunk, style, r, first) {
   const wd = 5.2, gz = 4.0, L = sb(chunk, 'lam'), BR = sb(chunk, 'brick'), G0 = 0.9, G1 = 2.0, CAP = 0xc8c4b8;
   // path to the front door
-  const PV = sb(chunk, 'pave'); PV.quad(tp(F, 0.95, 0.02, gz), tp(F, 1.95, 0.02, gz), tp(F, 1.95, 0.02, 0.45), tp(F, 0.95, 0.02, 0.45), 0xffffff, [0, 0, 0.6, 2]);
+  const pathPoint = (x, z) => {
+    const p = wp(F, x, 0, z);
+    return [p.x, W.groundY(p.x, p.z) + 0.018, p.z];
+  };
+  sb(chunk, 'pave').quad(pathPoint(0.95, gz), pathPoint(1.95, gz), pathPoint(1.95, 0.45), pathPoint(0.95, 0.45), 0xffffff, [0, 0, 0.6, 2]);
   const pier = (x, z, h = 1.2) => { tbox(BR, F, 0.34, h, 0.34, x, h / 2 - 0.4, z, 0xffffff, 1.2); bx(L, F, 0.42, 0.06, 0.42, x, h - 0.4, z, CAP); };
   const seg2 = (x0, x1) => {
     const w = x1 - x0, cx = (x0 + x1) / 2;
@@ -164,13 +168,24 @@ function frontGarden(F, yaw, chunk, style, r, first) {
   else if (style === 'hedge') for (const x of [G0 - 0.06, G1 + 0.06]) bx(L, F, 0.12, 1.1, 0.12, x, 0.15, gz - 0.2, 0x5a4634);
   if (style !== 'picket') {
     const open = r() < 0.45, metal = style === 'wall', col = metal ? 0x1c1c1e : 0x6a5238, gw = G1 - G0 - 0.24, gh = metal ? 0.82 : 0.9;
-    // (hinged on the far pier; open, it lies back along the inside of the wall)
-    const hp = wp(F, G1 - 0.02, 0, gz - 0.12), GF = open ? frame(hp.x, hp.y, hp.z, yaw + Math.PI / 2) : F, gx = open ? -gw / 2 - 0.1 : (G0 + G1) / 2, gzz = open ? 0.12 : gz - 0.12;
-    const GL = L, y0 = 0.12;
-    bx(GL, GF, gw, 0.04, 0.03, gx, y0 + gh, gzz, col); bx(GL, GF, gw, 0.04, 0.03, gx, y0 + 0.12, gzz, col); // rails
-    if (metal) for (let k = 0; k <= 6; k++) bx(GL, GF, 0.025, gh, 0.025, gx - gw / 2 + k * gw / 6, y0 + gh / 2, gzz, col); // bars
-    else { for (let k = 0; k < 5; k++) bx(GL, GF, 0.11, gh - 0.06, 0.025, gx - gw / 2 + 0.08 + k * (gw - 0.16) / 4, y0 + gh / 2, gzz, col); bx(GL, GF, gw, 0.07, 0.02, gx, y0 + gh / 2, gzz + 0.02, col); } // slats and a brace
-    if (!open) colBox(F, yaw, gw, gh, 0.08, gx, y0 + gh / 2, gzz, { kind: 'wall', name: 'GARDEN GATE' });
+    // The pavement is along local +z, so the free end swings towards local -z.
+    const z = gz - (metal ? 0.12 : 0.2), y0 = 0.055;
+    const hinge = wp(F, G1 - 0.045, 0, z), angle = yaw - (open ? Math.PI / 2 : 0);
+    const tip = wp(F, G1 - 0.045 - (open ? 0 : gw), 0, z - (open ? gw : 0));
+    const base = Math.max(W.groundY(hinge.x, hinge.z), W.groundY(tip.x, tip.z));
+    const mount = base - hinge.y + y0;
+    hinge.y = base;
+    const gate = frame(hinge.x, hinge.y, hinge.z, angle), x = -gw / 2;
+    for (const h of [0.15, gh - 0.1]) bx(L, F, 0.13, 0.045, 0.06, G1 + 0.01, mount + h, z, col);
+    bx(L, gate, gw, 0.04, 0.03, x, y0 + gh, 0, col);
+    bx(L, gate, gw, 0.04, 0.03, x, y0 + 0.12, 0, col);
+    if (metal) {
+      for (let k = 0; k <= 6; k++) bx(L, gate, 0.025, gh, 0.025, -gw + k * gw / 6, y0 + gh / 2, 0, col);
+    } else {
+      for (let k = 0; k < 5; k++) bx(L, gate, 0.11, gh - 0.06, 0.025, -gw + 0.08 + k * (gw - 0.16) / 4, y0 + gh / 2, 0, col);
+      bx(L, gate, gw, 0.07, 0.02, x, y0 + gh / 2, 0.02, col);
+    }
+    colBox(gate, angle, gw + 0.025, gh + 0.04, 0.06, x, y0 + gh / 2, 0, { kind: 'wall', name: 'GARDEN GATE' });
   }
   // the wall between this garden and next door's (and at the open end of a row)
   const side = x => { tbox(BR, F, 0.2, 0.96, gz - 0.55, x, 0.08, gz / 2 - 0.1, 0xffffff, 1.2); bx(L, F, 0.26, 0.06, gz - 0.55, x, 0.6, gz / 2 - 0.1, CAP); colBox(F, yaw, 0.2, 1.04, gz - 0.55, x, 0.115, gz / 2 - 0.1, { kind: 'wall', name: 'GARDEN WALL' }); };

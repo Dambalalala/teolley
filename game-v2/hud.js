@@ -1,7 +1,5 @@
 import { C } from './core.js?v=dave21';
 import { clamp, fmt } from './util.js?v=dave21';
-import { LIST_NAMES } from './game.js?v=dave21';
-import { ITEMS } from './models.js?v=dave21';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -63,7 +61,7 @@ export class HUD {
   pxDisc(cx, cy, r, p = 2) { for (let y = -r; y < r; y += p) { const hw = Math.round(Math.sqrt(Math.max(0, r * r - (y + p / 2) * (y + p / 2))) / p) * p; if (hw > 0) this.rect(cx - hw, cy + y, hw * 2, p); } }
   draw(dt) {
     const g = this.g, G = C.game, W = this.w, H = this.h, st = G.state;
-    const visible = !G.paused && (st === 'push' || st === 'run' || st === 'over');
+    const visible = !G.paused && !C.gate && !G.crashed && (st === 'push' || st === 'run' || st === 'over');
     this.elapsed += dt;
     if (visible === this.visible && (!visible || (dt > 0 && this.elapsed < 1 / 30))) return;
     this.visible = visible; this.elapsed %= 1 / 30;
@@ -74,30 +72,17 @@ export class HUD {
     const xPad = pad + left, yPad = pad + top, width = W - left - right, mid = left + width / 2;
     // score
     this.text('SCORE', xPad, yPad + 6, 'l', 16, PAPER);
-    this.text(fmt(R.score + R.taskPts), xPad, yPad + (small ? 30 : 34), 'd', small ? 24 : 32, null, 'left', { metal: GOLD });
-    // Show shopping progress once the first list item has been picked up.
-    // the shopping list: what is still to get, as chips; a yellow chip is a yellow-label thing. A chip goes once it is got.
-    let comboY = yPad + 58;
-    const left_ = G.level.shopping.filter(k => !R.got[k]);
-    if (left_.length) {
-      let x = xPad, y = yPad + (small ? 52 : 60); g.font = `16px ${FACE.l}`;
-      for (const k of left_) {
-        const lab = LIST_NAMES[k].replace(/^Yellow label /, '').toUpperCase(), w = Math.ceil(this.measure(lab)) + 14, bargain = !!ITEMS[k].bargain;
-        if (x + w > W - pad - right) { x = xPad; y += 24; }
-        g.fillStyle = bargain ? 'rgba(255,225,31,.85)' : 'rgba(22,22,26,.55)'; this.rect(x, y, w, 20);
-        this.text(lab, x + 7, y + 10, 'l', 16, bargain ? '#16161a' : 'rgba(246,242,231,.75)', 'left', { shadow: false });
-        x += w + 6;
-      }
-      comboY = y + 32;
-    }
-    // time: top centre, or under the buttons on a narrow screen; nothing to show until the clock has started
+    const score = fmt(R.score + R.taskPts);
+    const size = this.fit(score, width - 2 * pad, small ? [24, 16] : [32, 24], 'd');
+    this.text(score, xPad, yPad + (small ? 26 : 34), 'd', size, null, 'left', { metal: GOLD });
+    // On a narrow screen the clock reads as part of the score block.
     if (st !== 'push') {
       const ticks = Math.floor(R.time * 10), mm = Math.floor(ticks / 600), ss = (ticks % 600 / 10).toFixed(1).padStart(4, '0');
-      if (narrow) this.text(`${mm}:${ss}`, W - pad - right, top + 66, 'd', 16, PAPER, 'right');
+      if (narrow) this.text(`${mm}:${ss}`, xPad, yPad + 49, 'b', 16, PAPER);
       else this.text(`${mm}:${ss}`, mid, yPad + 14, 'd', 24, PAPER, 'center');
     }
     // combo
-    const cb = G.combo, cy = comboY;
+    const cb = G.combo, cy = yPad + (narrow ? 77 : 69);
     const comboSize = small || H < 440 ? 24 : 32;
     if (cb.list.length) {
       // The last few things done, newest last. A big move is drawn in gold and stays on the line until the combo is
@@ -134,10 +119,10 @@ export class HUD {
     if (!(tr && tr.parking)) { // (no speed to read while it is being put away)
       const shoved = tr && tr.pushing, metal = shoved ? GOLD : mph > 30 ? HOT : STEEL;
       if (C.touch) {
-        // on a phone, small and out of the way: top centre when held upright (the clock is at the top right then),
-        // and at the bottom between the thumb pads when held sideways
-        const y = narrow ? yPad + 14 : H - bottom - 14, num = String(mph), nw = (g.font = `24px ${FACE.d}`, this.measure(num)), x = mid - (nw + 6 + 28) / 2;
-        this.text(num, x, y, 'd', 24, null, 'left', { metal }); this.text('MPH', x + nw + 6, y + 3, 'l', 16, PAPER, 'left');
+        // Keep speed by the score in portrait and between the thumb pads in landscape.
+        const y = narrow ? yPad + 8 : H - bottom - 14, speedSize = narrow ? 16 : 24;
+        const num = String(mph), nw = (g.font = `${speedSize}px ${FACE.d}`, this.measure(num)), x = mid - (nw + 6 + 28) / 2;
+        this.text(num, x, y, 'd', speedSize, null, 'left', { metal }); this.text('MPH', x + nw + 6, y + 1, 'l', 16, PAPER, 'left');
       } else {
         const speedSize = small ? 32 : 40;
         this.text(String(mph), mid, H - bottom - pad - (small ? 36 : 48), 'd', speedSize, null, 'center', { metal });

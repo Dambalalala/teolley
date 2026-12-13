@@ -3,15 +3,10 @@ import { clamp, lerp, angDiff } from './util.js?v=dave21';
 import { ITEMS, VARIANTS } from './models.js?v=dave21';
 import { Trolley } from './trolley.js?v=dave21';
 
-import { grumbleton } from './levels/grumbleton.js?v=dave21';
+import { grumbleton } from './levels/grumbleton.js?v=clean-run';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
-export const LIST_NAMES = { pineapple: 'Pineapple', sausage: 'Sausage roll', milk: 'Milk', tampons: 'Tampons', loo: 'Loo roll',
-  beans: 'Beans', bread: 'Bread', teabags: 'Tea bags', eggs: 'Eggs', cucumber: 'Cucumber', biscuits: 'Custard creams', fishfingers: 'Fish fingers',
-  peas: 'Frozen peas', bananas: 'Bananas', crumpets: 'Crumpets', squash: 'Squash', scotchegg: 'Scotch eggs', trifle: 'Trifle', porkpie: 'Pork pie', quiche: 'Quiche' };
-// (the reduced things are on the list as yellow-label ones)
-for (const k of ['pineapple', 'sausage', 'scotchegg', 'trifle', 'porkpie', 'quiche']) LIST_NAMES[k] = 'Yellow label ' + LIST_NAMES[k].toLowerCase();
 // What can be on the list. Each spot on the hill takes one of the ordinary things, or (the two hardest to get to) one
 // of the reduced ones, and a new list is written out for every run.
 const PLAIN = ['milk', 'loo', 'tampons', 'beans', 'bread', 'teabags', 'eggs', 'cucumber', 'biscuits', 'fishfingers', 'peas', 'bananas', 'crumpets', 'squash'];
@@ -25,8 +20,6 @@ function trickName(halfSpins, flips, back, fakie) {
   return (fakie ? 'FAKIE ' : '') + name;
 }
 const BIG_COMBO = 15000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for
-// the only messages the game prints, each at most once a run
-const QUIPS = { lost: 'UNEXPECTED ITEM IN BAGGING AREA' };
 const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });
 // How each trolley is earned. Dave is yours from the start.
 const goalsDone = (save, id) => Object.keys(save.levels[id]?.goals || {}).length;
@@ -68,6 +61,7 @@ export class Game {
     this.resetRun();
   }
   get progress() { return this.save.levels[this.level.id]; }
+  get crashed() { return this.run.end === 'crash' || this.run.end === 'void'; }
   persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (e) {} }
   updateLevelUnlocks() {
     for (const level of LEVELS) if (level.requires) {
@@ -84,7 +78,7 @@ export class Game {
   }
   hasTrolleyChoice() { return true; }
   resetRun() {
-    this.run = { got: {}, done: {}, doneOrder: [], goalCounts: {}, extras: [], cones: 0, score: 0, taskPts: 0, time: 0, dist: 0, maxSpeed: 0, maxMph: 0, items: {}, lost: 0, broken: 0, brokenBy: {}, peds: 0, wheels: 0, bestCombo: 0, airMax: 0, tricks: 0, ducks: false, end: null, flags: {}, speedCam: false };
+    this.run = { got: {}, done: {}, doneOrder: [], goalCounts: {}, cones: 0, score: 0, taskPts: 0, time: 0, dist: 0, maxSpeed: 0, maxMph: 0, items: {}, lost: 0, broken: 0, brokenBy: {}, peds: 0, wheels: 0, bestCombo: 0, airMax: 0, tricks: 0, ducks: false, end: null, flags: {}, speedCam: false };
     this.combo = { list: [], base: 0, mult: 0, timer: 0, live: {} };
     this.collectTimes = []; this.chain = { n: 0, t: -9 }; this.lastHit = { t: -9, x: 0, z: 0 };
     this.stillT = 0; this.tiltT = 0; this.wetT = 0; this.wetN = 0; this.overT = 0; this.trail = []; this.trailT = 0;
@@ -92,7 +86,6 @@ export class Game {
   }
   // ---------- messages ----------
   say(text, o = {}) { const m = { text, t: 0, dur: o.dur || 2.4, kind: o.kind || 'notice', big: o.big }; if (o.now) this.msgs.unshift(m); else this.msgs.push(m); if (this.msgs.length > 4) this.msgs.splice(1, 1); }
-  quip(key, o) { const t = QUIPS[key] || key; if (this.run.flags['q_' + key] && !o?.again) return; this.run.flags['q_' + key] = true; this.say(t, o); }
   pop(text, o = {}) { this.pops.push({ text, t: 0, col: o.col || null, s: o.s || 1 }); if (this.pops.length > 2) this.pops.shift(); }
   // ---------- tasks ----------
   // (late: one that is judged as the run ends, or after it)
@@ -152,7 +145,7 @@ export class Game {
         const I = ITEMS[d.k]; R.items[d.k] = (R.items[d.k] || 0) + 1;
         C.audio.sfx(I.bargain ? 'beep2' : 'beep');
         this.addCombo(I.name, I.pts); if (active) this.listTick(d.k);
-        if (I.goal) { this.task(I.goal); R.extras.push(d.k); } // (not on the list: the receipt says so)
+        if (I.goal) this.task(I.goal);
         const t = C.time; this.collectTimes = this.collectTimes.filter(x => t - x < 4.5); this.collectTimes.push(t);
         if (this.collectTimes.length >= 3) this.countCombo('spree', 'SHOPPING ×' + this.collectTimes.length, 150);
         break;
@@ -385,6 +378,7 @@ export class Game {
   }
   startRun() {
     if (!C.world) return;
+    if (this.state === 'over' && this.crashed) this.showResults();
     this.newList();
     C.audio.init(); C.audio.newRun(this.run ? this.run.time : 99); // a song for the run
     C.select.close(false); this.ensureTrolley(); this.resetWorld(); this.resetRun();
@@ -406,12 +400,13 @@ export class Game {
     R.basketPts = C.shopping.inBasket().reduce((pts, it) => pts + ITEMS[it.k].pts, 0);
     this.endLive('speed'); this.endLive('two'); this.endLive('scrape'); this.endLive('slide');
     this.msgs = [];
-    if (why === 'crash' || why === 'void') { this.loseCombo(); C.audio.sfx('crash'); this.slowmo = 1.4; this.say(QUIPS.lost, { dur: 2.6, now: true }); }
+    if (this.crashed) { this.loseCombo(); C.audio.sfx('crash'); this.slowmo = 1.4; C.ui.show('crash'); }
     else { this.bank(why !== 'returned'); }
     if (why === 'returned' && !(C.trolley && C.trolley.parking)) this.returned(); // (one being put away is counted when it is in)
   }
   returned() { const R = this.run; if (R.done.return) return; this.task('return'); if (R.time <= EXPRESS) this.task('express', true); }
   showResults() {
+    if (this.state === 'results') return;
     const R = this.run; this.state = 'results'; C.audio.alarm(false);
     // the bill: tricks and shopping, what is still in the basket counting double, and the challenges ticked
     const total = R.score + (R.basketPts ?? 0) * 2 + this.level.goals.reduce((sum, task) => sum + (R.done[task.id] ? task.pts : 0), 0);
@@ -420,7 +415,8 @@ export class Game {
     progress.runs++;
     const unlocked = this.refreshUnlocks().map(key => VARIANTS[key].name);
     this.persist();
-    C.ui.receipt({ R, total, newBest, best: progress.best, unlocked, goals: this.level.goals, goalsDone: goalsDone(this.save, this.level.id) });
+    if (this.crashed) return;
+    C.ui.receipt({ R, total, newBest, best: progress.best, unlocked });
     C.ui.show('results');
   }
 }

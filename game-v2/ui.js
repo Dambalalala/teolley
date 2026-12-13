@@ -1,8 +1,6 @@
 import { C } from './core.js?v=dave21';
 import { fmt } from './util.js?v=dave21';
-import { LIST_NAMES } from './game.js?v=dave21';
 import { cleanName, getLeaderboard, readPlayer, savePlayer, validName } from './leaderboard.js?v=leaderboard1';
-const ITEM_NAMES = { gnome: 'Garden gnome' }; // things that can turn up in the basket without being on the list
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,6 +35,7 @@ export class UI {
       $(id).addEventListener('click', () => { C.audio.init(); C.audio.sfx('click'); C.game.toMenu(screen); });
     }
     $('bAgain').addEventListener('click', () => C.game.startRun());
+    $('bCrashRestart').addEventListener('click', () => C.game.startRun());
     $('bResume').addEventListener('click', () => this.resume());
     $('bRestart').addEventListener('click', () => C.game.startRun());
     $('select').addEventListener('pointerdown', () => C.audio.init()); // sound can only start after a touch or a key
@@ -46,12 +45,12 @@ export class UI {
   }
   show(name) {
     this.cur = name;
-    for (const screen of ['select', 'results', 'pause']) $(screen).classList.toggle('hidden', name !== screen);
+    for (const screen of ['select', 'results', 'pause', 'crash']) $(screen).classList.toggle('hidden', name !== screen);
     $('hudBtns').classList.toggle('hidden', name !== 'hud'); // (not over the pause screen's title)
     if (name === 'results') $('bTrolleys').classList.toggle('hidden', !C.game.hasTrolleyChoice());
     this.refreshTouch();
     if (name === 'select') C.select.show();
-    const focus = { select: 'bSelDone', hud: 'gl', pause: 'bResume', results: 'bAgain' };
+    const focus = { select: 'bSelDone', hud: 'gl', pause: 'bResume', results: 'bAgain', crash: 'bCrashRestart' };
     $(focus[name])?.focus({ preventScroll: true });
   }
   // In the air the push and stop pads are the flip buttons, and they say so until the ground is too close to use them.
@@ -90,17 +89,17 @@ export class UI {
     this.refreshTouch();
     $('gl').focus({ preventScroll: true });
   }
-  refreshTouch() { const on = C.touch && (this.cur === 'hud') && !C.gate; $('touch').classList.toggle('hidden', !on); document.querySelectorAll('.only-keys').forEach(e => e.classList.toggle('hidden', !!C.touch)); }
-  listHTML(R) {
-    const li = (label, done, pts) => `<li${done ? ' class="done"' : ''}><span>${esc(label)}</span>${pts ? `<small>+${fmt(pts)}</small>` : ''}</li>`;
-    const level = C.game.level;
-    const items = level.shopping.map(k => li(LIST_NAMES[k], R?.got[k]));
-    const tasks = level.goals.map(t => {
-      const count = R?.goalCounts[t.id];
-      const label = t.n && count && !R.done[t.id] ? `${t.label} (${count}/${t.n})` : t.label;
-      return li(label, R?.done[t.id], R ? 0 : t.pts);
-    });
-    return `<section><h3>Shopping list</h3><ul>${items.join('')}</ul></section><section><h3>Challenges</h3><ul>${tasks.join('')}</ul></section>`;
+  refreshTouch() {
+    const on = C.touch && (this.cur === 'hud') && !C.gate;
+    $('touch').classList.toggle('hidden', !on);
+    document.querySelectorAll('.only-keys').forEach(e => e.classList.toggle('hidden', !!C.touch));
+    const player = $('hudPlayer');
+    player.textContent = this.player?.name ?? 'Guest';
+    player.title = player.textContent;
+  }
+  goalsHTML() {
+    const tasks = C.game.level.goals.map(goal => `<li>${esc(goal.label)}</li>`);
+    return `<details class="challengeGuide"><summary>Challenges</summary><ul>${tasks.join('')}</ul></details>`;
   }
   // the controls, in four short lines
   howHTML() {
@@ -111,7 +110,7 @@ export class UI {
       <p><b>${hop}</b>, then hold ${arrow}: spin. In the air, ${push} or ${stop} flips it.</p>
       <p>${both[0].toUpperCase() + both.slice(1)}, quickly: up on two wheels.</p></section>`;
   }
-  pause() { const G = C.game; if (C.gate || !(G.state === 'run' || G.state === 'push') || G.paused) return; G.paused = true; C.input.release(); C.audio.alarm(false); $('pauseList').innerHTML = this.listHTML(G.run) + this.howHTML(); this.show('pause'); }
+  pause() { const G = C.game; if (C.gate || !(G.state === 'run' || G.state === 'push') || G.paused) return; G.paused = true; C.input.release(); C.audio.alarm(false); $('pauseList').innerHTML = this.howHTML() + this.goalsHTML(); this.show('pause'); }
   resume() {
     C.game.paused = false;
     C.input.release();
@@ -123,10 +122,8 @@ export class UI {
   setMuteBtn() { const m = C.game && C.game.save.muted; $('bMute').setAttribute('aria-pressed', String(!!m)); $('bMute').innerHTML = m ? '×' : NOTE; }
   receipt(d) {
     const R = d.R, clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-    const head = { returned: 'TROLLEY RETURNED', pond: 'TROLLEY FOUND IN RIVER', crash: 'TROLLEY ABANDONED', stopped: 'TROLLEY GAVE UP', void: 'TROLLEY LOST TO THE VOID' }[R.end] || 'RUN OVER';
-    const { shopping: list, shop } = C.game.level;
-    const items = list.map(k => `<div${R.got[k] ? '' : ' class="miss"'}><dt>${esc(LIST_NAMES[k])}</dt><dd>${R.got[k] ? '✓' : '–'}</dd></div>`);
-    for (const k of R.extras) items.push(`<div><dt>${esc(ITEM_NAMES[k] || k)}</dt><dd>✓</dd></div>`);
+    const head = { returned: 'TROLLEY RETURNED', pond: 'TROLLEY FOUND IN RIVER', stopped: 'TROLLEY GAVE UP' }[R.end] || 'RUN OVER';
+    const { shop } = C.game.level;
     const receipt = $('receipt');
     receipt.innerHTML = `
       <div class="shop">${esc(shop.toUpperCase())}</div><p class="head">${esc(head)}</p><hr>
@@ -135,8 +132,7 @@ export class UI {
       <section class="rankBoard" aria-labelledby="boardTitle"><h2 id="boardTitle">Grumbleton leaderboard</h2>
         <p data-status role="status">Fetching scores…</p><div data-ranks></div><div data-action></div>
         <button type="button" class="rankAction" data-profile>${this.player ? 'Change username' : 'Choose a username'}</button></section>
-      <dl class="items">${items.join('')}</dl><hr>
-      <dl>${R.end === 'returned' ? `<div><dt>Time</dt><dd>${clock(R.time)}</dd></div>` : ''}<div><dt>Challenges</dt><dd>${d.goalsDone} of ${d.goals.length}</dd></div></dl>
+      ${R.end === 'returned' ? `<dl><div><dt>Time</dt><dd>${clock(R.time)}</dd></div></dl>` : ''}
       ${R.end === 'returned' ? '<p class="refund">£1 deposit refunded</p>' : ''}
       ${d.unlocked.map(name => `<p class="stamp">${esc(name)} unlocked</p>`).join('')}`;
     receipt.scrollTop = 0;
