@@ -1,9 +1,9 @@
-import { C } from './core.js?v=dave17';
-import { clamp, lerp, angDiff } from './util.js?v=dave17';
-import { ITEMS, VARIANTS } from './models.js?v=dave17';
-import { Trolley } from './trolley.js?v=dave17';
+import { C } from './core.js?v=dave18';
+import { clamp, lerp, angDiff } from './util.js?v=dave18';
+import { ITEMS, VARIANTS } from './models.js?v=dave18';
+import { Trolley } from './trolley.js?v=dave18';
 
-import { grumbleton } from './levels/grumbleton.js?v=dave17';
+import { grumbleton } from './levels/grumbleton.js?v=dave18';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -24,8 +24,7 @@ function trickName(halfSpins, flips, back, fakie) {
   const name = flips ? (deg ? deg + ' ' : '') + many + (back ? 'BACKFLIP' : 'FRONTFLIP') : deg;
   return (fakie ? 'FAKIE ' : '') + name;
 }
-const BIG_COMBO = 15000, BIG_SHOP = 50000, EXPRESS = 65, // (points are for tricks and shopping only, so these are smaller than they were)
-      TWO_SECONDS = 4; // what four of the challenges ask for
+const BIG_COMBO = 15000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for
 // the only messages the game prints, each at most once a run
 const QUIPS = { lost: 'UNEXPECTED ITEM IN BAGGING AREA' };
 const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });
@@ -85,10 +84,10 @@ export class Game {
   }
   hasTrolleyChoice() { return true; }
   resetRun() {
-    this.run = { got: {}, done: {}, doneOrder: [], goalCounts: {}, extras: [], cones: 0, score: 0, taskPts: 0, time: 0, dist: 0, maxSpeed: 0, maxMph: 0, items: {}, lost: 0, broken: 0, brokenBy: {}, peds: 0, nearMisses: 0, wheels: 0, bestCombo: 0, airMax: 0, tricks: 0, ducks: false, end: null, flags: {}, speedCam: false };
+    this.run = { got: {}, done: {}, doneOrder: [], goalCounts: {}, extras: [], cones: 0, score: 0, taskPts: 0, time: 0, dist: 0, maxSpeed: 0, maxMph: 0, items: {}, lost: 0, broken: 0, brokenBy: {}, peds: 0, wheels: 0, bestCombo: 0, airMax: 0, tricks: 0, ducks: false, end: null, flags: {}, speedCam: false };
     this.combo = { list: [], base: 0, mult: 0, timer: 0, live: {} };
     this.collectTimes = []; this.chain = { n: 0, t: -9 }; this.lastHit = { t: -9, x: 0, z: 0 };
-    this.near = new Map(); this.stillT = 0; this.tiltT = 0; this.wetT = 0; this.wetN = 0; this.overT = 0; this.trail = []; this.trailT = 0;
+    this.stillT = 0; this.tiltT = 0; this.wetT = 0; this.wetN = 0; this.overT = 0; this.trail = []; this.trailT = 0;
     this.air = null; this.twoT = 0; this.scrapeT = 0; this.hasLastPos = false; this.pushT = 0;
   }
   // ---------- messages ----------
@@ -158,12 +157,10 @@ export class Game {
         if (this.collectTimes.length >= 3) this.countCombo('spree', 'SHOPPING ×' + this.collectTimes.length, 150);
         break;
       }
-      case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); this.shake = Math.max(this.shake, Math.min(0.5, d.v * 0.04)); break;
+      case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); break;
       case 'hop': C.audio.sfx('hop'); break;
       case 'flick': C.audio.sfx('kerb', 0.45); break;
       case 'push': C.audio.sfx('push'); break;
-      case 'nearMiss': R.nearMisses++; break;
-      case 'ducks': R.ducks = true; break;
     }
   }
   // Rapier contact events (called after each physics step)
@@ -299,7 +296,6 @@ export class Game {
       if (Math.random() < 0.25) C.fx.emit('dust', p.x, p.y - 0.4 * tr.s, p.z, 0, 0.4, 0, 1, 1);
     } else if (this.combo.live.slide) { const e = this.combo.live.slide; this.endLive('slide'); if (e.pts >= 100) { this.pop(e.name, { trick: true }); C.audio.sfx('trick'); } }
     // near misses with parked cars, posts, the bus
-    this.nearMisses(p, sp, t);
     // combo timer
     if (this.combo.list.length && !this.air) { this.combo.timer -= dt; if (this.combo.timer <= 0) this.bank(); }
     if (this.combo.live.chain && t - this.chain.t > 1.5) this.endLive('chain');
@@ -309,7 +305,7 @@ export class Game {
     if (tr.submerged) {
       if (this.wetT === 0) {
         C.fx.pondSplash(p.x, p.z, clamp(0.85 + sp * 0.045, 0.85, 1.5));
-        if (C.props.disturbDucks()) this.ev('ducks', {});
+        C.props.disturbDucks();
       }
       this.wetN++; this.wetT += dt;
       if (this.wetT > 1.4) return this.endRun('pond');
@@ -360,20 +356,6 @@ export class Game {
     else if (a.bus) this.addCombo('OVER THE BUS', 2500, { trick: true, big: true });
     C.audio.sfx('land', clamp(a.t / 1.5, 0.3, 1.2)); this.shake = Math.max(this.shake, Math.min(0.6, a.t * 0.25));
     const q = tr.pos(); C.fx.emit('dust', q.x, q.y - 0.4 * tr.s, q.z, 0, 0.3, 0, 8, 1.2);
-  }
-  nearMisses(p, sp, t) {
-    const W = C.world, tr = C.trolley, r0 = 0.42 * tr.s;
-    const check = (key, d, kind, pts) => {
-      let n = this.near.get(key);
-      if (d < 3.5) { if (!n) { n = { min: d, t }; this.near.set(key, n); } else n.min = Math.min(n.min, d); }
-      else if (n) { this.near.delete(key); const recentHit = t - this.lastHit.t < 1.2; if (n.min < 0.7 && n.min > 0.02 && sp > 6 && !recentHit && t - n.t < 3) this.ev('nearMiss', { name: kind, pts }); }
-    };
-    if (sp > 5 || this.near.size) {
-      for (let i = 0; i < W.nearTargets.length; i++) { const g = W.nearTargets[i], dx = p.x - g.x, dz = p.z - g.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) { if (this.near.has(i)) check(i, 99, g.kind, 200); continue; }
-        let d; if (g.box) { const c = Math.cos(g.box.yaw), s2 = Math.sin(g.box.yaw), lx = dx * c - dz * s2, lz = dx * s2 + dz * c; const qx = Math.max(0, Math.abs(lx) - g.box.hx), qz = Math.max(0, Math.abs(lz) - g.box.hz); d = Math.hypot(qx, qz) - r0; } else d = Math.hypot(dx, dz) - g.r - r0;
-        check(i, d, g.kind, g.kind === 'PARKED CAR' || g.kind === 'WHITE VAN' ? 200 : 150); }
-      const B = C.props.bus; if (B && B.x != null) { const dx = p.x - B.x, dz = p.z - B.z; const d = Math.hypot(Math.max(0, Math.abs(dx) - 5.4), Math.max(0, Math.abs(dz) - 1.25)) - r0; check('bus', d, 'THE BUS', 600); }
-    }
   }
   // ---------- flow ----------
   ensureTrolley() {
@@ -431,10 +413,8 @@ export class Game {
   returned() { const R = this.run; if (R.done.return) return; this.task('return'); if (R.time <= EXPRESS) this.task('express', true); }
   showResults() {
     const R = this.run; this.state = 'results'; C.audio.alarm(false);
-    const tally = () => R.score + (R.basketPts ?? 0) * 2 + (R.end === 'pond' ? 1500 : 0) + Math.round(R.dist * 2)
-      + this.level.goals.reduce((sum, task) => sum + (R.done[task.id] ? task.pts : 0), 0) + Math.round(Math.max(0, R.maxMph - 30) * 40);
-    let total = tally();
-    if (total >= BIG_SHOP && !R.done.bigshop) { this.task('bigshop', true); total = tally(); } // (the big shop is judged on the whole bill)
+    // the bill: tricks and shopping, what is still in the basket counting double, and the challenges ticked
+    const total = R.score + (R.basketPts ?? 0) * 2 + this.level.goals.reduce((sum, task) => sum + (R.done[task.id] ? task.pts : 0), 0);
     const progress = this.progress, newBest = total > progress.best;
     if (newBest) progress.best = total;
     progress.runs++;

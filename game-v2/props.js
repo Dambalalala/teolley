@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=dave17';
-import { clamp, TAU, angDiff } from './util.js?v=dave17';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=dave17';
+import { C, G, ig, ALL } from './core.js?v=dave18';
+import { clamp, TAU, angDiff } from './util.js?v=dave18';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=dave18';
 const T = C.T;
 
 const SPEC = {
@@ -123,7 +123,7 @@ export class Props {
   resetPed(pd) {
     const R = C.RAPIER, s = pd.spec;
     if (pd.body.bodyType() !== R.RigidBodyType.KinematicPositionBased) pd.body.setBodyType(R.RigidBodyType.KinematicPositionBased, true); pd.body.setGravityScale(1, true);
-    pd.state = 'still'; pd.near = null; pd.hitOnce = false;
+    pd.state = 'still'; pd.hitOnce = false;
     const p = C.world.P(s.s, s.d);
     pd.x = p.x; pd.y = p.y; pd.z = p.z; pd.yaw = -p.th + (s.d < 0 ? -Math.PI / 2 : Math.PI / 2);
     pd.body.setTranslation(p, true); pd.body.setNextKinematicTranslation(p);
@@ -158,14 +158,6 @@ export class Props {
       const want = Math.atan2(-dx, -dz);
       pd.yaw += angDiff(want, pd.yaw) * Math.min(1, dt * 4);
       A.group.rotation.y = pd.yaw;
-      const dist = Math.hypot(dx, dz), vh = Math.hypot(tv.x, tv.z);
-      if (dist < 4.5 && vh > 5 && !pd.hitOnce) {
-        if (!pd.near) pd.near = { min: dist, t };
-        else pd.near.min = Math.min(pd.near.min, dist);
-      } else if (pd.near && dist > 5) {
-        if (pd.near.min < 1.7 && !pd.hitOnce && t - pd.near.t < 3) C.game.ev('nearMiss', { name: 'LOLLIPOP LADY', pts: 300 });
-        pd.near = null;
-      }
     }
   }
   // ---------------- ducks ----------------
@@ -187,7 +179,7 @@ export class Props {
     // disturbing them: the trolley on the ground near the pond (not flying over it)
     const tr = C.trolley; if (!active || this.ducksGone) return;
     const p = tr.pos(), u = (p.x - pond.x) / (pond.rx * 1.6), v = (p.z - pond.z) / (pond.rz * 1.6);
-    if (u * u + v * v < 1 && (tr.nWheels > 0 || tr.submerged)) { if (this.disturbDucks()) C.game.ev('ducks', {}); }
+    if (u * u + v * v < 1 && (tr.nWheels > 0 || tr.submerged)) this.disturbDucks();
   }
   // ---------------- the number 37 bus ----------------
   makeBusLine() {

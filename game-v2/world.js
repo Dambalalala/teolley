@@ -1,8 +1,8 @@
-import { C } from './core.js?v=dave17';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave17';
-import { TX, ctex } from './textures.js?v=dave17';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave17';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave17';
+import { C } from './core.js?v=dave18';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave18';
+import { TX, ctex, FONT } from './textures.js?v=dave18';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave18';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave18';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -16,7 +16,7 @@ const kerbHeight = s => lerp(0.018, KERB, sstep(1.6, 3.2, Math.abs(s - ZEBRA_S))
 const makeWorld = () => ({
   KERB, PAVE,
   bumps: [72, 136, 226, 516, 652],
-  potholes: [], nearTargets: [], pickups: [],
+  nearTargets: [], pickups: [],
   houses: { L: [[8, 372], [486, 738]], R: [[8, 296], [490, 738]] },
 });
 export let W;
@@ -310,18 +310,6 @@ function roadDecal(scene, material, s, d, width, length) {
   scene.add(mesh);
 }
 
-// ============ potholes (virtual dips with a decal) ============
-function buildPotholes(scene) {
-  const list = [[96, 1.2], [161, -2.0], [248, 0.6], [279, -1.4], [506, 2.2], [546, -0.8], [612, 1.5], [681, -2.4], [706, 0.3], [62, -1.2], [455, 4.5]];
-  const tex = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); const r = rng(5); g.fillStyle = '#26272a'; g.beginPath(); for (let a = 0; a < 6.3; a += 0.4) { const rr = 22 + r() * 9; g.lineTo(32 + Math.cos(a) * rr, 32 + Math.sin(a) * rr); } g.fill(); g.fillStyle = '#3a3b3f'; g.beginPath(); g.arc(30, 30, 12, 0, 7); g.fill(); g.fillStyle = 'rgba(90,110,120,.6)'; g.beginPath(); g.ellipse(34, 36, 9, 5, 0.4, 0, 7); g.fill(); }, { clamp: true });
-  const mat = new T.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  for (const [s, d] of list) {
-    const R = roadAt(s), x = R.x + R.rx * d, z = R.z + R.rz * d, rad = 0.45 + (s % 3) * 0.08;
-    W.potholes.push({ x, z, r: rad, depth: 0.06 + (s % 2) * 0.03 });
-    roadDecal(scene, mat, s, d, rad * 2.4, rad * 2.4);
-  }
-}
-
 // ============ the bottom plaza (heightfield) ============
 export const BOT = { lf0: 2, lf1: 136, lx0: -48, lx1: 48 };
 let BE = null;
@@ -397,8 +385,10 @@ function buildTop(scene) {
   const MB = sb('top', 'mark');
   const mq = (x0, x1, z0, z1, c) => MB.quad([x0, y + 0.01, z1], [x1, y + 0.01, z1], [x1, y + 0.01, z0], [x0, y + 0.01, z0], c);
   for (const zr of [14, 30]) for (let x = -40; x <= 40; x += 2.7) { if (Math.abs(x) < 6) continue; mq(x - 0.05, x + 0.05, zr, zr + 5, 0xf2f2ee); }
-  mq(-6, 6, 2.0, 2.25, 0xf2c81f); // the trolley boundary line
-  for (let x = -5.6; x < 5.6; x += 0.7) mq(x, x + 0.35, 2.3, 3.3, 0xf2c81f);
+  mq(-6, 6, 2.0, 2.25, 0xf2c81f); // the trolley boundary line, and what it is, painted on the tarmac behind it
+  { const tex = ctex(256, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f2c81f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 52px ${FONT}`; g.fillText('TROLLEY LIMIT', w / 2, h / 2 + 2); });
+    const m = new T.Mesh(new T.PlaneGeometry(7, 1.75), new T.MeshLambertMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, y + 0.012, 3.4); scene.add(m); } // (reads the right way up to someone about to cross it)
   // skirts down the sides of the car park so it reads as a terrace on the hilltop
   const K = sb('top', 'brickB');
   const edge = (ax, az, bx2, bz) => K.quad([ax, y - 8, az], [bx2, y - 8, bz], [bx2, y, bz], [ax, y, az], 0xffffff, [0, 0, Math.hypot(bx2 - ax, bz - az) / 1.2, 8 / 1.2]);
@@ -483,7 +473,6 @@ export function buildWorldBase(scene) {
   buildSky(scene, W);
   buildCorridor(scene);
   buildMarkings(scene);
-  buildPotholes(scene);
   buildTop(scene);
   buildBottom(scene);
   buildBackdrop(scene);

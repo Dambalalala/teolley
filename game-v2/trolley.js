@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=dave17';
-import { clamp, TAU } from './util.js?v=dave17';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=dave17';
+import { C, G, ig, ALL } from './core.js?v=dave18';
+import { clamp, TAU } from './util.js?v=dave18';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=dave18';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -168,9 +168,6 @@ export class Trolley {
       const hit = C.phys.castRayAndGetNormal(ray, this.Ln + REACH * s + above, true, undefined, ig(G.TROLLEY, G.GROUND), undefined, b);
       if (!hit) continue;
       let tt = hit.timeOfImpact - above; const hx0 = ax - upx * tt, hz0 = az - upz * tt; // (measured from the mounting: less than nothing when the ground is above it)
-      // potholes: dips that are drawn on the road and felt, but not modelled
-      let dip = 0; for (const ph of C.world.potholes) { const dx = hx0 - ph.x, dz = hz0 - ph.z, d2 = dx * dx + dz * dz; if (d2 < ph.r * ph.r) dip = Math.max(dip, ph.depth * (1 - d2 / (ph.r * ph.r))); }
-      tt += dip / Math.max(0.3, upy);
       const hx = ax - upx * tt, hy = ay - upy * tt, hz = az - upz * tt;
       let nx = hit.normal.x, ny = hit.normal.y, nz = hit.normal.z; if (!(Math.abs(nx) + Math.abs(ny) + Math.abs(nz) > 0.5) || ny < 0.2) { nx = 0; ny = 1; nz = 0; }
       // a kerb: the ground under this wheel has stepped up since a moment ago (measured against where it was lying,

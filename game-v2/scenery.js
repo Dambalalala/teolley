@@ -1,10 +1,10 @@
-import { C } from './core.js?v=dave17';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave17';
+import { C } from './core.js?v=dave18';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave18';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=dave17';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave17';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=dave17';
-import { makeTrolley, makeCar } from './models.js?v=dave17';
+import { addRamp, rampPower, signPost } from './course.js?v=dave18';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave18';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=dave18';
+import { makeTrolley, makeCar } from './models.js?v=dave18';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -664,8 +664,7 @@ function topScenery(scene) {
   const bs = wp(bayF, 4.6, 0, 1.8);
   signPost(scene, bs.x, bs.y, bs.z, Math.PI, plainSign(['RETURN', 'TROLLEYS', 'HERE'], { w: 128, h: 128, bg: '#0c5a37', fg: '#ffd21f', border: '#ffd21f' }), 0.6, 0.6, 1.8, { name: 'TROLLEY SIGN' });
   // the ominous exit sign
-  signPost(scene, -5.4, y, 3.2, Math.PI, plainSign(['TROLLEYS MUST NOT', 'BE TAKEN BEYOND', 'THIS POINT'], { w: 256, h: 150, bg: '#ffffff', fg: '#c81e1e', border: '#c81e1e' }), 1.4, 0.82, 1.2, { name: 'TROLLEY WARNING SIGN', twin: true });
-  signPost(scene, 6.0, y, 3.2, Math.PI, plainSign(['WHEEL LOCK', 'ZONE', ['(currently broken)', 22]], { w: 192, h: 150, bg: '#ffd21f', fg: '#111', border: '#111' }), 0.9, 0.7, 1.4, { name: 'WHEEL LOCK SIGN' });
+  signPost(scene, 6.0, y, 3.2, Math.PI, plainSign(['TROLLEYS MUST NOT', 'BE TAKEN BEYOND', 'THIS POINT'], { w: 256, h: 150, bg: '#ffffff', fg: '#c81e1e', border: '#c81e1e' }), 1.4, 0.82, 1.2, { name: 'TROLLEY WARNING SIGN', twin: true });
   // car park furniture: lamps, recycling, a few cars, boundary wall
   for (const [x, z] of [[-24, 10], [24, 10], [-24, 40], [24, 40], [0, 44]]) { cy(L, null, 0.1, 7, x, y + 3.5, z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, x, y + 7, z, 0x6a6e74); staticCyl(x, y + 3.5, z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); }
   // a crow on the lamp nearest the start, watching
@@ -752,7 +751,11 @@ function bottomScenery(scene) {
     };
     // the hump: a ridge over the middle of the river, 2.3 m up, with slopes that ease in at the bottom; a
     // trolley going fast leaves the ridge at that angle and flies to the car park, a slow one rolls over and down
-    const F0 = RL - 7, F1 = RL + 7, RISE = 2.3, PW = 1.5, deck = lf => { const t = Math.abs(lf - RL) / 7; return t >= 1 ? 0 : RISE * Math.pow(1 - t, PW); }; // (26 degrees at the ridge)
+    const F0 = RL - 7, F1 = RL + 7, RISE = 2.3, PW = 1.5, flank = d => d >= 7 ? 0 : RISE * Math.pow(1 - d / 7, PW); // (26 degrees near the top)
+    // (the top is rounded off over the middle 4.4 m: a curve that meets the flanks at their slope. A trolley doing more
+    // than about 14 mph still leaves the flank where the curve begins, at the full angle; slower, it rolls over)
+    const RL2 = 2.2, slopeL = (flank(RL2 - 0.01) - flank(RL2 + 0.01)) / 0.02, BQ = slopeL / (2 * RL2), AQ = flank(RL2) + BQ * RL2 * RL2;
+    const deck = lf => { const d = Math.abs(lf - RL); return d < RL2 ? AQ - BQ * d * d : flank(d); };
     const HW = 2.6, PT = 0.35; // half the width of the way over, and the parapets' thickness
     // the body of the bridge, seen from the side: deck on top, abutments at the banks, a segmental arch between
     const body = new T.Shape(); body.moveTo(F0, -1.75);
@@ -762,6 +765,14 @@ function bottomScenery(scene) {
     body.lineTo(RL - 4.4, -0.9); body.lineTo(RL - 4.4, -1.75); body.closePath();
     const bodyGeo = new T.ExtrudeGeometry(body, { depth: 2 * (HW + PT), bevelEnabled: false }); bodyGeo.translate(0, 0, -(HW + PT));
     const bodyMesh = new T.Mesh(toWorld(bodyGeo), stone); bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; bodyMesh.name = 'HUMPBACK BRIDGE'; scene.add(bodyMesh);
+    { // the ring of stones round the arch, standing a little proud of each face
+      const ring = new T.Shape(); ring.moveTo(RL + 4.4, -0.9);
+      for (let k = 1; k <= 16; k++) { const a = Math.PI * k / 16; ring.lineTo(RL + 4.4 * Math.cos(a), -0.9 + 1.8 * Math.sin(a)); }
+      ring.lineTo(RL - 5.0, -0.9);
+      for (let k = 15; k >= 0; k--) { const a = Math.PI * k / 16; ring.lineTo(RL + 5.0 * Math.cos(a), -0.9 + 2.3 * Math.sin(a)); }
+      ring.closePath();
+      for (const side of [-1, 1]) { const g = new T.ExtrudeGeometry(ring, { depth: 0.12, bevelEnabled: false }); g.translate(0, 0, side > 0 ? HW + PT - 0.02 : -(HW + PT) - 0.1); const m = new T.Mesh(toWorld(g), new T.MeshLambertMaterial({ color: 0x6f6a60 })); m.castShadow = true; scene.add(m); }
+    }
     // the parapets: a band following the hump, each side
     const band = new T.Shape(); band.moveTo(F0 - 0.4, 0.95);
     for (let lf = F0; lf <= F1 + 1e-6; lf += 0.5) band.lineTo(lf, deck(lf) + 0.95);
@@ -885,10 +896,10 @@ function billboard(scene, s, side, draw, name) {
   m.name = name; m.applyMatrix4(FM(F, wall + sx * 0.15, cy0, cz, 0, sx * Math.PI / 2, 0)); scene.add(m);
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave17', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave17', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave18', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave18', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave17', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave18', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

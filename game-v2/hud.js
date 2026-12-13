@@ -1,6 +1,7 @@
-import { C } from './core.js?v=dave17';
-import { clamp, fmt } from './util.js?v=dave17';
-import { LIST_NAMES } from './game.js?v=dave17';
+import { C } from './core.js?v=dave18';
+import { clamp, fmt } from './util.js?v=dave18';
+import { LIST_NAMES } from './game.js?v=dave18';
+import { ITEMS } from './models.js?v=dave18';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -75,22 +76,26 @@ export class HUD {
     this.text('SCORE', xPad, yPad + 6, 'l', 16, PAPER);
     this.text(fmt(R.score + R.taskPts), xPad, yPad + (small ? 30 : 34), 'd', small ? 24 : 32, null, 'left', { metal: GOLD });
     // Show shopping progress once the first list item has been picked up.
+    // the shopping list: what is still to get, as chips; a yellow chip is a yellow-label thing. A chip goes once it is got.
     let comboY = yPad + 58;
-    if (G.level.shopping.some(k => R.got[k])) {
+    const left_ = G.level.shopping.filter(k => !R.got[k]);
+    if (left_.length) {
       let x = xPad, y = yPad + (small ? 52 : 60); g.font = `16px ${FACE.l}`;
-      for (const k of G.level.shopping) {
-        const lab = LIST_NAMES[k].toUpperCase(), w = Math.ceil(this.measure(lab)) + 14, on = R.got[k];
+      for (const k of left_) {
+        const lab = LIST_NAMES[k].replace(/^Yellow label /, '').toUpperCase(), w = Math.ceil(this.measure(lab)) + 14, bargain = !!ITEMS[k].bargain;
         if (x + w > W - pad - right) { x = xPad; y += 24; }
-        g.fillStyle = on ? '#ffd21f' : 'rgba(22,22,26,.55)'; this.rect(x, y, w, 20);
-        this.text(lab, x + 7, y + 10, 'l', 16, on ? '#16161a' : 'rgba(246,242,231,.6)', 'left', { shadow: false });
+        g.fillStyle = bargain ? 'rgba(255,225,31,.85)' : 'rgba(22,22,26,.55)'; this.rect(x, y, w, 20);
+        this.text(lab, x + 7, y + 10, 'l', 16, bargain ? '#16161a' : 'rgba(246,242,231,.75)', 'left', { shadow: false });
         x += w + 6;
       }
       comboY = y + 32;
     }
-    // time: top centre, or under the buttons on a narrow screen
-    const ticks = Math.floor(R.time * 10), mm = Math.floor(ticks / 600), ss = (ticks % 600 / 10).toFixed(1).padStart(4, '0');
-    if (narrow) this.text(`${mm}:${ss}`, W - pad - right, top + 66, 'd', 16, PAPER, 'right');
-    else this.text(`${mm}:${ss}`, mid, yPad + 14, 'd', 24, PAPER, 'center');
+    // time: top centre, or under the buttons on a narrow screen; nothing to show until the clock has started
+    if (st !== 'push') {
+      const ticks = Math.floor(R.time * 10), mm = Math.floor(ticks / 600), ss = (ticks % 600 / 10).toFixed(1).padStart(4, '0');
+      if (narrow) this.text(`${mm}:${ss}`, W - pad - right, top + 66, 'd', 16, PAPER, 'right');
+      else this.text(`${mm}:${ss}`, mid, yPad + 14, 'd', 24, PAPER, 'center');
+    }
     // combo
     const cb = G.combo, cy = comboY;
     const comboSize = small || H < 440 ? 24 : 32;
