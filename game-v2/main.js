@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=dave3';
-import { buildTextures, TX } from './textures.js?v=dave3';
-import { flushStatics, mats } from './terrain.js?v=dave3';
-import { FX } from './fx.js?v=dave3';
-import { Props } from './props.js?v=dave3';
-import { Shopping } from './shopping.js?v=dave3';
-import { Audio } from './audio.js?v=dave3';
-import { Game, LEVELS } from './game.js?v=dave3';
-import { Input } from './input.js?v=dave3';
-import { Cam } from './camera.js?v=dave3';
-import { HUD } from './hud.js?v=dave3';
-import { UI } from './ui.js?v=dave3';
-import { makeContactShadow } from './shadows.js?v=dave3';
-import { stepDoors } from './stores.js?v=dave3';
+import { C } from './core.js?v=coin3';
+import { buildTextures, TX } from './textures.js?v=coin3';
+import { flushStatics, mats } from './terrain.js?v=coin3';
+import { FX } from './fx.js?v=coin3';
+import { Props } from './props.js?v=coin3';
+import { Shopping } from './shopping.js?v=coin3';
+import { Audio } from './audio.js?v=coin3';
+import { Game, LEVELS } from './game.js?v=coin3';
+import { Input } from './input.js?v=coin3';
+import { Cam } from './camera.js?v=coin3';
+import { HUD } from './hud.js?v=coin3';
+import { UI } from './ui.js?v=coin3';
+import { makeContactShadow } from './shadows.js?v=coin3';
+import { stepDoors } from './stores.js?v=coin3';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -396,7 +396,7 @@ async function boot() {
   if (!new URLSearchParams(window.location.search).has('debug')) return;
   window.__trolley = {
     get: () => { const tr = C.trolley; if (!tr) return { state: C.game.state }; const p = tr.pos(), v = tr.vel(), L = C.world.locate(p.x, p.z, {}); return { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, speed: tr.speed(), mph: tr.speed() * 2.237, s: L.s, d: L.d, up: tr.up, wheels: tr.nWheels, touching: tr.touching, state: C.game.state, score: C.game.run.score + C.game.run.taskPts, combo: C.game.combo.list.map(e => e.name), mult: C.game.combo.mult, basket: C.shopping.inBasket().length, end: C.game.run.end, air: tr.airT, time: C.game.run.time }; },
-    keys: k => { if (C.gate) C.ui.again(); for (const n of ['push', 'brake', 'left', 'right']) C.input.k[n] = !!(k && k[n]); if (k && k.hop) C.input.hopQ = true; if (k && k.tap) C.input.pushQ = true; }, // (the tools are through the gate)
+    keys: k => { if (C.gate) C.ui.go(); for (const n of ['push', 'brake', 'left', 'right']) C.input.k[n] = !!(k && k[n]); if (k && k.hop) C.input.hopQ = true; if (k && k.tap) C.input.pushQ = true; }, // (the tools are through the gate)
     start: () => C.game.startRun(),
     load: async id => { await C.booting; return C.loadLevel(id); }, // (after the first load, which the page does by itself)
     place: (s, d, yawOff = 0, h = 0.6) => { const tr = C.trolley, R = C.world.roadAt(s, {}), P = C.world.P(s, d); tr.reset({ x: P.x, y: P.y + h, z: P.z, yaw: -R.th + yawOff }); C.camera.userData.snap = true; },

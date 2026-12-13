@@ -1,5 +1,5 @@
-import { C } from './core.js?v=dave3';
-import { clamp } from './util.js?v=dave3';
+import { C } from './core.js?v=coin3';
+import { clamp } from './util.js?v=coin3';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -75,6 +75,7 @@ export class Audio {
       case 'doors': this.hiss(0.55, 0.09, 700, 1.4, 'bandpass', 0, 1100); break; // automatic doors parting
       case 'chime': this.tone(659, 0.55, 'sine', 0.05); this.tone(523, 0.8, 'sine', 0.05, 0, 0.34); break; // and the bing-bong as you go in
       case 'push': this.hiss(0.09, 0.1, 700, 1.2, 'bandpass'); break; // a shoe, scuffing off
+      case 'coin': this.tone(3200, 0.06, 'triangle', 0.05); this.tone(4700, 0.12, 'sine', 0.035, 0, 0.035); this.tone(170, 0.09, 'triangle', 0.1, 90, 0.2); this.hiss(0.05, 0.07, 2600, 1.4, 'bandpass', 0.2); break; // a pound in the lock: the clink, then the clunk as it lets go
       case 'dock': // a trolley run onto the end of the row: the bump and the rattle, and then the pound dropping out
         this.tone(150, 0.1, 'triangle', 0.1, 70); this.hiss(0.07, 0.07, 2400, 1.2, 'bandpass'); this.sfx('clatter', 0.4);
         this.tone(1900, 0.05, 'square', 0.03, 0, 0.26); this.tone(2500, 0.3, 'sine', 0.035, 0, 0.32); break;

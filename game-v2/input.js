@@ -1,4 +1,4 @@
-import { C } from './core.js?v=dave3';
+import { C } from './core.js?v=coin3';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

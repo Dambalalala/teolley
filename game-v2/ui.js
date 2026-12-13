@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave3';
-import { fmt } from './util.js?v=dave3';
-import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=dave3';
+import { C } from './core.js?v=coin3';
+import { fmt } from './util.js?v=coin3';
+import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=coin3';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -64,11 +64,14 @@ export class UI {
     this.show('end'); this.receipt();
     C.audio.menuMusic();
   }
-  // START: another go
+  // START: another go. It is a pound coin, and goes in the trolley's lock (with a clink) before the trolley is let go.
   again() {
-    C.gate = false; this.last = null;
-    C.input.release(); C.audio.init(); C.game.startRun(); C.trolley.vis.root.visible = true;
+    const coin = $('bAgain'); if (coin.classList.contains('in')) return;
+    C.audio.sfx('coin'); coin.classList.add('in');
+    setTimeout(() => { coin.classList.remove('in'); this.go(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280);
   }
+  // away: the trolley waiting at the top of the hill is let go
+  go() { C.gate = false; this.last = null; C.input.release(); C.game.startRun(); C.trolley.vis.root.visible = true; }
   refreshTouch() { $('touch').classList.toggle('hidden', !(C.touch && this.cur === 'hud' && !C.gate)); }
   // In the air the push and stop pads are the flip buttons, and they say so until the ground is too close to use them.
   flipPads(on) {
