@@ -1,10 +1,10 @@
-import { C } from './core.js?v=walls1';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=walls1';
+import { C } from './core.js?v=walls2';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=walls2';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=walls1';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=walls1';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=walls1';
-import { makeTrolley, makeCar } from './models.js?v=walls1';
+import { addRamp, rampPower, signPost } from './course.js?v=walls2';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=walls2';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=walls2';
+import { makeTrolley, makeCar } from './models.js?v=walls2';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -169,7 +169,10 @@ function frontGarden(F, yaw, chunk, style, r, first) {
   if (style === 'wall') { pier(G0 - 0.1, line); pier(G1 + 0.1, line); }
   else for (const x of [G0 - 0.05, G1 + 0.05]) bx(L, F, 0.1, style === 'hedge' ? 1.42 : 1.36, 0.1, x, style === 'hedge' ? 0.31 : 0.28, line, style === 'hedge' ? 0x5a4634 : 0xf4f2ea); // (posts a little taller than the gate)
   {
-    const open = r() < 0.45, metal = style === 'wall', picket = style === 'picket', col = metal ? 0x1c1c1e : picket ? 0xf4f2ea : 0x6a5238;
+    // (a picket gate's open or shut is taken from where it is, not from the street's random numbers, which would
+    // otherwise all move along by one and give every house after it a different door, roof and so on)
+    const metal = style === 'wall', picket = style === 'picket', col = metal ? 0x1c1c1e : picket ? 0xf4f2ea : 0x6a5238;
+    const open = picket ? Math.abs(Math.sin(F.elements[12] * 12.9898 + F.elements[14] * 78.233) * 43758.5453) % 1 < 0.45 : r() < 0.45;
     const gw = G1 - G0 - (metal ? 0.24 : 0.12), gh = metal ? 0.82 : picket ? 0.8 : 0.9;
     // The pavement is along local +z, so the free end swings towards local -z.
     const z = line, y0 = 0.055;
@@ -1075,10 +1078,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=walls1', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=walls1', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=walls2', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=walls2', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=walls1', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=walls2', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

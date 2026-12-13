@@ -1,4 +1,4 @@
-import { C } from './core.js?v=walls1';
+import { C } from './core.js?v=walls2';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 
