@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=shops2';
-import { clamp, TAU, angDiff } from './util.js?v=shops2';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=shops2';
+import { C, G, ig, ALL } from './core.js?v=menu8';
+import { clamp, TAU, angDiff } from './util.js?v=menu8';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=menu8';
 const T = C.T;
 
 const SPEC = {
@@ -13,7 +13,7 @@ const SPEC = {
 };
 export class Props {
   constructor() {
-    this.list = []; this.debris = [];
+    this.list = [];
     this.worldPoint = {};
     // Keep per-object frustum culling for the desktop shadow pass.
     this.instances = C.renderer.shadowMap.enabled ? null : new Map();
@@ -93,7 +93,6 @@ export class Props {
       p.hit = false; p.wasMoving = false; p.matrixDirty = true; p.mesh.visible = true; p.lidA = 0; if (p.lid) p.lid.rotation.x = 0;
       p.mesh.position.set(p.home.x, p.home.y, p.home.z); p.mesh.quaternion.set(p.home.q.x, p.home.q.y, p.home.q.z, p.home.q.w);
     }
-    for (const d of this.debris) { C.phys.removeRigidBody(d.body); C.scene.remove(d.mesh); } this.debris = [];
     for (const pd of this.peds) this.resetPed(pd);
     for (const dk of this.ducks) { dk.state = 'swim'; dk.mesh.visible = true; dk.mesh.scale.set(1, 1, 1); dk.t = Math.random() * 10; dk.y = 0; }
     this.ducksGone = false;
@@ -103,13 +102,7 @@ export class Props {
     if (B) { B.lx = B.route.min - 6; B.wait = 0; B.stopped = false; this.placeBus(true); }
     C.audio?.alarm(false);
   }
-  spawnDebrisWheel(tr, W) {
-    const R = C.RAPIER, vw = tr.vis.wheels[W.i], p = new T.Vector3(); vw.wheel.getWorldPosition(p);
-    const v = tr.vel(), body = C.phys.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x, p.y + 0.05, p.z).setLinvel(v.x * 0.8 + (Math.random() - 0.5) * 3, v.y + 2.5, v.z * 0.8 + (Math.random() - 0.5) * 3).setAngvel({ x: (Math.random() - 0.5) * 30, y: 0, z: (Math.random() - 0.5) * 30 }).setCcdEnabled(true));
-    C.phys.createCollider(R.ColliderDesc.cylinder(0.016 * tr.s, 0.0625 * tr.s).setRotation({ x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 }).setMass(0.4).setFriction(0.5).setRestitution(0.4).setCollisionGroups(ig(G.DEBRIS, G.GROUND | G.PROP | G.DEBRIS)), body);
-    const mesh = new T.Group(); const wm = vw.wheel.clone(); wm.position.set(0, 0, 0); mesh.add(wm); mesh.scale.setScalar(tr.s); C.scene.add(mesh);
-    this.debris.push({ body, mesh });
-  }
+
   // ---------------- the lollipop lady ----------------
   makePed(spec) {
     const R = C.RAPIER, P = makePerson(spec.kind); C.scene.add(P.group);
@@ -277,9 +270,6 @@ export class Props {
       if (pd.state === 'down') { group.position.copy(pd.body.translation()); group.quaternion.copy(pd.body.rotation()); }
       const dx = group.position.x - cp.x, dz = group.position.z - cp.z;
       group.visible = dx * dx + dz * dz < 170 ** 2;
-    }
-    for (const d of this.debris) {
-      d.mesh.position.copy(d.body.translation()); d.mesh.quaternion.copy(d.body.rotation());
     }
     const B = this.bus;
     if (!B) return;

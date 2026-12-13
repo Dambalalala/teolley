@@ -1,11 +1,11 @@
-import { C } from './core.js?v=shops2';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=shops2';
+import { C } from './core.js?v=menu8';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=menu8';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=shops2';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=shops2';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=shops2';
-import { makeTrolley, makeCar } from './models.js?v=shops2';
-import { harrisons, spendwells } from './stores.js?v=shops2';
+import { addRamp, signPost } from './course.js?v=menu8';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=menu8';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=menu8';
+import { makeTrolley, makeCar } from './models.js?v=menu8';
+import { harrisons, spendwells } from './stores.js?v=menu8';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -20,7 +20,7 @@ function lampPost(s, side, chunk, notice = null) {
   cy(B, F, 0.09, 6.2, 0, 3.1, 0, 0x8c9096, 8); cy(B, F, 0.13, 0.5, 0, 0.25, 0, 0x6a6e74, 8);
   bx(B, F, 0.08, 0.08, 1.2, 0, 6.15, 0.55, 0x8c9096); bx(B, F, 0.32, 0.12, 0.55, 0, 6.12, 1.15, 0x6a6e74); bx(B, F, 0.26, 0.03, 0.45, 0, 6.05, 1.15, 0xfff6d8);
   staticCyl(x, y + 3, z, 0.1, 3, { kind: 'pole', name: 'LAMP POST' });
-  W.nearTargets.push({ x, z, r: 0.25, kind: 'LAMP POST' });
+  W.posts.push({ x, z });
   if (notice === 'watch') { const m = new T.Mesh(new T.PlaneGeometry(0.34, 0.42), new T.MeshLambertMaterial({ map: plainSign(['NEIGHBOURHOOD', 'WATCH', ['area', 20]], { w: 128, h: 160, bg: '#ffd21f', fg: '#111', border: '#111' }) })); m.position.copy(wp(F, 0, 2.4, 0.12)); m.rotation.y = yaw; C.scene.add(m); }
   if (notice === 'lost') { const m = new T.Mesh(new T.PlaneGeometry(0.21, 0.3), new T.MeshLambertMaterial({ map: lostCatPoster() })); m.position.copy(wp(F, 0, 1.7, 0.11)); m.rotation.y = yaw; C.scene.add(m); }
 }
@@ -311,7 +311,7 @@ function street(scene) {
     for (let i = 0; i < 6; i++) cy(L, null, 0.06, 0.4, x, y + 0.2 + i * 0.4, z, i % 2 ? 0xf2f2ee : 0x1c1c1e, 8);
     const globe = new T.Mesh(new T.SphereGeometry(0.17, 12, 8), new T.MeshBasicMaterial({ color: 0xffa21f })); globe.position.set(x, y + 2.55, z); scene.add(globe); W.blink.push(globe);
     staticCyl(x, y + 1.25, z, 0.07, 1.25, { kind: 'pole', name: 'BELISHA BEACON' });
-    W.nearTargets.push({ x, z, r: 0.2, kind: 'BELISHA BEACON' });
+    W.posts.push({ x, z });
   }
   const S = (s, side, tex, w, h, postH, opts = {}) => { const R = roadAt(s, {}), d = side * (R.w + (opts.off || 0.5)), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d); const yaw = yawTo(-R.fx, -R.fz) + (opts.turn || 0); return signPost(scene, x, y, z, yaw + Math.PI, tex, w, h, postH, opts); };
   const L30 = limitSign(30);
@@ -372,7 +372,6 @@ function placeParkedCar(scene, car, x, z, yaw, surface, name = 'PARKED CAR') {
     }
     staticHull(points, info, { rest: 0.04 });
   }
-  W.nearTargets.push({ x, z, r: car.L / 2, kind: name, box: { hx: car.W / 2, hz: car.L / 2, yaw } });
 }
 function parkedCars(scene) {
   const r = rng(23), kinds = ['hatch', 'hatch', 'estate', 'hatch', 'van'];
@@ -468,7 +467,7 @@ function pillarBox(scene, x, y, z, yaw, key) {
     g.fillStyle = '#17181a'; g.beginPath(); g.arc(9, h / 2 + 8, 3, 0, 7); g.fill(); // (the keyhole)
   });
   const m = new T.Mesh(new T.PlaneGeometry(0.2, 0.86), new T.MeshLambertMaterial({ map: door })); m.applyMatrix4(FM(F, 0, 0.87, -(r + 0.006), 0, Math.PI, 0)); scene.add(m);
-  staticCyl(x, y + 0.82, z, 0.22, 0.82, { kind: 'pole', name: 'POST BOX' }); W.nearTargets.push({ x, z, r: 0.34, kind: 'POST BOX' });
+  staticCyl(x, y + 0.82, z, 0.22, 0.82, { kind: 'pole', name: 'POST BOX' });
 }
 
 // ---------------- the phone box ----------------
@@ -602,7 +601,7 @@ function plankAndSkip(scene) {
   for (const sx of [-1, 1]) for (const z of [zN - a - 0.15, zF + a + 0.15]) bx(L, F, 0.12, 0.1, 0.5, sx * (B2 - 0.25), hb / 2, z, 0x3a3a3c); // (the runners it sits on)
   // what is in it: heaped up a little above the rim, and rideable (rubble, mostly; somebody has put a loo in)
   const nx = 6, nz = 11, xs = [], heap = (x, z) => { const u = z / zN, w = x / W2; return H + 0.03 + 0.16 * Math.max(0, 1 - u * u) * Math.max(0, 1 - w * w) + 0.018 * Math.sin(x * 9.1 + z * 4.3) * Math.max(0, 1 - u * u); };
-  const pos = [], idx = [], heapG = new Batch();
+  const pos = [], idx = [];
   for (let k = 0; k <= nz; k++) for (let i = 0; i <= nx; i++) {
     const x = -W2 + 0.03 + (S.w - 0.06) * i / nx, z = zF + 0.03 + (S.len - 0.06) * k / nz, p = q(x, heap(x, z), z); pos.push(...p); xs.push([x, z]);
   }
@@ -725,7 +724,7 @@ function roundabout(scene) {
 function greens(scene) {
   const r = rng(17);
   // (skip: one that would stand in the way is left out, but takes its share of the random numbers, so the others don't move)
-  const tree = (x, z, s = 1, skip = false) => { if (skip) { for (let k = 0; k < 36; k++) r(); return; } const y = C.world.groundY(x, z), L = sb(chunkOf(locS(x, z)), 'lam'); cy(L, null, 0.18 * s, 3 * s, x, y + 1.5 * s, z, 0x6a5038, 6); for (let k = 0; k < 4; k++) L.add(GEO.ico, M(x + (r() - 0.5) * 1.6 * s, y + (3.2 + r() * 1.6) * s, z + (r() - 0.5) * 1.6 * s, r(), r(), 0, (1.4 + r() * 0.8) * s, (1.2 + r() * 0.6) * s, (1.4 + r() * 0.8) * s), pick(r, [0x4c7a35, 0x5a8a3e, 0x3f6a2e, 0x6a9a44])); staticCyl(x, y + 1.5 * s, z, 0.18 * s, 1.5 * s, { kind: 'pole', name: 'TREE' }); W.nearTargets.push({ x, z, r: 0.35, kind: 'TREE' }); };
+  const tree = (x, z, s = 1, skip = false) => { if (skip) { for (let k = 0; k < 36; k++) r(); return; } const y = C.world.groundY(x, z), L = sb(chunkOf(locS(x, z)), 'lam'); cy(L, null, 0.18 * s, 3 * s, x, y + 1.5 * s, z, 0x6a5038, 6); for (let k = 0; k < 4; k++) L.add(GEO.ico, M(x + (r() - 0.5) * 1.6 * s, y + (3.2 + r() * 1.6) * s, z + (r() - 0.5) * 1.6 * s, r(), r(), 0, (1.4 + r() * 0.8) * s, (1.2 + r() * 0.6) * s, (1.4 + r() * 0.8) * s), pick(r, [0x4c7a35, 0x5a8a3e, 0x3f6a2e, 0x6a9a44])); staticCyl(x, y + 1.5 * s, z, 0.18 * s, 1.5 * s, { kind: 'pole', name: 'TREE' }); };
   for (const side of [-1, 1]) for (let s = 378; s < 484; s += 9 + r() * 6) { const R = roadAt(s, {}); if (Math.abs(s - RA_S) < 8) continue; const d = side * (R.w + 6 + r() * 6); const p = P(s, d); tree(p.x, p.z, 0.9 + r() * 0.4, Math.abs(Math.abs(d) - BACK_D) < 2.9 && s < 440); }
   // boundary hedges on the green
   // (it begins a little way on from the ends of the terraces, leaving the runs behind the houses a way out onto the green)
@@ -809,7 +808,7 @@ function topScenery(scene) {
   // car park furniture: lamps, recycling, a few cars, boundary wall
   for (const [x, z] of [[-24, 10], [24, 10], [-24, 40], [24, 40], [0, 44]]) { cy(L, null, 0.1, 7, x, y + 3.5, z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, x, y + 7, z, 0x6a6e74); staticCyl(x, y + 3.5, z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); }
   // a crow on the lamp nearest the start, watching
-  { const cr = new Batch(); cr.add(GEO.sph, M(0, 0, 0, 0, 0, 0, 0.12, 0.1, 0.2), 0x111114); cr.add(GEO.sph, M(0, 0.1, -0.15, 0, 0, 0, 0.07, 0.07, 0.07), 0x111114); cr.add(GEO.cone8, M(0, 0.09, -0.24, -Math.PI / 2, 0, 0, 0.025, 0.08, 0.025), 0x2a2a2a); cr.add(GEO.box, M(0, 0.02, 0.2, 0.3, 0, 0, 0.1, 0.02, 0.16), 0x111114); const crow = new T.Mesh(cr.geometry(), mats().lam); crow.position.set(0, y + 7.25, 44); crow.rotation.y = Math.PI; scene.add(crow); W.crow = crow; }
+  { const cr = new Batch(); cr.add(GEO.sph, M(0, 0, 0, 0, 0, 0, 0.12, 0.1, 0.2), 0x111114); cr.add(GEO.sph, M(0, 0.1, -0.15, 0, 0, 0, 0.07, 0.07, 0.07), 0x111114); cr.add(GEO.cone8, M(0, 0.09, -0.24, -Math.PI / 2, 0, 0, 0.025, 0.08, 0.025), 0x2a2a2a); cr.add(GEO.box, M(0, 0.02, 0.2, 0.3, 0, 0, 0.1, 0.02, 0.16), 0x111114); const crow = new T.Mesh(cr.geometry(), mats().lam); crow.position.set(0, y + 7.25, 44); crow.rotation.y = Math.PI; scene.add(crow); }
   for (const [x, z, c] of [[16, 54.5, 0x2a6a3a], [18.5, 54.5, 0x2a4aa0], [21, 54.5, 0x8a8a8a]]) { L.add(GEO.sph, M(x, y + 1.1, z, 0, 0, 0, 1.1, 1.2, 1.1), c); L.add(GEO.box, M(x, y + 0.4, z, 0, 0, 0, 2.0, 0.8, 2.0), c); staticBox(x, y + 0.9, z, 1.0, 0.9, 1.0, 0, { kind: 'wall', name: 'BOTTLE BANK' }); }
   const r = rng(77);
   for (const [x, z, yaw] of [[-30.55, 16.5, 0], [-25.15, 16.5, 0], [28.85, 32.5, Math.PI], [18.05, 16.5, 0], [-35.95, 32.5, Math.PI], [26.15, 16.5, 0]]) {
@@ -873,12 +872,12 @@ function bottomScenery(scene) {
     placeParkedCar(scene, car, p.x, p.z, yaw, () => 0.03);
   }
   // car park lamps (none on the centre line: that is where the bridge lands you)
-  for (const [lx, lf] of [[-14, 62], [14, 62], [-14, 88], [14, 88]]) { const p = BW(lx, lf); cy(L, null, 0.1, 7, p.x, 3.5, p.z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, p.x, 7, p.z, 0x6a6e74); staticCyl(p.x, 3.5, p.z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); W.nearTargets.push({ x: p.x, z: p.z, r: 0.25, kind: 'LAMP POST' }); }
+  for (const [lx, lf] of [[-14, 62], [14, 62], [-14, 88], [14, 88]]) { const p = BW(lx, lf); cy(L, null, 0.1, 7, p.x, 3.5, p.z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, p.x, 7, p.z, 0x6a6e74); staticCyl(p.x, 3.5, p.z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); }
   // the wheel-lock line across the way into the car park, and its sign, as at Harrisons
   { const MB = sb('bot', 'mark'), a = BW(-7, 53.9), b = BW(7, 53.9), c = BW(7, 54.15), d = BW(-7, 54.15); MB.quad([a.x, 0.05, a.z], [b.x, 0.05, b.z], [c.x, 0.05, c.z], [d.x, 0.05, d.z], 0xf2c81f);
     const sp = BW(8.2, 56); signPost(scene, sp.x, 0, sp.z, 0, wheelLockSign(), 1.1, 0.82, 1.2, { name: 'WHEEL LOCK SIGN', twin: true }); }
   // bus stop on Station Road, with its pole and flag
-  { const p = BW(-24, 16.3); busShelter(scene, { x: p.x, y: 0.05, z: p.z }, Math.PI, 'bot'); W.busStop = { lx: -24 }; const f = BW(-20.5, 15.4); busFlag(scene, f.x, 0, f.z, Math.PI, 'bot'); }
+  { const p = BW(-24, 16.3); busShelter(scene, { x: p.x, y: 0.05, z: p.z }, Math.PI, 'bot'); const f = BW(-20.5, 15.4); busFlag(scene, f.x, 0, f.z, Math.PI, 'bot'); }
   // the river: a humpback bridge over it on the way to the car park, a ford beside it, reeds, ducks, a sign about bread
   {
     const { lf: RL, half: RH, bank: RB, water: WATER } = RIVER;
@@ -1012,7 +1011,7 @@ function placePeds() {
 
 function clearBinSites() {
   const posts = W.wobblers.map(w => w.obj.position);
-  for (const target of W.nearTargets) if (target.kind === 'LAMP POST' || target.kind === 'BELISHA BEACON') posts.push(target);
+  posts.push(...W.posts);
   W.dyn = W.dyn.filter(prop => prop.type !== 'bin' ||
     posts.every(post => (post.x - prop.x) ** 2 + (post.z - prop.z) ** 2 > 0.58 ** 2));
 }
@@ -1058,10 +1057,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=shops2', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=shops2', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=menu8', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=menu8', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=shops2', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=menu8', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

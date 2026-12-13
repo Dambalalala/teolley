@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=shops2';
-import { clamp, TAU } from './util.js?v=shops2';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=shops2';
+import { C, G, ig, ALL } from './core.js?v=menu8';
+import { clamp, TAU } from './util.js?v=menu8';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=menu8';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -63,10 +63,9 @@ export class Trolley {
     this.mass = P.mass; this.I = { x: P.mass * 0.19 * s * s, y: P.mass * 0.12 * s * s, z: P.mass * 0.13 * s * s };
     this.vis = makeTrolley(vkey); C.scene.add(this.vis.root);
     this.R = new Float64Array(9);
-    this.wheels = TD.wheels.map((w, i) => ({ i, lx: w.x * s, lz: w.z * s, front: w.front, swivel: w.front, contact: false, seen: false, comp: 0, tt: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0, yaw: 0, roll: 0, gone: false, hp: 1 }));
+    this.wheels = TD.wheels.map((w, i) => ({ i, lx: w.x * s, lz: w.z * s, front: w.front, swivel: w.front, contact: false, seen: false, comp: 0, tt: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0, yaw: 0, roll: 0 }));
     // wheel rays start at the wheel's mount and reach Ln to where the wheel just touches; the springs settle a centimetre in
     this.attachY = (TD.pivotH + TD.GY) * s; this.Ln = TD.pivotH * s + 0.01; this.k = P.mass * 9.81 / (4 * 0.01); this.cd = 2 * Math.sqrt(this.k * P.mass / 4);
-    this.hp = { basket: 1, handle: 1 }; // (nothing on it wears out any more; other parts of the game still look)
     this.colliders = new Map();
     this.previousPosition = new T.Vector3(); this.currentPosition = new T.Vector3();
     this.previousRotation = new T.Quaternion(); this.currentRotation = new T.Quaternion();
@@ -167,7 +166,7 @@ export class Trolley {
       const above = ABOVE * s; ray.origin.x = ax + upx * above; ray.origin.y = ay + upy * above; ray.origin.z = az + upz * above;
       const hit = C.phys.castRayAndGetNormal(ray, this.Ln + REACH * s + above, true, undefined, ig(G.TROLLEY, G.GROUND), undefined, b);
       if (!hit) continue;
-      let tt = hit.timeOfImpact - above; const hx0 = ax - upx * tt, hz0 = az - upz * tt; // (measured from the mounting: less than nothing when the ground is above it)
+      let tt = hit.timeOfImpact - above; // (measured from the mounting: less than nothing when the ground is above it)
       const hx = ax - upx * tt, hy = ay - upy * tt, hz = az - upz * tt;
       let nx = hit.normal.x, ny = hit.normal.y, nz = hit.normal.z; if (!(Math.abs(nx) + Math.abs(ny) + Math.abs(nz) > 0.5) || ny < 0.2) { nx = 0; ny = 1; nz = 0; }
       // a kerb: the ground under this wheel has stepped up since a moment ago (measured against where it was lying,
@@ -489,8 +488,6 @@ export class Trolley {
     const b = this.body, S = this.safe || { p: C.world.start, q: { x: 0, y: 0, z: 0, w: 1 } };
     b.setTranslation({ x: S.p.x, y: S.p.y + 0.3, z: S.p.z }, true); b.setRotation(S.q, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
-  hurt() {} // (it used to bend and shed wheels)
-  capacity() { return this.P.cap; }
   // ---------------- after the engine's step ----------------
   post() {
     this.capturePose();
@@ -512,7 +509,7 @@ export class Trolley {
   scanHullPair(other) {
     if (this.hullGround || this.colliders.has(other.handle)) return;
     const info = C.colInfo.get(other.handle);
-    if (info?.kind === 'item' || info?.kind === 'debris') return;
+    if (info?.kind === 'item') return;
     this.hullPairIsGround = info?.kind === 'ground';
     C.phys.contactPair(this.hullCollider, other, this.scanHullManifold);
   }
@@ -537,15 +534,10 @@ export class Trolley {
   pos() { return this.body.translation(); }
   vel() { return this.body.linvel(); }
   speed() { const v = this.body.linvel(); return Math.hypot(v.x, v.y, v.z); }
-  fwd() { this.updR(); return { x: -this.R[2], y: -this.R[5], z: -this.R[8] }; }
   local(x, y, z, out = {}) {
     this.updR(); const p = this.body.translation(), R = this.R;
     out.x = p.x + R[0] * x + R[1] * y + R[2] * z; out.y = p.y + R[3] * x + R[4] * y + R[5] * z; out.z = p.z + R[6] * x + R[7] * y + R[8] * z;
     return out;
   }
-  toLocal(x, y, z, out = {}) {
-    this.updR(); const p = this.body.translation(), R = this.R, dx = x - p.x, dy = y - p.y, dz = z - p.z;
-    out.x = R[0] * dx + R[3] * dy + R[6] * dz; out.y = R[1] * dx + R[4] * dy + R[7] * dz; out.z = R[2] * dx + R[5] * dy + R[8] * dz;
-    return out;
-  }
+
 }

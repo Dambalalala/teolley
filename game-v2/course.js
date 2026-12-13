@@ -1,6 +1,6 @@
-import { C } from './core.js?v=shops2';
-import { Batch, cy } from './util.js?v=shops2';
-import { mats, staticCyl, staticMeshCol } from './terrain.js?v=shops2';
+import { C } from './core.js?v=menu8';
+import { Batch, cy } from './util.js?v=menu8';
+import { mats, staticCyl, staticMeshCol } from './terrain.js?v=menu8';
 
 const T = C.T;
 
@@ -27,7 +27,7 @@ export function signPost(scene, x, y, z, yaw, tex, w, h, postH = 2.4, opts = {})
   return g;
 }
 // The mesh and collider share the ramp profile. The approach follows the grade before curving up to the lip.
-export const rampPower = (length, height, lipDeg) => Math.max(1.05, Math.tan(lipDeg * Math.PI / 180) * length / height);
+const rampPower = (length, height, lipDeg) => Math.max(1.05, Math.tan(lipDeg * Math.PI / 180) * length / height);
 // (batch: draw it into this shared mesh, which is of the right material, and not as a mesh of its own)
 export function addRamp(scene, at, th, w, len, h, mat, name, lipDeg = 28, grade = 0, batch = null) {
   const fx = Math.sin(th), fz = -Math.cos(th), rx = Math.cos(th), rz = Math.sin(th);

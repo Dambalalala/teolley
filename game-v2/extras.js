@@ -1,6 +1,6 @@
-import { C } from './core.js?v=shops2';
-import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=shops2';
-import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=shops2';
+import { C } from './core.js?v=menu8';
+import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=menu8';
+import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=menu8';
 const T = C.T;
 
 // ---------------- speed bump in the Harrisons car park ----------------
@@ -65,7 +65,6 @@ function transporter() {
   // colliders for the cab and the chassis (the deck and sides have their own)
   const box = (v0, v1, h0, h1, hw, name) => { const vm = (v0 + v1) / 2, c = new T.Vector3(0, (h0 + h1) / 2, -vm).applyMatrix4(F); staticBox(c.x, c.y, c.z, hw, (h1 - h0) / 2, (v1 - v0) / 2, -Rm.th, { kind: 'wall', name }, pitch); };
   box(Lt - 3.1, Lt - 0.15, 0, 2.42, 1.18, 'LORRY CAB'); box(8.0, Lt - 3.1, 0, 1.05, 1.15, 'LORRY');
-  W.nearTargets.push({ x: (pr[0] + pf[0]) / 2, z: (pr[2] + pf[2]) / 2, r: 9, kind: 'LORRY', box: { hx: 1.25, hz: Lt / 2, yaw: -Rm.th } });
   const pickup = Lt * 0.65, [x, y, z] = at(pickup, dc + 0.15, hAt(pickup) + 0.92);
   W.pickups.push({ k: 'sausage', x, y, z, reach: 1.08, list: 'bargain' });
 }

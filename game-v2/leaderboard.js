@@ -1,15 +1,15 @@
-// The game's side of the scoreboard. (The server is in /leaderboard, and so are the rules for names, shared by both.)
-import { cleanName, nameProblem } from '../leaderboard/names.js?v=shops2';
-export { cleanName, nameProblem };
+// The game's side of the high scores. (The server is in /leaderboard, and so are the rules for names, shared by both.)
+import { NAME_MAX, cleanName, nameProblem } from '../leaderboard/names.js?v=menu8';
+export { NAME_MAX, cleanName, nameProblem };
 
-// Where the scoreboard lives: Dan's own Cloudflare account, deployed from /leaderboard in this repository.
+// Where the high scores live: Dan's own Cloudflare account, deployed from /leaderboard in this repository.
 const ENDPOINT = 'https://trolley-scoreboard.tide8edit.workers.dev/v1/scores';
 const STORAGE = 'trolley-player-v1';
 const KEY = /^[0-9a-f]{64}$/;
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 
 // The player, as kept in this browser: a name ('' for none) and a private key made up here the first time, which is
-// how the scoreboard tells one player's runs from another's.
+// how the high scores tell one player's runs from another's.
 export function readPlayer() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE));
@@ -32,8 +32,8 @@ export function runId() {
   const h = hex(b); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-const SAYS = { invalid_name: 'Pick another name.', invalid_score: "This run can't go on the board.", slow_down: 'Too many at once. Try again in a minute.' };
-// The board (the top few, and the player's own place if further down), after posting a run to it if one is given.
+const SAYS = { invalid_name: 'Pick another name.', invalid_score: "This score can't go up.", slow_down: 'Too many at once. Try again in a minute.' };
+// The high scores (the top few, and the player's own place if further down), after posting a run if one is given.
 // If that fails the error's message is what to tell the player, and its code says which kind of failure it was.
 export async function getBoard(player, run, top = 5) {
   const url = new URL(ENDPOINT), headers = {};
@@ -51,7 +51,7 @@ export async function getBoard(player, run, top = 5) {
     } catch (e) { response = null; }
     if (response?.ok && Array.isArray(data.entries)) return data.entries;
     const code = response ? data.error || 'unavailable' : 'offline';
-    throw Object.assign(new Error(SAYS[code] || "Couldn't reach the scoreboard."), { code });
+    throw Object.assign(new Error(SAYS[code] || "Couldn't reach the high scores."), { code });
   } finally {
     clearTimeout(timer);
   }

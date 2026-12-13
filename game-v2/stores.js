@@ -1,7 +1,7 @@
-import { C } from './core.js?v=shops2';
-import { Batch, GEO, FM, frame, bx, cy, rng, tbox } from './util.js?v=shops2';
-import { FONT, textFit } from './textures.js?v=shops2';
-import { sb, staticBox, staticCyl } from './world.js?v=shops2';
+import { C } from './core.js?v=menu8';
+import { Batch, GEO, FM, frame, bx, cy, rng, tbox } from './util.js?v=menu8';
+import { FONT, textFit } from './textures.js?v=menu8';
+import { sb, staticBox, staticCyl } from './world.js?v=menu8';
 
 // The supermarkets: Harrisons at the top of the hill, where the trolley is found, and Spendwells at the bottom, where
 // it goes back. Each is a big shed, built the way they are: a brick plinth with the walls above it, a canopy on thin

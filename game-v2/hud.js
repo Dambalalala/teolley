@@ -1,5 +1,5 @@
-import { C } from './core.js?v=shops2';
-import { clamp, fmt, TURN, TAU } from './util.js?v=shops2';
+import { C } from './core.js?v=menu8';
+import { clamp, fmt, TURN, TAU } from './util.js?v=menu8';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -13,7 +13,7 @@ const RING = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 
 const INK = '#0d0f12', PAPER = '#f6f2e7';
 
 export class HUD {
-  constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d'); this.w = 1; this.h = 1; this.dpr = 1; this.grads = new Map(); this.widths = new Map(); this.elapsed = 0; this.visible = false; this.spin = 0; this.badge = null;
+  constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d'); this.w = 1; this.h = 1; this.dpr = 1; this.grads = new Map(); this.widths = new Map(); this.elapsed = 0; this.visible = false; this.live = false; this.spin = 0; this.badge = null; this.logo = null;
     this.motion = matchMedia('(prefers-reduced-motion: reduce)');
   }
   resize(w, h) {
@@ -56,17 +56,16 @@ export class HUD {
   // the biggest of the given sizes that fits
   fit(t, maxW, sizes, face) { const g = this.g; for (const s of sizes) { g.font = `${s}px ${FACE[face]}`; if (this.measure(t) <= maxW) return s; } return sizes[sizes.length - 1]; }
   rect(x, y, w, h) { const s = v => this.snap(v); this.g.fillRect(s(x), s(y), s(x + w) - s(x), s(y + h) - s(y)); }
-  // a line drawn as a staircase of square pixels, and a filled pixel disc
-  pxLine(x0, y0, x1, y1, t) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / t)); for (let i = 0; i <= n; i++) this.rect(x0 + (x1 - x0) * i / n - t / 2, y0 + (y1 - y0) * i / n - t / 2, t, t); }
-  pxDisc(cx, cy, r, p = 2) { for (let y = -r; y < r; y += p) { const hw = Math.round(Math.sqrt(Math.max(0, r * r - (y + p / 2) * (y + p / 2))) / p) * p; if (hw > 0) this.rect(cx - hw, cy + y, hw * 2, p); } }
   draw(dt) {
     const g = this.g, G = C.game, W = this.w, H = this.h, st = G.state;
     // (gone the moment a run ends without the trolley going back: none of it counts, and a card says so)
     const visible = !G.paused && !C.gate && (st === 'push' || st === 'run' || (st === 'over' && G.run.end === 'returned'));
+    const logo = visible ? null : C.ui.logoRect(), live = visible || !!logo; // (logo: on the menu, the game's name in gold)
     this.elapsed += dt; this.spin += dt;
-    if (visible === this.visible && (!visible || (dt > 0 && this.elapsed < 1 / 30))) return;
-    this.visible = visible; this.elapsed %= 1 / 30;
+    if (live === this.live && (!live || (dt > 0 && this.elapsed < 1 / 30))) return;
+    this.live = live; this.visible = visible; this.elapsed %= 1 / 30;
     g.clearRect(0, 0, W, H);
+    if (logo) return this.menuLogo(logo);
     if (!visible) return;
     const [top, right, bottom, left] = this.insets;
     const R = G.run, tr = C.trolley, small = W < 640, narrow = W < 520, pad = small ? 12 : 16;
@@ -106,7 +105,6 @@ export class HUD {
       this.text(`${fmt(cb.base)} × ${cb.mult}`, mid, cy + (small ? 30 : 38), 'd', comboSize, null, 'center', { metal: GOLD });
       const tw = Math.min(160, W * 0.3), by = cy + (small ? 52 : 64); g.fillStyle = 'rgba(22,22,26,.5)'; this.rect(mid - tw / 2, by, tw, 4); g.fillStyle = '#f26a1b'; this.rect(mid - tw / 2, by, tw * clamp(cb.timer / 3, 0, 1), 4);
     } else if (G.bankPop) { g.globalAlpha = clamp(2 - G.bankPop.t, 0, 1); this.text('+' + fmt(G.bankPop.v), mid, cy + 24 - Math.round(G.bankPop.t * 12), 'd', small ? 24 : 40, null, 'center', { metal: GOLD }); g.globalAlpha = 1; }
-    else if (G.lostPop) { g.globalAlpha = clamp(1.8 - G.lostPop.t, 0, 1); this.text('COMBO LOST  -' + fmt(G.lostPop.v), mid, cy + 10, 'l', 16, '#ff8a7a', 'center', { bold: true }); g.globalAlpha = 1; }
     // trick names (actual tricks only)
     if (G.pops.length && !C.touch) {
       const p = G.pops[G.pops.length - 1], a = p.t > 0.9 ? clamp((1.3 - p.t) / 0.4, 0, 1) : 1, big = p.t < 0.1 ? 8 : 0;
@@ -142,9 +140,21 @@ export class HUD {
     g.font = `16px ${FACE.d}`; const size = this.measure(name) <= maxW ? 16 : 8;
     const key = `${name}|${size}|${this.dpr}`;
     if (this.badge?.key !== key) this.badge = { key, ...this.metalImage(name, size, GOLD) };
-    const { img, w, h } = this.badge, d = this.dpr;
-    const cx = W - right - 8 - w / 2, cy = top + 8 + 44 + 12 + h / 2;
-    const turn = this.motion.matches ? 0 : this.spin * TAU / TURN; // (a turn every TURN seconds, like a trolley on its stand)
+    this.turning(this.badge, W - right - 8 - this.badge.w / 2, top + 8 + 44 + 12 + this.badge.h / 2);
+  }
+  // TROLLEY, in gold, as big as fits the place the menu leaves for it (in whole steps of 8, as all the lettering is)
+  menuLogo(r) {
+    const g = this.g; let size = Math.max(8, Math.floor(r.height / 1.5 / 8) * 8);
+    g.font = `${size}px ${FACE.d}`; while (size > 8 && this.measure('TROLLEY') + 3 * size / 8 > r.width) { size -= 8; g.font = `${size}px ${FACE.d}`; }
+    const key = `TROLLEY|${size}|${this.dpr}`;
+    if (this.logo?.key !== key) this.logo = { key, ...this.metalImage('TROLLEY', size, GOLD) };
+    this.turning(this.logo, r.left + r.width / 2, r.top + r.height / 2);
+  }
+  // Lettering turning about its upright, as a sign on a post does: a turn every TURN seconds, like a trolley on its
+  // stand. It is drawn in strips, each where it is now and as tall as it looks from there.
+  turning(badge, cx, cy) {
+    const g = this.g, { img, w, h } = badge, d = this.dpr;
+    const turn = this.motion.matches ? 0 : this.spin * TAU / TURN;
     const c = Math.cos(turn), s = Math.sin(turn), back = c < 0, D = Math.max(220, w * 2.5), N = Math.max(12, Math.min(48, Math.round(w / 3)));
     if (Math.abs(c) > 0.999) { g.drawImage(img, this.snap(cx - w / 2), this.snap(cy - h / 2), w, h); return; }
     for (let i = 0; i < N; i++) {

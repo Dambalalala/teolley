@@ -1,19 +1,19 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=shops2';
-import { TAU, TURN } from './util.js?v=shops2';
-import { buildTextures, TX } from './textures.js?v=shops2';
-import { flushStatics, mats } from './terrain.js?v=shops2';
-import { FX } from './fx.js?v=shops2';
-import { Props } from './props.js?v=shops2';
-import { Shopping } from './shopping.js?v=shops2';
-import { Audio } from './audio.js?v=shops2';
-import { Game, LEVELS } from './game.js?v=shops2';
-import { Input } from './input.js?v=shops2';
-import { Cam } from './camera.js?v=shops2';
-import { HUD } from './hud.js?v=shops2';
-import { UI } from './ui.js?v=shops2';
-import { Select } from './select.js?v=shops2';
-import { makeContactShadow } from './shadows.js?v=shops2';
+import { C } from './core.js?v=menu8';
+import { TAU, TURN } from './util.js?v=menu8';
+import { buildTextures, TX } from './textures.js?v=menu8';
+import { flushStatics, mats } from './terrain.js?v=menu8';
+import { FX } from './fx.js?v=menu8';
+import { Props } from './props.js?v=menu8';
+import { Shopping } from './shopping.js?v=menu8';
+import { Audio } from './audio.js?v=menu8';
+import { Game, LEVELS } from './game.js?v=menu8';
+import { Input } from './input.js?v=menu8';
+import { Cam } from './camera.js?v=menu8';
+import { HUD } from './hud.js?v=menu8';
+import { UI } from './ui.js?v=menu8';
+import { Select } from './select.js?v=menu8';
+import { makeContactShadow } from './shadows.js?v=menu8';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -140,7 +140,7 @@ async function boot() {
 
   C.loadLevel = async (id, go = false) => {
     const game = C.game, level = LEVELS.find(option => option.id === id);
-    if (!level || !game.save.levels[id].unlocked || game.state === 'loading') return;
+    if (!level || game.state === 'loading') return;
     if (scene && level === game.level) { game.toMenu('select'); return; }
     game.state = 'loading'; C.ui.show('loading'); $('loading').classList.remove('hidden');
     try {
@@ -198,7 +198,7 @@ async function boot() {
   let width = 0, height = 0, pixelRatio = 0, quality = 1, frameTime = 16.7, qualityTime = 0, resizePending = false;
   let last = 0, acc = 0, gameAcc = 0, audioAcc = 0, contextLost = false, dirty = true, menuDt = 0, odd = false;
   C.pace = { frames: 0, time: 0, slow: 0 };
-  const bufferSize = new T.Vector2(), roadPosition = {}, road = {}, audioState = {}, sparkPoint = {};
+  const bufferSize = new T.Vector2(), roadPosition = {}, road = {}, audioState = {};
   function resize() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
     // on a phone the thumb pads sit where thumbs are: well up from the bottom edge when it is held upright, a little in landscape
@@ -328,7 +328,7 @@ async function boot() {
   });
   function step(dtR) {
     const game = C.game;
-    if (!scene || game.paused || game.state === 'loading' || game.state === 'results') return;
+    if (!scene || game.paused || game.state === 'loading') return;
     if (game.state === 'select') {
       C.props.update(dtR, C.time, false);
       return;
@@ -336,7 +336,7 @@ async function boot() {
 
     game.slowmo = Math.max(0, game.slowmo - dtR);
     acc = Math.min(MAX_STEPS * DT, acc + dtR * (game.slowmo > 0 ? 0.35 : 1));
-    for (let i = 0; i < MAX_STEPS && acc >= DT && game.state !== 'results'; i++) {
+    for (let i = 0; i < MAX_STEPS && acc >= DT; i++) {
       C.props.stepBus(DT);
       C.trolley.step(DT, C.input.sample(), C.time);
       stepPhysics();
@@ -368,7 +368,7 @@ async function boot() {
   function render(dtR) {
     if (!scene || !C.trolley) return;
     const tr = C.trolley, game = C.game;
-    const frozen = game.paused || game.state === 'results';
+    const frozen = game.paused;
     const drawDt = frozen ? 0 : dtR;
     const snap = camera.userData.snap;
     const blend = snap ? 1 : acc / DT;
@@ -448,7 +448,7 @@ async function boot() {
   // Expose automation tools only when explicitly enabled.
   if (!new URLSearchParams(window.location.search).has('debug')) return;
   window.__trolley = {
-    get: () => { const tr = C.trolley; if (!tr) return { state: C.game.state }; const p = tr.pos(), v = tr.vel(), L = C.world.locate(p.x, p.z, {}); return { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, speed: tr.speed(), mph: tr.speed() * 2.237, s: L.s, d: L.d, up: tr.up, wheels: tr.nWheels, touching: tr.touching, state: C.game.state, score: C.game.run.score + C.game.run.taskPts, combo: C.game.combo.list.map(e => e.name), mult: C.game.combo.mult, basket: C.shopping.inBasket().length, hp: { b: tr.hp.basket, h: tr.hp.handle, w: tr.wheels.map(w => +w.hp.toFixed(2)) }, end: C.game.run.end, msgs: C.game.msgs.map(m => m.text), broken: C.game.run.broken, near: C.game.run.nearMisses, air: tr.airT, time: C.game.run.time, dist: C.game.run.dist }; },
+    get: () => { const tr = C.trolley; if (!tr) return { state: C.game.state }; const p = tr.pos(), v = tr.vel(), L = C.world.locate(p.x, p.z, {}); return { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, speed: tr.speed(), mph: tr.speed() * 2.237, s: L.s, d: L.d, up: tr.up, wheels: tr.nWheels, touching: tr.touching, state: C.game.state, score: C.game.run.score + C.game.run.taskPts, combo: C.game.combo.list.map(e => e.name), mult: C.game.combo.mult, basket: C.shopping.inBasket().length, end: C.game.run.end, msgs: C.game.msgs.map(m => m.text), air: tr.airT, time: C.game.run.time }; },
     keys: k => { if (C.gate) { C.gate = false; C.armed = true; $('tap').classList.add('hidden'); C.ui.refreshTouch(); } for (const n of ['push', 'brake', 'left', 'right']) C.input.k[n] = !!(k && k[n]); if (k && k.hop) C.input.hopQ = true; if (k && k.tap) C.input.pushQ = true; }, // (the tools are through the gate)
     start: () => C.game.startRun(),
     load: async id => { await C.booting; return C.loadLevel(id); }, // (after the first load, which the page does by itself)

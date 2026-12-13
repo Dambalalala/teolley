@@ -1,9 +1,9 @@
-import { C } from './core.js?v=shops2';
-import { clamp, lerp, angDiff } from './util.js?v=shops2';
-import { ITEMS, VARIANTS } from './models.js?v=shops2';
-import { Trolley } from './trolley.js?v=shops2';
+import { C } from './core.js?v=menu8';
+import { clamp, lerp, angDiff } from './util.js?v=menu8';
+import { ITEMS, VARIANTS } from './models.js?v=menu8';
+import { Trolley } from './trolley.js?v=menu8';
 
-import { grumbleton } from './levels/grumbleton.js?v=shops2';
+import { grumbleton } from './levels/grumbleton.js?v=menu8';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -20,7 +20,7 @@ function trickName(halfSpins, flips, back, fakie) {
   return (fakie ? 'FAKIE ' : '') + name;
 }
 const BIG_COMBO = 15000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for
-const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });
+const levelProgress = () => ({ best: 0, goals: {}, runs: 0 });
 // How each trolley is earned: a score in one run (one where the trolley went back). Dave is yours from the start.
 export const UNLOCKS = {
   pensioner: 40000,
@@ -30,7 +30,7 @@ export const UNLOCKS = {
 export class Game {
   constructor() {
     this.state = 'start'; this.paused = false; this.level = null;
-    const levels = Object.fromEntries(LEVELS.map(level => [level.id, levelProgress(!level.requires)]));
+    const levels = Object.fromEntries(LEVELS.map(level => [level.id, levelProgress()]));
     this.save = { unlocked: { dave: true }, sel: 'dave', muted: false, levels };
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
@@ -47,12 +47,11 @@ export class Game {
           if (Object.hasOwn(VARIANTS, previous.selected)) progress.selected = previous.selected;
           for (const task of level.goals) if (previous.goals?.[task.id] === true) progress.goals[task.id] = true;
         }
-        this.updateLevelUnlocks(); this.refreshUnlocks();
+        this.refreshUnlocks();
       }
     } catch (e) { /* Storage may be unavailable in embedded browsers. */ }
     // ?all on the address opens every level and trolley for this visit only (for trying things out); nothing extra is saved
     this.open = new URLSearchParams(window.location.search).has('all');
-    if (this.open) for (const level of LEVELS) levels[level.id].unlocked = true;
     this.msgs = []; this.pops = []; this.shake = 0; this.flash = 0;
     this.roadPosition = {}; this.lastPos = {}; this.scrapePoint = {};
     this.onContactForce = this.onContactForce.bind(this);
@@ -62,12 +61,6 @@ export class Game {
   get progress() { return this.save.levels[this.level.id]; }
   get bestScore() { return Math.max(...LEVELS.map(level => this.save.levels[level.id].best)); }
   persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (e) {} }
-  updateLevelUnlocks() {
-    for (const level of LEVELS) if (level.requires) {
-      const { level: other, goals } = level.requires;
-      if (Object.keys(this.save.levels[other].goals).length >= goals) this.save.levels[level.id].unlocked = true;
-    }
-  }
   canUseTrolley(key) { return this.open || this.save.unlocked[key] === true; }
   // anything newly earned (returns the keys)
   refreshUnlocks() {
@@ -83,11 +76,10 @@ export class Game {
     const selected = this.progress.selected ?? this.save.sel;
     return this.canUseTrolley(selected) ? selected : 'dave';
   }
-  hasTrolleyChoice() { return true; }
   resetRun() {
-    this.run = { got: {}, done: {}, doneOrder: [], goalCounts: {}, cones: 0, score: 0, taskPts: 0, time: 0, dist: 0, maxSpeed: 0, maxMph: 0, items: {}, lost: 0, broken: 0, brokenBy: {}, peds: 0, wheels: 0, bestCombo: 0, airMax: 0, tricks: 0, ducks: false, end: null, flags: {}, speedCam: false };
+    this.run = { got: {}, done: {}, goalCounts: {}, score: 0, taskPts: 0, time: 0, end: null, speedCam: false };
     this.combo = { list: [], base: 0, mult: 0, timer: 0, live: {} };
-    this.collectTimes = []; this.chain = { n: 0, t: -9 }; this.lastHit = { t: -9, x: 0, z: 0 };
+    this.collectTimes = []; this.lastHit = { t: -9, x: 0, z: 0 };
     this.stillT = 0; this.tiltT = 0; this.wetT = 0; this.wetN = 0; this.overT = 0; this.trail = []; this.trailT = 0;
     this.air = null; this.twoT = 0; this.scrapeT = 0; this.hasLastPos = false; this.pushT = 0;
   }
@@ -103,13 +95,12 @@ export class Game {
     R.done[id] = true;
     if (!this.progress.goals[id]) {
       this.progress.goals[id] = true;
-      this.updateLevelUnlocks();
       this.persist();
     }
-    R.taskPts += task.pts; R.doneOrder.push(id);
+    R.taskPts += task.pts;
     C.audio.sfx('kaching');
     // (no message for a trick, which the combo line has already named, nor while the trolley is being put away, which says it better)
-    if (this.state !== 'results' && !task.quiet && !(C.trolley && C.trolley.parking)) this.say(task.short, { kind: 'cheer', dur: id === 'return' ? 3 : 2 });
+    if (!task.quiet && !(C.trolley && C.trolley.parking)) this.say(task.short, { kind: 'cheer', dur: id === 'return' ? 3 : 2 });
   }
   goalCount(id) {
     const goal = this.level.goals.find(task => task.id === id);
@@ -137,19 +128,18 @@ export class Game {
   endLive(key) { delete this.combo.live[key]; }
   bank(playSound = true) {
     const C2 = this.combo; if (!C2.list.length) return; const tot = Math.round(C2.base * C2.mult);
-    this.run.score += tot; this.run.bestCombo = Math.max(this.run.bestCombo, tot); this.run.tricks += C2.list.length;
+    this.run.score += tot;
     if (tot >= BIG_COMBO) this.task('combo', true);
     this.bankPop = { v: tot, mult: C2.mult, t: 0 };
     if (playSound) C.audio.sfx('kaching');
     this.combo = { list: [], base: 0, mult: 0, timer: 0, live: {} };
   }
-  loseCombo() { const C2 = this.combo; if (C2.list.length) { this.lostPop = { v: Math.round(C2.base * C2.mult), t: 0 }; C.audio.sfx('sting'); } this.combo = { list: [], base: 0, mult: 0, timer: 0, live: {} }; }
   // ---------- events from the world ----------
   ev(type, d) {
     const R = this.run, active = this.state === 'run' || this.state === 'push';
     switch (type) {
       case 'collect': {
-        const I = ITEMS[d.k]; R.items[d.k] = (R.items[d.k] || 0) + 1;
+        const I = ITEMS[d.k];
         C.audio.sfx(I.bargain ? 'beep2' : 'beep');
         this.addCombo(I.name, I.pts); if (active) this.listTick(d.k);
         if (I.goal) this.task(I.goal);
@@ -187,7 +177,7 @@ export class Game {
       if (ts <= 1.2) return;
       if (C.props.knock(p, ts, tv)) this.broke(p, ts); else this.sfxFor(p.type, ts);
     }
-    else if ((pp = pair('trolley', 'ped'))) { const pd = pp[1].ped; if (ts > 1.6 && C.props.hitPed(pd, tv)) { this.run.peds++; this.task('lollipop'); } }
+    else if ((pp = pair('trolley', 'ped'))) { const pd = pp[1].ped; if (ts > 1.6 && C.props.hitPed(pd, tv)) this.task('lollipop'); }
     else if ((pp = pair('prop', 'prop'))) { const a = pp[0].prop, b = pp[1].prop; const moving = p => !p.body.isFixed() && !p.body.isSleeping() && (C.time - p.hitT < 3); const src = moving(a) ? a : moving(b) ? b : null, dst = src === a ? b : a; if (src && dst && !dst.hit) { const v = src.body.linvel(), rs = Math.hypot(v.x, v.y, v.z); if (rs > 1.5 && C.props.knock(dst, rs, v)) { this.broke(dst, rs, true); } } }
   }
   grazeCones(from, to, velocity, speed, scale) {
@@ -207,13 +197,9 @@ export class Game {
     }
   }
   sfxFor(type, sp) { const k = clamp(sp / 8, 0.3, 1.2); if (type === 'bin') C.audio.sfx('bonk', k); else if (type === 'cone') C.audio.sfx('thwop', k); else C.audio.sfx('thud', k * 0.7); }
-  broke(p, sp, chain) {
-    const R = this.run; R.broken++; R.brokenBy[p.S.name] = (R.brokenBy[p.S.name] || 0) + 1;
+  broke(p, sp) {
     this.sfxFor(p.type, sp);
-    const t = C.time; if (t - this.chain.t < 1.5) this.chain.n++; else this.chain.n = 1; this.chain.t = t;
-    if (this.state === 'run' || this.state === 'push') {
-      if (p.type === 'cone') { R.cones++; this.goalCount('cones'); }
-    }
+    if (p.type === 'cone' && (this.state === 'run' || this.state === 'push')) this.goalCount('cones');
   }
   trolleyImpact(mine, other, F, mh, oh) {
     if (other.kind === 'item') return;
@@ -237,7 +223,7 @@ export class Game {
     const active = this.state === 'run' || this.state === 'push';
     if (!active) return;
     // run hard into something solid and that is the end of it (tr.knock: how much speed it has just had taken off it)
-    if (kind !== 'prop' && kind !== 'ped' && kind !== 'debris' && tr.knock > 6.5 && !tr.wreck && !tr.submerged) tr.crash('hit');
+    if (kind !== 'prop' && kind !== 'ped' && tr.knock > 6.5 && !tr.wreck && !tr.submerged) tr.crash('hit');
     if (kind === 'car' && F > F0 * 0.5) C.props.alarm(other.car);
     if ((kind === 'sign' || kind === 'pole') && F > F0 * 0.4) { if (other.wob != null) C.props.wobble(other.wob, sp * 0.5); }
   }
@@ -247,7 +233,6 @@ export class Game {
     const msg = this.msgs[0]; if (msg) { msg.t += dt; if (msg.t > msg.dur) this.msgs.shift(); }
     for (let i = this.pops.length - 1; i >= 0; i--) { this.pops[i].t += dt; if (this.pops[i].t > 1.3) this.pops.splice(i, 1); }
     if (this.bankPop) { this.bankPop.t += dt; if (this.bankPop.t > 2) this.bankPop = null; }
-    if (this.lostPop) { this.lostPop.t += dt; if (this.lostPop.t > 1.8) this.lostPop = null; }
     this.shake = Math.max(0, this.shake - dt * 1.8); this.flash = Math.max(0, this.flash - dt * 3);
     if (this.state !== 'push' && this.state !== 'run' && this.state !== 'over') return;
     const R = this.run, p = tr.pos(), v = tr.vel(), sp = Math.hypot(v.x, v.y, v.z), mph = sp * 2.237, W = C.world;
@@ -263,9 +248,7 @@ export class Game {
     if (this.state === 'push') { this.pushT -= dt; if (this.pushT <= 0 || (W.carParkCamera && p.z < 4)) this.beginRun(); }
     if (this.state === 'run') R.time += dt;
     this.grazeCones(this.hasLastPos ? this.lastPos : p, p, v, sp, tr.s);
-    if (this.hasLastPos) { const d = Math.hypot(p.x - this.lastPos.x, p.z - this.lastPos.z); if (d < 5) R.dist += d; }
     this.lastPos.x = p.x; this.lastPos.y = p.y; this.lastPos.z = p.z; this.hasLastPos = true;
-    R.maxSpeed = Math.max(R.maxSpeed, sp); R.maxMph = Math.max(R.maxMph, mph);
     // where are we on the hill?
     const L = W.locate(p.x, p.z, this.roadPosition), s = L.s;
     // speed
@@ -295,10 +278,8 @@ export class Game {
       for (const w of tr.wheels) if (!w.swivel && w.contact && Math.random() < 0.55) C.fx.emit('spark', w.px, w.py + 0.03, w.pz, -v.x * 0.15, 1.2, -v.z * 0.15, 2, 1.6);
       if (Math.random() < 0.25) C.fx.emit('dust', p.x, p.y - 0.4 * tr.s, p.z, 0, 0.4, 0, 1, 1);
     } else if (this.combo.live.slide) { const e = this.combo.live.slide; this.endLive('slide'); if (e.pts >= 100) { this.pop(e.name, { trick: true }); C.audio.sfx('trick'); } }
-    // near misses with parked cars, posts, the bus
     // combo timer
     if (this.combo.list.length && !this.air) { this.combo.timer -= dt; if (this.combo.timer <= 0) this.bank(); }
-    if (this.combo.live.chain && t - this.chain.t > 1.5) this.endLive('chain');
     if (this.combo.live.spree && (!this.collectTimes.length || t - this.collectTimes[this.collectTimes.length - 1] > 4.5)) this.endLive('spree');
     // run endings
     { const bay = W.finishes?.find(f => p.y < (f.y ?? 0) + 3 && Math.abs(p.x - f.x) < f.hx && Math.abs(p.z - f.z) < f.hz); if (bay) return this.endRun('returned', bay); }
@@ -323,7 +304,6 @@ export class Game {
   }
   land(a, tr, v) {
     const p = tr.pos(), L = tr.landing || {}; if (a.t < 0.35) return;
-    const R = this.run; R.airMax = Math.max(R.airMax, a.t);
     // (a turn done in a hop is small beer next to one off a ramp: it can be done all day on the flat, so it pays
     // little, adds nothing to the multiplier and earns no landing bonus)
     const hop = a.t < 0.55;
@@ -335,25 +315,29 @@ export class Game {
     else { const odd = !!L.fakie !== !!a.fakie; halfSpins = Math.round(turned); if ((halfSpins % 2 === 1) !== odd) halfSpins += turned >= halfSpins || halfSpins === 0 ? 1 : -1; }
     const flips = Math.floor((Math.abs(a.pitch) + 0.9) / (Math.PI * 2)), rolls = Math.floor((Math.abs(a.roll) + 0.9) / (Math.PI * 2));
     const dist = Math.hypot(p.x - a.x0, p.z - a.z0), far = dist > 9 ? Math.round(dist) : 0;
-    if (a.t > 0.52) this.addCombo((a.t > 1.2 ? 'BIG AIR' : 'AIR') + (far ? ` ${far} M` : ''), Math.round(120 * a.t + 60 * a.t * a.t + (a.maxH > 4 ? a.maxH * 40 : 0) + far * 14), { trick: a.t > 1.2 });
-    else if (far) this.addCombo(`${far} M`, far * 14);
-    // A spin and a flip in the same jump are one trick with one name (see trickName, at the top).
-    let tricks = 0;
+    // What the jump itself is worth: the time in the air, how high it went and how far.
+    const air = a.t > 0.52 ? Math.round(120 * a.t + 60 * a.t * a.t + (a.maxH > 4 ? a.maxH * 40 : 0) + far * 14) : far * 14;
+    // The tricks done in it, by name. A spin and a flip in the same jump are one trick with one name (see trickName,
+    // at the top). A jump with none is a TROLLEY HOP; one with tricks is just the tricks, with the jump's worth in them.
+    const tricks = [];
     if (halfSpins || flips) {
-      const back = a.fakie ? a.pitch < 0 : a.pitch > 0, name = trickName(halfSpins, flips, back, a.fakie);
+      const back = a.fakie ? a.pitch < 0 : a.pitch > 0, both = halfSpins && flips;
       // (a big move: two whole turns or more, a spin and a flip at once, or two flips. The combo line keeps it in gold.)
-      const big = !hop && (halfSpins >= 4 || (flips > 0 && halfSpins > 0) || flips >= 2);
-      const pts = 260 * Math.pow(halfSpins, 1.5) * (hop ? 0.4 : 1) + 900 * Math.pow(flips, 1.6);
-      tricks = (halfSpins ? 1 : 0) + (flips ? 1 : 0);
-      this.addCombo(name, Math.round(pts * (tricks > 1 ? 1.15 : 1) * (a.fakie ? 1.1 : 1)), { trick: true, flat: hop && !flips, big });
-      if (tricks > 1) this.combo.mult += 1; // (two tricks' worth)
+      const big = !hop && (halfSpins >= 4 || both || flips >= 2);
+      const pts = (260 * Math.pow(halfSpins, 1.5) * (hop ? 0.4 : 1) + 900 * Math.pow(flips, 1.6)) * (both ? 1.15 : 1) * (a.fakie ? 1.1 : 1);
+      tricks.push([trickName(halfSpins, flips, back, a.fakie), pts, { trick: true, flat: hop && !flips, big }]);
       if (flips) this.task('flip');
       if (halfSpins >= 2 && !hop) this.task('spin');
     }
-    if (rolls >= 1) { tricks++; this.addCombo('BARREL ROLL', 1100 * rolls, { trick: true }); }
+    if (rolls >= 1) tricks.push(['BARREL ROLL', 1100 * rolls, { trick: true }]);
     // the bus: over the top of it, or down on its roof
-    if (tr.onBus) this.addCombo('TOP DECK', 1500, { trick: true, big: true });
-    else if (a.bus) this.addCombo('OVER THE BUS', 2500, { trick: true, big: true });
+    if (tr.onBus) tricks.push(['TOP DECK', 1500, { trick: true, big: true }]);
+    else if (a.bus) tricks.push(['OVER THE BUS', 2500, { trick: true, big: true }]);
+    const jump = a.t > 0.52 || far > 0, named = tricks.length > 0;
+    if (named) tricks[0][1] += air; else if (jump) tricks.push(['TROLLEY HOP', air, { trick: a.t > 1.2 }]);
+    for (const [name, pts, o] of tricks) this.addCombo(name, Math.round(pts), o);
+    // (on the multiplier, a spin and a flip at once count as two tricks, and the jump a trick was done off as one more)
+    if (named && this.combo.list.length) this.combo.mult += (halfSpins && flips ? 1 : 0) + (jump ? 1 : 0);
     C.audio.sfx('land', clamp(a.t / 1.5, 0.3, 1.2)); this.shake = Math.max(this.shake, Math.min(0.6, a.t * 0.25));
     const q = tr.pos(); C.fx.emit('dust', q.x, q.y - 0.4 * tr.s, q.z, 0, 0.3, 0, 8, 1.2);
   }
@@ -388,7 +372,7 @@ export class Game {
     this.newList();
     C.audio.init(); C.audio.newRun(this.run ? this.run.time : 99); // a song for the run
     C.select.close(false); this.ensureTrolley(); this.resetWorld(); this.resetRun();
-    this.msgs = []; this.pops = []; this.bankPop = null; this.lostPop = null;
+    this.msgs = []; this.pops = []; this.bankPop = null;
     this.state = 'push'; this.pushT = C.world.carParkCamera ? Infinity : 2.4; this.paused = false; this.slowmo = 0; // (the clock starts as the trolley leaves the car park, however long it waits there)
     if (C.pace) { C.pace.frames = 0; C.pace.time = 0; C.pace.slow = 0; }
     C.ui.show('hud');
@@ -419,22 +403,23 @@ export class Game {
       this.overT = why === 'stopped' ? 0.6 : why === 'pond' ? 0.9 : 0.5; // (a moment to see it go wrong, then the card: about a second and a half for a crash, which is slowed down)
     }
   }
+  // the end of a run that didn't go back: the menu, which says why
   showOver() {
     if (this.overShown) return; this.overShown = true;
     C.audio.alarm(false); this.persist();
-    C.ui.over(this.run.end);
+    C.ui.home({ end: this.run.end });
   }
   returned() { const R = this.run; if (R.done.return) return; this.task('return'); if (R.time <= EXPRESS) this.task('express', true); }
+  // the end of a run that went back: the menu, with the run and its place on the high scores
   showResults() {
-    if (this.state === 'results') return;
-    const R = this.run; this.state = 'results'; C.audio.alarm(false);
+    if (this.overShown) return; this.overShown = true;
+    const R = this.run; C.audio.alarm(false);
     // the bill: tricks and shopping, what is still in the basket counting double, and the challenges ticked
     const total = R.score + (R.basketPts ?? 0) * 2 + this.level.goals.reduce((sum, task) => sum + (R.done[task.id] ? task.pts : 0), 0);
     const progress = this.progress, newBest = total > progress.best;
     if (newBest) progress.best = total;
     const unlocked = this.refreshUnlocks().map(key => VARIANTS[key].name);
     this.persist();
-    C.ui.receipt({ R, total, newBest, best: progress.best, unlocked });
-    C.ui.show('results');
+    C.ui.home({ end: 'returned', time: R.time, total, newBest, best: progress.best, unlocked });
   }
 }

@@ -1,8 +1,8 @@
-import { C } from './core.js?v=shops2';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=shops2';
-import { TX, ctex } from './textures.js?v=shops2';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=shops2';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=shops2';
+import { C } from './core.js?v=menu8';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=menu8';
+import { TX, ctex } from './textures.js?v=menu8';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=menu8';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=menu8';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -18,7 +18,7 @@ const kerbHeight = s => lerp(0.018, KERB, sstep(1.6, 3.2, Math.abs(s - ZEBRA_S))
 const makeWorld = () => ({
   KERB, PAVE,
   bumps: [72, 136, 226, 516, 652],
-  nearTargets: [], pickups: [],
+  posts: [], pickups: [], // posts: where the lamp posts and the beacons stand, which a bin is not put against
   houses: { L: [[8, 372], [486, 738]], R: [[8, 296], [490, 738]] },
 });
 export let W;
@@ -378,7 +378,7 @@ function buildBottom(scene) {
   const wtex = TX.water; wtex.repeat.set(span / 4, wide / 4);
   const water = new T.Mesh(wg, new T.MeshLambertMaterial({ map: wtex, transparent: true, opacity: 0.86, color: 0xbfe0dc }));
   const pc = botToWorld(POND.lx, POND.lf); water.position.set(pc.x, POND.water, pc.z); scene.add(water);
-  W.water = water; W.pondCentre = { x: pc.x, z: pc.z };
+  W.water = water;
 }
 
 // ============ top car park ============
@@ -422,7 +422,6 @@ function buildBackdrop(scene) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
   const g2 = g.toNonIndexed(); g2.computeVertexNormals();
   const m = new T.Mesh(g2, new T.MeshLambertMaterial({ vertexColors: true })); m.userData.background = true; scene.add(m);
-  W.backdropH = heightAt;
   const r = rng(31);
   // church with a spire, a gasholder and some wind turbines on the far hills
   const BB = sb('bg-landmarks', 'lam'), BR = sb('bg-landmarks', 'roof'), E = roadAt(760, {});
