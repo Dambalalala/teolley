@@ -1,4 +1,4 @@
-import { C } from './core.js?v=sb2';
+import { C } from './core.js?v=bird2';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

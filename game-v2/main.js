@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=sb2';
-import { buildTextures, TX } from './textures.js?v=sb2';
-import { flushStatics, mats } from './terrain.js?v=sb2';
-import { FX } from './fx.js?v=sb2';
-import { Props } from './props.js?v=sb2';
-import { Shopping } from './shopping.js?v=sb2';
-import { Audio } from './audio.js?v=sb2';
-import { Game, LEVELS } from './game.js?v=sb2';
-import { Input } from './input.js?v=sb2';
-import { Cam } from './camera.js?v=sb2';
-import { HUD } from './hud.js?v=sb2';
-import { UI } from './ui.js?v=sb2';
-import { makeContactShadow } from './shadows.js?v=sb2';
-import { stepDoors } from './stores.js?v=sb2';
+import { C } from './core.js?v=bird2';
+import { buildTextures, TX } from './textures.js?v=bird2';
+import { flushStatics, mats } from './terrain.js?v=bird2';
+import { FX } from './fx.js?v=bird2';
+import { Props } from './props.js?v=bird2';
+import { Shopping } from './shopping.js?v=bird2';
+import { Audio } from './audio.js?v=bird2';
+import { Game, LEVELS } from './game.js?v=bird2';
+import { Input } from './input.js?v=bird2';
+import { Cam } from './camera.js?v=bird2';
+import { HUD } from './hud.js?v=bird2';
+import { UI } from './ui.js?v=bird2';
+import { makeContactShadow } from './shadows.js?v=bird2';
+import { stepDoors } from './stores.js?v=bird2';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -376,6 +376,7 @@ async function boot() {
       audioState.surface = surface;
       audioState.slide = active && tr.slide ? Math.min(1, tr.slide.side / 0.7) : 0;
       audioState.paused = game.paused;
+      audioState.birds = !C.gate && !game.paused && (game.state === 'push' || game.state === 'run'); // (outdoors, in a run)
       C.audio.update(audioAcc, audioState);
       audioAcc = 0;
     }

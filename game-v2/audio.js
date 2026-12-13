@@ -1,5 +1,5 @@
-import { C } from './core.js?v=sb2';
-import { clamp } from './util.js?v=sb2';
+import { C } from './core.js?v=bird2';
+import { clamp } from './util.js?v=bird2';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -14,6 +14,7 @@ export class Audio {
       const comp = A.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.005; comp.release.value = 0.2;
       this.master.connect(comp); comp.connect(A.destination);
       this.sfxBus = A.createGain(); this.sfxBus.gain.value = 1; this.sfxBus.connect(this.master);
+      this.birdBus = A.createGain(); this.birdBus.gain.value = BIRDS; this.birdBus.connect(this.sfxBus); this.birdT = 1.5;
       this.musBus = A.createGain(); this.musBus.gain.value = MUSIC;
       this.musLP = A.createBiquadFilter(); this.musLP.type = 'lowpass'; this.musLP.frequency.value = 20000; this.musBus.connect(this.musLP); this.musLP.connect(this.master);
       // a little room so things don't sound bone dry
@@ -102,6 +103,44 @@ export class Audio {
     this.water.g.gain.setTargetAtTime(on && st.wet ? 0.09 : 0, t, 0.1);
     this.musLP.frequency.setTargetAtTime(st.paused ? 1000 : 20000, t, 0.08);
     this.intensity = st.active ? clamp((sp - 2.5) / 15, 0, 1) : 0.05; this.int += (this.intensity - this.int) * Math.min(1, dt * 1.2);
+    if (st.birds && !this.muted) { if ((this.birdT -= dt) <= 0) { this.bird(); this.birdT = 2.5 + Math.random() * 6.5; } }
+  }
+  // ---------- birds ----------
+  // A little birdsong over the gardens: now and then one of the birds of a British street (a blackbird, a robin, a great
+  // tit, sparrows, a wood pigeon), near or far, to the left or the right. (kind: which, for trying them out)
+  bird(kind) {
+    const A = this.ctx, t0 = A.currentTime + 0.05, r = Math.random, near = r();
+    // (a far one is quieter and duller)
+    const out = A.createGain(); out.gain.value = 0.35 + 0.65 * near;
+    const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4500 + 6500 * near; out.connect(lp);
+    if (A.createStereoPanner) { const pan = A.createStereoPanner(); pan.pan.value = (r() * 2 - 1) * 0.8; lp.connect(pan); pan.connect(this.birdBus); } else lp.connect(this.birdBus);
+    // one note: a pure whistle sliding from f0 to f1, with a touch of its octave, a flutter if asked for, and a breath
+    const note = (t, f0, f1, dur, vol, o = {}) => {
+      const osc = A.createOscillator(), g = A.createGain(); osc.type = 'sine';
+      osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      if (o.flutter) { const v = A.createOscillator(), vg = A.createGain(); v.frequency.value = o.flutter; vg.gain.value = f0 * 0.012; v.connect(vg); vg.connect(osc.frequency); v.start(t); v.stop(t + dur + 0.02); }
+      const att = o.soft ? Math.min(0.05, dur * 0.3) : Math.min(0.006, dur * 0.2);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + dur + 0.02);
+      if (o.octave) { const o2 = A.createOscillator(), g2 = A.createGain(); o2.frequency.setValueAtTime(f0 * 2, t); o2.frequency.exponentialRampToValueAtTime(f1 * 2, t + dur); g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(vol * o.octave, t + att); g2.gain.exponentialRampToValueAtTime(0.0001, t + dur); o2.connect(g2); g2.connect(out); o2.start(t); o2.stop(t + dur + 0.02); }
+    };
+    kind ??= (x => x < 0.3 ? 'blackbird' : x < 0.55 ? 'robin' : x < 0.75 ? 'tit' : x < 0.9 ? 'sparrow' : 'pigeon')(r());
+    let t = t0;
+    if (kind === 'blackbird') { // slow fluting, sliding from note to note, and often a scratchy twitter to end on
+      let f = 1700 + r() * 800;
+      for (let i = 0, n = 5 + Math.floor(r() * 5); i < n; i++) { const d = 0.08 + r() * 0.16, f2 = clamp(f * (0.8 + r() * 0.45), 1300, 3400); note(t, f, f2, d, 0.05, { flutter: 18 + r() * 10, octave: 0.12 }); t += d + 0.03 + r() * 0.06; f = clamp(f2 * (0.9 + r() * 0.25), 1300, 3400); }
+      if (r() < 0.6) for (let i = 0; i < 4 + Math.floor(r() * 3); i++) { const f = 5200 + r() * 1800; note(t, f, f * 0.8, 0.025, 0.02); t += 0.035; }
+    } else if (kind === 'robin') { // thin and high, quick, all over the place
+      for (let i = 0, n = 8 + Math.floor(r() * 8); i < n; i++) { const f = 3500 + r() * 4000, d = 0.03 + r() * 0.07; note(t, f, f * (0.85 + r() * 0.3), d, 0.035); t += d + 0.01 + r() * 0.04; }
+    } else if (kind === 'tit') { // tea-cher, tea-cher, tea-cher
+      const hi = 5600 + r() * 800, lo = hi * 0.72;
+      for (let i = 0, n = 3 + Math.floor(r() * 3); i < n; i++) { note(t, hi * 1.02, hi * 0.97, 0.09, 0.04); note(t + 0.12, lo * 1.05, lo * 0.94, 0.1, 0.035); t += 0.28; }
+    } else if (kind === 'sparrow') { // chirp, chirp
+      for (let i = 0, n = 2 + Math.floor(r() * 4); i < n; i++) { note(t, 4200 + r() * 600, 3300 + r() * 400, 0.07, 0.06, { octave: 0.3 }); t += 0.18 + r() * 0.1; }
+    } else { // the wood pigeon: coo-COO-coo, coo-coo (low and soft, so given its octave to carry)
+      const f = 470 + r() * 60;
+      for (const [at, d, k] of [[0, 0.25, 0.8], [0.34, 0.45, 1], [0.9, 0.3, 0.8], [1.45, 0.25, 0.7], [1.8, 0.3, 0.8]]) note(t + at, f * 1.04, f * 0.96, d, 0.045 * k, { soft: true, octave: 0.35 });
+    }
   }
   // ---------- music ----------
   // One sequencer. A tune says how fast it goes, how loud each of its five layers is for a given intensity (how fast
@@ -255,6 +294,7 @@ function popLead(a, f, t, dur, bus, vol) {
 }
 const TUNE_KEY = 'trolley-tune'; // (the song last put on, so the next visit doesn't open with it)
 const MUSIC = 0.5; // the music's level, all told
+const BIRDS = 0.25; // the birdsong's: under the music, heard best at the top of the hill, before the trolley gets going
 const MENU_TUNE = 'swing'; // the menus' song: the light music, which is the gentlest and has the best tune
 export const TUNES = {
   // the chords on their own, then the bass, the drums, the tune, and at full tilt the arpeggios and the beeps
