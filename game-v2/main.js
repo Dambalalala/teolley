@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=dave15';
-import { buildTextures, TX } from './textures.js?v=dave15';
-import { flushStatics, mats } from './terrain.js?v=dave15';
-import { FX } from './fx.js?v=dave15';
-import { Props } from './props.js?v=dave15';
-import { Shopping } from './shopping.js?v=dave15';
-import { Audio } from './audio.js?v=dave15';
-import { Game, LEVELS } from './game.js?v=dave15';
-import { Input } from './input.js?v=dave15';
-import { Cam } from './camera.js?v=dave15';
-import { HUD } from './hud.js?v=dave15';
-import { UI } from './ui.js?v=dave15';
-import { Select } from './select.js?v=dave15';
-import { makeContactShadow } from './shadows.js?v=dave15';
+import { C } from './core.js?v=dave16';
+import { buildTextures, TX } from './textures.js?v=dave16';
+import { flushStatics, mats } from './terrain.js?v=dave16';
+import { FX } from './fx.js?v=dave16';
+import { Props } from './props.js?v=dave16';
+import { Shopping } from './shopping.js?v=dave16';
+import { Audio } from './audio.js?v=dave16';
+import { Game, LEVELS } from './game.js?v=dave16';
+import { Input } from './input.js?v=dave16';
+import { Cam } from './camera.js?v=dave16';
+import { HUD } from './hud.js?v=dave16';
+import { UI } from './ui.js?v=dave16';
+import { Select } from './select.js?v=dave16';
+import { makeContactShadow } from './shadows.js?v=dave16';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

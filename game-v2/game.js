@@ -1,9 +1,9 @@
-import { C } from './core.js?v=dave15';
-import { clamp, lerp, angDiff } from './util.js?v=dave15';
-import { ITEMS, VARIANTS } from './models.js?v=dave15';
-import { Trolley } from './trolley.js?v=dave15';
+import { C } from './core.js?v=dave16';
+import { clamp, lerp, angDiff } from './util.js?v=dave16';
+import { ITEMS, VARIANTS } from './models.js?v=dave16';
+import { Trolley } from './trolley.js?v=dave16';
 
-import { grumbleton } from './levels/grumbleton.js?v=dave15';
+import { grumbleton } from './levels/grumbleton.js?v=dave16';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -16,13 +16,15 @@ for (const k of ['pineapple', 'sausage', 'scotchegg', 'trifle', 'porkpie', 'quic
 // of the reduced ones, and a new list is written out for every run.
 const PLAIN = ['milk', 'loo', 'tampons', 'beans', 'bread', 'teabags', 'eggs', 'cucumber', 'biscuits', 'fishfingers', 'peas', 'bananas', 'crumpets', 'squash'];
 const BARGAIN = ['pineapple', 'sausage', 'scotchegg', 'trifle', 'porkpie', 'quiche'];
-// What a spin, a flip, or both in one jump are called: the degrees, and how many flips which way. Nothing else.
+// What a spin, a flip, or both in one jump are called: the degrees, and how many flips which way.
 //   180. 360. 900. BACKFLIP. DOUBLE FRONTFLIP. 360 DOUBLE BACKFLIP.
+//   Out of fakie a half turn is a HALF CAB and a whole one a FULL CAB; anything else out of fakie says FAKIE in front.
 // (Forwards and backwards are as the trolley is going, so a flip from fakie is named the way it looks.)
-function trickName(halfSpins, flips, back) {
+function trickName(halfSpins, flips, back, fakie) {
   const many = flips > 4 ? `${flips}X ` : ['', '', 'DOUBLE ', 'TRIPLE ', 'QUAD '][flips], deg = halfSpins ? `${halfSpins * 180}` : '';
-  if (!flips) return deg;
-  return (deg ? deg + ' ' : '') + many + (back ? 'BACKFLIP' : 'FRONTFLIP');
+  if (!flips && fakie && halfSpins && halfSpins < 3) return ['', 'HALF CAB', 'FULL CAB'][halfSpins];
+  const name = flips ? (deg ? deg + ' ' : '') + many + (back ? 'BACKFLIP' : 'FRONTFLIP') : deg;
+  return (fakie ? 'FAKIE ' : '') + name;
 }
 const BIG_COMBO = 15000, BIG_SHOP = 50000, EXPRESS = 65, // (points are for tricks and shopping only, so these are smaller than they were)
       TWO_SECONDS = 4; // what four of the challenges ask for
@@ -344,7 +346,7 @@ export class Game {
     // A spin and a flip in the same jump are one trick with one name (see trickName, at the top).
     let tricks = 0;
     if (halfSpins || flips) {
-      const back = a.fakie ? a.pitch < 0 : a.pitch > 0, name = trickName(halfSpins, flips, back);
+      const back = a.fakie ? a.pitch < 0 : a.pitch > 0, name = trickName(halfSpins, flips, back, a.fakie);
       // (a big move: two whole turns or more, a spin and a flip at once, or two flips. The combo line keeps it in gold.)
       const big = !hop && (halfSpins >= 4 || (flips > 0 && halfSpins > 0) || flips >= 2);
       const pts = 260 * Math.pow(halfSpins, 1.5) * (hop ? 0.4 : 1) + 900 * Math.pow(flips, 1.6);
