@@ -1,14 +1,37 @@
 import { C } from './core.js?v=dave21';
 import { fmt } from './util.js?v=dave21';
 import { LIST_NAMES } from './game.js?v=dave21';
+import { cleanName, getLeaderboard, readPlayer, savePlayer, validName } from './leaderboard.js?v=leaderboard1';
 const ITEM_NAMES = { gnome: 'Garden gnome' }; // things that can turn up in the basket without being on the list
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+const nameHint = 'Use 2–20 letters, numbers, spaces, hyphens or underscores. Start with a letter or number.';
+
 export class UI {
   constructor() {
     this.cur = null;
+    this.savedPlayer = readPlayer();
+    this.player = null;
+    const params = new URLSearchParams(location.search);
+    this.ranked = !params.has('debug') && !params.has('all');
+    $('playerForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const input = $('playerName'), name = cleanName(input.value);
+      if (!validName(name)) {
+        const error = $('playerError');
+        error.textContent = nameHint;
+        error.classList.remove('hidden');
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+        return;
+      }
+      this.savedPlayer = savePlayer(name, this.savedPlayer);
+      this.enter(this.savedPlayer);
+    });
+    $('playerName').addEventListener('input', () => this.clearNameError());
+    $('bGuest').addEventListener('click', () => this.enter(null));
     const menus = { bTrolleys: 'select' };
     for (const [id, screen] of Object.entries(menus)) {
       $(id).addEventListener('click', () => { C.audio.init(); C.audio.sfx('click'); C.game.toMenu(screen); });
@@ -41,20 +64,31 @@ export class UI {
   pushPad(spent) { if (spent === this.padSpent) return; this.padSpent = spent; $('tG').classList.toggle('spent', spent); }
   // (the thumb pads stand aside while the trolley is being put away: there is nothing for them to do)
   awayPads(on) { if (on === this.padsAway) return; this.padsAway = on; $('touch').classList.toggle('away', on); }
-  // TAP TO START (PRESS ANY KEY with a keyboard), over the trolley waiting in the car park. The tap is what lets the
-  // sound start, and on a phone that is only as the finger lifts, so it is the lift that is waited for; a key, or a
-  // mouse button, counts as it goes down. The pads stay out of the way until then.
+  clearNameError() {
+    $('playerError').classList.add('hidden');
+    $('playerName').removeAttribute('aria-invalid');
+  }
   gate() {
-    C.gate = true; const el = $('tap'); el.querySelector('span').textContent = C.touch ? 'TAP TO START' : 'PRESS ANY KEY'; el.classList.remove('hidden'); this.refreshTouch();
-    const go = e => {
-      if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return; // (a finger: wait for the lift)
-      if (e.type === 'keydown' && (e.key === 'Escape' || e.metaKey || e.ctrlKey || e.altKey)) return;
-      for (const [type, target] of handlers) target.removeEventListener(type, go, true);
-      C.gate = false; C.armed = true; el.classList.add('hidden');
-      C.audio.init(); C.audio.fromTheTop(); this.refreshTouch();
-    };
-    const handlers = [['pointerup', el], ['pointerdown', el], ['keydown', window]];
-    for (const [type, target] of handlers) target.addEventListener(type, go, true);
+    C.gate = true;
+    $('playerName').value = this.savedPlayer?.name ?? '';
+    this.clearNameError();
+    $('hudBtns').classList.add('hidden');
+    $('tap').classList.remove('hidden');
+    $('bStartRun').focus({ preventScroll: true });
+    this.refreshTouch();
+  }
+  enter(player) {
+    if (!C.gate) return;
+    this.player = player;
+    C.gate = false;
+    C.armed = true;
+    $('tap').classList.add('hidden');
+    $('hudBtns').classList.toggle('hidden', this.cur !== 'hud');
+    C.input.release();
+    C.audio.init();
+    C.audio.fromTheTop();
+    this.refreshTouch();
+    $('gl').focus({ preventScroll: true });
   }
   refreshTouch() { const on = C.touch && (this.cur === 'hud') && !C.gate; $('touch').classList.toggle('hidden', !on); document.querySelectorAll('.only-keys').forEach(e => e.classList.toggle('hidden', !!C.touch)); }
   listHTML(R) {
@@ -77,7 +111,7 @@ export class UI {
       <p><b>${hop}</b>, then hold ${arrow}: spin. In the air, ${push} or ${stop} flips it.</p>
       <p>${both[0].toUpperCase() + both.slice(1)}, quickly: up on two wheels.</p></section>`;
   }
-  pause() { const G = C.game; if (!(G.state === 'run' || G.state === 'push') || G.paused) return; G.paused = true; C.input.release(); C.audio.alarm(false); $('pauseList').innerHTML = this.listHTML(G.run) + this.howHTML(); this.show('pause'); }
+  pause() { const G = C.game; if (C.gate || !(G.state === 'run' || G.state === 'push') || G.paused) return; G.paused = true; C.input.release(); C.audio.alarm(false); $('pauseList').innerHTML = this.listHTML(G.run) + this.howHTML(); this.show('pause'); }
   resume() {
     C.game.paused = false;
     C.input.release();
@@ -90,19 +124,73 @@ export class UI {
   receipt(d) {
     const R = d.R, clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
     const head = { returned: 'TROLLEY RETURNED', pond: 'TROLLEY FOUND IN RIVER', crash: 'TROLLEY ABANDONED', stopped: 'TROLLEY GAVE UP', void: 'TROLLEY LOST TO THE VOID' }[R.end] || 'RUN OVER';
-    // A till receipt: what was on the list (what was missed, faded), the time, the score. Nothing else.
     const { shopping: list, shop } = C.game.level;
     const items = list.map(k => `<div${R.got[k] ? '' : ' class="miss"'}><dt>${esc(LIST_NAMES[k])}</dt><dd>${R.got[k] ? '✓' : '–'}</dd></div>`);
     for (const k of R.extras) items.push(`<div><dt>${esc(ITEM_NAMES[k] || k)}</dt><dd>✓</dd></div>`);
     const receipt = $('receipt');
     receipt.innerHTML = `
       <div class="shop">${esc(shop.toUpperCase())}</div><p class="head">${esc(head)}</p><hr>
-      <dl class="items">${items.join('')}</dl><hr>
-      <dl>${R.end === 'returned' ? `<div><dt>Time</dt><dd>${clock(R.time)}</dd></div>` : ''}<div><dt>Challenges</dt><dd>${d.goalsDone} of ${d.goals.length}</dd></div></dl>
       <dl class="total"><div><dt>SCORE</dt><dd>${fmt(d.total)}</dd></div></dl>
       <p class="rbest${d.newBest ? ' new' : ''}">${d.newBest ? 'NEW BEST' : `BEST ${fmt(d.best)}`}</p>
+      <section class="rankBoard" aria-labelledby="boardTitle"><h2 id="boardTitle">Grumbleton leaderboard</h2>
+        <p data-status role="status">Fetching scores…</p><div data-ranks></div><div data-action></div>
+        <button type="button" class="rankAction" data-profile>${this.player ? 'Change username' : 'Choose a username'}</button></section>
+      <dl class="items">${items.join('')}</dl><hr>
+      <dl>${R.end === 'returned' ? `<div><dt>Time</dt><dd>${clock(R.time)}</dd></div>` : ''}<div><dt>Challenges</dt><dd>${d.goalsDone} of ${d.goals.length}</dd></div></dl>
       ${R.end === 'returned' ? '<p class="refund">£1 deposit refunded</p>' : ''}
       ${d.unlocked.map(name => `<p class="stamp">${esc(name)} unlocked</p>`).join('')}`;
     receipt.scrollTop = 0;
+    const board = receipt.querySelector('.rankBoard');
+    board.querySelector('[data-profile]').addEventListener('click', () => {
+      C.armed = false;
+      C.game.startRun();
+    });
+    const qualifier = this.ranked && C.trolley.key === 'dave' && R.end === 'returned' && d.total > 0;
+    const run = this.player && qualifier ? { score: d.total, seconds: R.time } : null;
+    const note = !this.ranked ? 'Practice run.' : !this.player ? 'Guest run.' :
+      qualifier ? '' : 'Return Standard Dave to Spendwells to post a score.';
+    this.loadRanks(board, run, note);
+  }
+  async loadRanks(board, run, note) {
+    const status = board.querySelector('[data-status]'), ranks = board.querySelector('[data-ranks]');
+    const action = board.querySelector('[data-action]');
+    status.textContent = run ? 'Posting score…' : 'Fetching scores…';
+    action.replaceChildren();
+    try {
+      const entries = await getLeaderboard(this.player, run);
+      if (!board.isConnected) return;
+      const mine = entries.find(row => row.yours);
+      if (run && mine) status.textContent = `Your best is #${mine.rank} on the board.`;
+      else if (entries.length) status.textContent = note;
+      else status.textContent = [note, 'No scores yet.'].filter(Boolean).join(' ');
+      status.classList.toggle('hidden', !status.textContent);
+      ranks.innerHTML = entries.length ? `<table aria-label="Leaderboard standings"><tbody>${entries.map(row =>
+        `<tr${row.yours ? ' class="yours" aria-label="Your best score"' : ''}><td>${fmt(row.rank)}</td><td>${esc(row.username)}</td><td>${fmt(row.score)}</td></tr>`).join('')}</tbody></table>` : '';
+    } catch (error) {
+      if (!board.isConnected) return;
+      status.classList.remove('hidden');
+      if (run && error.message === 'name_taken') {
+        status.textContent = 'That username is taken. Pick another to post this score.';
+        action.innerHTML = '<form><label for="receiptName">New username</label><input id="receiptName" class="nameField" maxlength="20" autocomplete="nickname"><button class="rankAction">Post score</button></form>';
+        const input = action.querySelector('input');
+        action.querySelector('form').addEventListener('submit', event => {
+          event.preventDefault();
+          const name = cleanName(input.value);
+          if (!validName(name)) { status.textContent = nameHint; input.focus(); return; }
+          this.savedPlayer = this.player = savePlayer(name, this.player);
+          this.loadRanks(board, run, note);
+        });
+      } else if (error.message === 'invalid_score') {
+        this.loadRanks(board, null, 'This run was outside the leaderboard limits.');
+      } else {
+        status.textContent = 'Leaderboard unavailable.';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'rankAction';
+        retry.textContent = 'Try again';
+        retry.addEventListener('click', () => this.loadRanks(board, run, note));
+        action.append(retry);
+      }
+    }
   }
 }

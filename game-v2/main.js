@@ -7,10 +7,10 @@ import { Props } from './props.js?v=dave21';
 import { Shopping } from './shopping.js?v=dave21';
 import { Audio } from './audio.js?v=dave21';
 import { Game, LEVELS } from './game.js?v=dave21';
-import { Input } from './input.js?v=dave21';
+import { Input } from './input.js?v=leaderboard1';
 import { Cam } from './camera.js?v=dave21';
 import { HUD } from './hud.js?v=dave21';
-import { UI } from './ui.js?v=dave21';
+import { UI } from './ui.js?v=leaderboard1';
 import { Select } from './select.js?v=dave21';
 import { makeContactShadow } from './shadows.js?v=dave21';
 
@@ -299,7 +299,7 @@ async function boot() {
   let spare = false;
   const bookSpare = () => {
     const s = C.game.state;
-    if (!spare && (s === 'select' || s === 'push' || s === 'run')) { try { history.pushState({ trolley: 1 }, ''); spare = true; } catch (e) {} }
+    if (!C.gate && !spare && (s === 'select' || s === 'push' || s === 'run')) { try { history.pushState({ trolley: 1 }, ''); spare = true; } catch (e) {} }
   };
   for (const event of ['pointerup', 'click', 'keyup']) addEventListener(event, bookSpare, true);
   addEventListener('popstate', () => {
