@@ -1,10 +1,10 @@
-import { C } from './core.js?v=dave19';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave19';
+import { C } from './core.js?v=dave20';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave20';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=dave19';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=dave19';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=dave19';
-import { makeTrolley, makeCar } from './models.js?v=dave19';
+import { addRamp, rampPower, signPost } from './course.js?v=dave20';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=dave20';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=dave20';
+import { makeTrolley, makeCar } from './models.js?v=dave20';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -54,10 +54,10 @@ function house(F, yaw, r, chunk, kind, front = null) {
   bx(L, F, wd + 0.03, 0.12, 0.14, 0, ht - 0.02, 0.38, 0x2a2a2e); // gutter
   tbox(WB, F, 0.8, 1.6, 0.7, wd / 2 - 0.44, ht + 1.85, -dp / 2, tint, 1.2);
   for (const dx of [0.28, 0.6]) cy(L, F, 0.085, 0.32, wd / 2 - dx, ht + 2.76, -dp / 2, 0xb5603a, 6);
-  if (r() < 0.65) { // a TV aerial strapped to the stack: a mast and its rungs
-    const ax = wd / 2 - 0.44 + 0.42, ay = ht + 2.6, az = -dp / 2 + 0.1, G2 = 0x4a4a4e;
-    cy(L, F, 0.02, 1.5, ax, ay + 0.75, az, G2, 4); bx(L, F, 0.03, 0.03, 1.0, ax, ay + 1.45, az, G2);
-    for (const dz of [-0.45, -0.25, -0.05, 0.15, 0.35]) bx(L, F, 0.46 - Math.abs(dz) * 0.3, 0.02, 0.02, ax, ay + 1.45, az + dz, G2);
+  if (r() < 0.5) { // a TV aerial strapped to the stack: a mast and its rungs (stout enough not to shimmer from down the road)
+    const ax = wd / 2 - 0.44 + 0.42, ay = ht + 2.6, az = -dp / 2 + 0.1, G2 = 0x3e3e42;
+    cy(L, F, 0.035, 1.5, ax, ay + 0.75, az, G2, 4); bx(L, F, 0.05, 0.05, 1.0, ax, ay + 1.45, az, G2);
+    for (const dz of [-0.4, -0.15, 0.1, 0.35]) bx(L, F, 0.5 - Math.abs(dz) * 0.3, 0.045, 0.045, ax, ay + 1.45, az + dz, G2);
   }
   if (r() < 0.3) { // a satellite dish under the eaves
     const sx2 = r() < 0.5 ? -wd / 2 + 0.55 : wd / 2 - 0.55;
@@ -1009,10 +1009,10 @@ function billboard(scene, s, side, draw, name) {
   m.name = name; m.applyMatrix4(FM(F, wall + sx * 0.15, cy0, cz, 0, sx * Math.PI / 2, 0)); scene.add(m);
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave19', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave19', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave20', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave20', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave19', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave20', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

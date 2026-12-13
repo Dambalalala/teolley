@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=dave19';
-import { buildTextures, TX } from './textures.js?v=dave19';
-import { flushStatics, mats } from './terrain.js?v=dave19';
-import { FX } from './fx.js?v=dave19';
-import { Props } from './props.js?v=dave19';
-import { Shopping } from './shopping.js?v=dave19';
-import { Audio } from './audio.js?v=dave19';
-import { Game, LEVELS } from './game.js?v=dave19';
-import { Input } from './input.js?v=dave19';
-import { Cam } from './camera.js?v=dave19';
-import { HUD } from './hud.js?v=dave19';
-import { UI } from './ui.js?v=dave19';
-import { Select } from './select.js?v=dave19';
-import { makeContactShadow } from './shadows.js?v=dave19';
+import { C } from './core.js?v=dave20';
+import { buildTextures, TX } from './textures.js?v=dave20';
+import { flushStatics, mats } from './terrain.js?v=dave20';
+import { FX } from './fx.js?v=dave20';
+import { Props } from './props.js?v=dave20';
+import { Shopping } from './shopping.js?v=dave20';
+import { Audio } from './audio.js?v=dave20';
+import { Game, LEVELS } from './game.js?v=dave20';
+import { Input } from './input.js?v=dave20';
+import { Cam } from './camera.js?v=dave20';
+import { HUD } from './hud.js?v=dave20';
+import { UI } from './ui.js?v=dave20';
+import { Select } from './select.js?v=dave20';
+import { makeContactShadow } from './shadows.js?v=dave20';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -156,7 +156,13 @@ async function boot() {
     visibilityAge = 0;
     camera.updateMatrixWorld();
     view.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const range = touchy ? 290 : 410;
+    // (how far things are drawn: far enough that, from the top of the roundabout down, everything to the bottom of the
+    // hill is there already, rather than arriving bit by bit on the way down to Spendwells)
+    // How far things are drawn. On a phone the top half of the hill, where the view runs the whole way down, is kept
+    // light; from the roundabout on, everything to the bottom is drawn at once, rather than arriving bit by bit on
+    // the way down to Spendwells.
+    const W = C.world, pastRoundabout = W && W.raZ !== undefined && camera.position.z < W.raZ - 30; // (from its far side, where the view swings round to the hill below)
+    const range = C.viewRange || (touchy ? (pastRoundabout ? 520 : 290) : 700);
     for (const { object, bounds } of staticBounds) {
       offset.subVectors(bounds.center, camera.position);
       object.visible = offset.lengthSq() < (55 + bounds.radius) ** 2 ||

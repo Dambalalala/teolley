@@ -1,8 +1,8 @@
-import { C } from './core.js?v=dave19';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave19';
-import { TX, ctex } from './textures.js?v=dave19';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave19';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave19';
+import { C } from './core.js?v=dave20';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave20';
+import { TX, ctex } from './textures.js?v=dave20';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave20';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave20';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -466,6 +466,7 @@ export function groundY(x, z) {
 
 export function buildWorldBase(scene) {
   W = makeWorld();
+  W.raZ = roadAt(RA_S, {}).z; // (where the roundabout is, for how far things are drawn)
   mats();
   buildSky(scene, W);
   buildCorridor(scene);

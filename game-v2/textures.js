@@ -1,5 +1,5 @@
-import { C } from './core.js?v=dave19';
-import { rng } from './util.js?v=dave19';
+import { C } from './core.js?v=dave20';
+import { rng } from './util.js?v=dave20';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -67,7 +67,8 @@ export function buildTextures() {
     fill(g, w, h, '#6b2e22'); const r = rng(22);
     for (let y = 0; y < 16; y++) for (let x = -1; x < 9; x++) { const v = Math.floor(r() * 30); g.fillStyle = `rgb(${130 + v},${58 + v / 2},${40 + v / 3})`; g.fillRect(x * 16 + (y % 2) * 8 + 1, y * 8 + 1, 14, 7); }
   });
-  TX.grass = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#6f9b48'); speckle(g, w, h, 6, 3000, ['#628c3e', '#7aa853', '#5a8238', '#86b25d', '#6a9444'], 1.4); });
+  // (a duller, more olive green, like the fields beyond: real grass in December is not bright)
+  TX.grass = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#6b8a49'); speckle(g, w, h, 6, 3000, ['#5f7d3f', '#75934f', '#587639', '#7d9a56', '#6e8c4a', '#8a8f55'], 1.4); });
   TX.dirt = ctex(128, 128, (g, w, h) => { fill(g, w, h, '#8a6d4b'); speckle(g, w, h, 7, 2400, ['#7a5f40', '#9a7b56', '#6e5438', '#a3896a', '#8f8f86'], 1.6); });
   TX.wood = ctex(64, 64, (g, w, h) => { fill(g, w, h, '#9b7148'); for (let y = 0; y < h; y += 8) { g.fillStyle = y % 16 ? '#8c6540' : '#a57a4e'; g.fillRect(0, y, w, 7); } speckle(g, w, h, 8, 200, ['rgba(60,35,15,.3)'], 1); });
   TX.hedge = ctex(64, 64, (g, w, h) => { fill(g, w, h, '#3d6b2f'); speckle(g, w, h, 9, 1400, ['#335c27', '#4a7d38', '#2c5222', '#5a8c44'], 2.2); });
