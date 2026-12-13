@@ -1,11 +1,11 @@
-import { C } from './core.js?v=menu8';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=menu8';
+import { C } from './core.js?v=sound2';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=sound2';
 const DECOR = new Baker();
-import { addRamp, signPost } from './course.js?v=menu8';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=menu8';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=menu8';
-import { makeTrolley, makeCar } from './models.js?v=menu8';
-import { harrisons, spendwells } from './stores.js?v=menu8';
+import { addRamp, signPost } from './course.js?v=sound2';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=sound2';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=sound2';
+import { makeTrolley, makeCar } from './models.js?v=sound2';
+import { harrisons, spendwells } from './stores.js?v=sound2';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -660,10 +660,18 @@ function plankAndSkip(scene) {
 // ---------------- the hill ramp ----------------
 // A plank kicker on the steepest part of the hill, where a trolley is going its fastest: the biggest jump on the road
 // itself. It stands in the right-hand lane, so the left is clear for anyone who would sooner not.
+// A skater's kicker, left in the road near the bottom of the hill: birch ply with its sides painted black, a steel
+// plate at the lip and another where it meets the road, and on its side, in white, what its owner thinks of trolleys.
+// He stands beside it with his board (see placePeds).
 const HILL_RAMP = { s: 690, d: 2.2, width: 2.4, length: 5.2, height: 1.15, lip: 24 };
 function hillRamp(scene) {
-  const c = P(HILL_RAMP.s, HILL_RAMP.d), grade = (prof(HILL_RAMP.s + 1, HILL_RAMP.d) - prof(HILL_RAMP.s - 1, HILL_RAMP.d)) / 2;
-  addRamp(scene, c, c.th, HILL_RAMP.width, HILL_RAMP.length, HILL_RAMP.height, 'wood', 'PLANK RAMP', HILL_RAMP.lip, grade, sb(chunkOf(HILL_RAMP.s), 'wood'));
+  const R = HILL_RAMP, c = P(R.s, R.d), grade = (prof(R.s + 1, R.d) - prof(R.s - 1, R.d)) / 2, chunk = chunkOf(R.s), L = sb(chunk, 'lam');
+  addRamp(scene, c, c.th, R.width, R.length, R.height, 'ply', 'KICKER', R.lip, grade, sb(chunk, 'ply'), [0.16, 0.16]);
+  const F = frame(c.x, c.y, c.z, -c.th, Math.atan(grade)), lip = R.lip * Math.PI / 180;
+  bx(L, F, R.width + 0.02, 0.012, 0.2, 0, R.height + 0.002, -R.length / 2 + 0.09, 0xa3a9ae, lip);
+  bx(L, F, R.width + 0.02, 0.01, 0.3, 0, 0.006, R.length / 2 - 0.13, 0x8a9096);
+  const text = 'NO TROLLEYS', tw = pixWidth(text) + 2;
+  for (const sx of [-1, 1]) paint(scene, F, 'KICKER TAG', tw, 7, 0.03, sx * (R.width / 2 + 0.012), 0.27, -R.length / 2 + 1.5, sx * Math.PI / 2, on => pixText(on, text, 1, 1), '#f2f2ee');
 }
 
 // ---------------- kickers at the ends of the runs behind the houses ----------------
@@ -843,7 +851,6 @@ function bottomScenery(scene) {
   { const p = BW(0, 109); spendwells(scene, p.x, p.z, BW(-6.5, 20.5)); }
   const tmpl = makeTrolley('dave').root;
   const returnSign = plainSign(['RETURN', 'TROLLEYS', 'HERE'], { w: 128, h: 128, bg: '#f26a1b', fg: '#fff', border: '#f26a1b' });
-  W.finishes = [];
   const shelter = (lx, lf, n) => {
     const centre = BW(lx, lf), F = frame(centre.x, 0.03, centre.z, 0);
     for (const sx of [-1.4, 1.4]) for (const sz of [-4, 4]) {
@@ -1000,13 +1007,14 @@ function placePickups() {
   { const p = P(136, -1.04, 1.17); add('loo', p.x, p.y, p.z); } // road hump on the hill
   { const S = SKIP, c = P(S.s + S.len / 2, S.d), g = (prof(S.s + S.len / 2 + 1, S.d) - prof(S.s + S.len / 2 - 1, S.d)) / 2, p = wp(frame(c.x, c.y, c.z, -c.th, Math.atan(g)), 0, S.h + 0.5, S.len / 2 - 0.3); add('tampons', p.x, p.y, p.z); } // over the top of the boards, at the rim of the skip
   // pineapple: on the roundabout island (placed with the island); sausage roll: off the car transporter (extras)
-  // And something from the middle aisle, which is in the shop: by the doors at Harrisons, behind where you start.
-  W.pickups.push({ k: 'gnome', x: 0, y: TOP.y + 0.95, z: 57.1, reach: 1.25 });
+  // And something from the middle aisle, which is in the shop: outside Harrisons, by the way in, behind where you start.
+  W.pickups.push({ k: 'gnome', x: 4.6, y: TOP.y + 0.95, z: 57.6, reach: 1.25 });
 }
 
 // ---------------- pedestrians ----------------
 function placePeds() {
   W.peds.push({ kind: 'lollipop', s: 181, d: -1.8 });
+  W.peds.push({ kind: 'skater', s: HILL_RAMP.s - 2.4, d: HILL_RAMP.d - HILL_RAMP.width / 2 - 0.75 }); // (by the low end of his kicker, on its left)
 }
 
 function clearBinSites() {
@@ -1057,10 +1065,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=menu8', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=menu8', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=sound2', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=sound2', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=menu8', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=sound2', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

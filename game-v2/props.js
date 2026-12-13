@@ -1,15 +1,17 @@
-import { C, G, ig, ALL } from './core.js?v=menu8';
-import { clamp, TAU, angDiff } from './util.js?v=menu8';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=menu8';
+import { C, G, ig, ALL } from './core.js?v=sound2';
+import { clamp, TAU, angDiff } from './util.js?v=sound2';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=sound2';
 const T = C.T;
 
+// What can be knocked over, and what each is worth (name, and many: what the combo line calls one, and a few).
+// knock: how hard the trolley has to hit it, in metres a second.
 const SPEC = {
-  bin: { shape: ['cuboid', 0.3, 0.5, 0.37], off: -0.03, mass: 11, name: 'WHEELIE BIN', pts: 150 },
-  cone: { shape: ['cylinder', 0.34, 0.26], off: -0.02, mass: 0.45, name: 'TRAFFIC CONE', pts: 50 },
-  barrier: { shape: ['cuboid', 0.95, 0.42, 0.22], off: -0.09, far: 180,  mass: 8, name: 'ROADWORKS BARRIER', pts: 100 },
-  picket: { shape: ['cuboid', 1.2, 0.45, 0.05], far: 160,  mass: 6, name: 'PICKET FENCE', pts: 150, fixed: true },
-  heras: { shape: ['cuboid', 1.7, 1.0, 0.25], far: 220,  mass: 14, name: 'SITE FENCE', pts: 120 },
-  pallet: { shape: ['cuboid', 0.5, 0.2, 0.6], off: 0.1, mass: 30, name: 'PALLET OF BRICKS', pts: 120 },
+  bin: { shape: ['cuboid', 0.3, 0.5, 0.37], off: -0.03, mass: 7, name: 'WHEELIE BIN', many: 'WHEELIE BINS', pts: 150, knock: 0.8 },
+  cone: { shape: ['cylinder', 0.34, 0.26], off: -0.02, mass: 0.45, name: 'TRAFFIC CONE', many: 'TRAFFIC CONES', pts: 50 },
+  barrier: { shape: ['cuboid', 0.95, 0.42, 0.22], off: -0.09, far: 180, mass: 8, name: 'ROADWORKS BARRIER', many: 'ROADWORKS BARRIERS', pts: 100 },
+  picket: { shape: ['cuboid', 1.2, 0.45, 0.05], far: 160, mass: 6, name: 'PICKET FENCE', many: 'PICKET FENCES', pts: 150, fixed: true },
+  heras: { shape: ['cuboid', 1.7, 1.0, 0.25], far: 220, mass: 14, name: 'SITE FENCE', many: 'SITE FENCES', pts: 120 },
+  pallet: { shape: ['cuboid', 0.5, 0.2, 0.6], off: 0.1, mass: 30, name: 'PALLET OF BRICKS', many: 'PALLETS OF BRICKS', pts: 120 },
 };
 export class Props {
   constructor() {
@@ -80,7 +82,13 @@ export class Props {
       p.body.setLinvel({ x: x * carry - z * 2.1, y: 5.8 + Math.min(relSpeed, 16) * 0.14, z: z * carry + x * 2.1 }, true);
       p.body.setAngvel({ x: -z * spin, y: 10, z: x * spin }, true);
     }
-    if (p.type === 'bin' && first) { const q = p.body.translation(); C.fx.emit('rubbish', q.x, q.y + 0.4, q.z, 0, 2.5, 0, 16, 2.2); }
+    if (p.type === 'bin' && first) { // (over it goes, away from the trolley, spilling)
+      const horizontal = Math.hypot(velocity.x, velocity.z), x = horizontal > 0.1 ? velocity.x / horizontal : 0, z = horizontal > 0.1 ? velocity.z / horizontal : -1;
+      const carry = clamp(1.6 + relSpeed * 0.3, 1.6, 6.5), tip = clamp(5 + relSpeed * 0.45, 5, 11);
+      p.body.setLinvel({ x: x * carry, y: 2.4 + Math.min(relSpeed, 16) * 0.12, z: z * carry }, true);
+      p.body.setAngvel({ x: z * tip, y: (Math.random() - 0.5) * 3, z: -x * tip }, true);
+      const q = p.body.translation(); C.fx.emit('rubbish', q.x, q.y + 0.4, q.z, 0, 2.5, 0, 16, 2.2);
+    }
     return first;
   }
   reset() {
@@ -109,7 +117,7 @@ export class Props {
     const body = C.phys.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0));
     const col = C.phys.createCollider(R.ColliderDesc.capsule(0.55, 0.24).setTranslation(0, 0.82, 0).setMass(70).setFriction(0.7).setCollisionGroups(ig(G.PED, ALL)).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS), body);
     const pd = { spec, P, body, state: 'still', x: 0, y: 0, z: 0, yaw: 0, near: null, hitOnce: false };
-    C.colInfo.set(col.handle, { kind: 'ped', ped: pd, name: 'LOLLIPOP LADY' });
+    C.colInfo.set(col.handle, { kind: 'ped', ped: pd, name: spec.kind === 'skater' ? 'SKATER' : 'LOLLIPOP LADY' });
     this.resetPed(pd);
     return pd;
   }
@@ -125,14 +133,26 @@ export class Props {
     pd.P.group.position.copy(p); pd.P.group.rotation.set(0, pd.yaw, 0);
     pd.P.legL.rotation.set(0, 0, 0); pd.P.legR.rotation.set(0, 0, 0);
     pd.P.armL.rotation.set(0, 0, 0); pd.P.armR.rotation.set(-0.25, 0, 0);
+    // (the skater stands with the board on its tail beside him, holding the nose)
+    if (pd.P.board) { pd.P.armR.rotation.set(0, 0, 0.12); pd.P.board.position.set(0.37, 0.42, 0.02); pd.P.board.rotation.set(Math.PI / 2, Math.PI / 2, 0); }
   }
   hitPed(pd, tv) {
-    // off she goes: launched up and away, spinning, falling far too slowly
     const R = C.RAPIER; if (pd.state === 'down') return false;
-    pd.state = 'down'; pd.body.setBodyType(R.RigidBodyType.Dynamic, true); pd.body.setGravityScale(0.35, true);
-    const vh = Math.hypot(tv.x, tv.z) || 1, k = (14 + vh * 0.6) / vh;
-    pd.body.setLinvel({ x: tv.x * k, y: 11, z: tv.z * k }, true); pd.body.setAngvel({ x: 9, y: 26, z: 7 }, true);
-    C.audio.sfx('spin');
+    pd.state = 'down'; pd.body.setBodyType(R.RigidBodyType.Dynamic, true);
+    const vh = Math.hypot(tv.x, tv.z) || 1;
+    if (pd.P.board) {
+      // the skater: away up into the sky on the board, turning slowly, one hand up, never to come down
+      const k = (9 + vh * 0.5) / vh; pd.body.setGravityScale(-0.08, true);
+      pd.body.setLinvel({ x: tv.x * k, y: 9, z: tv.z * k }, true); pd.body.setAngvel({ x: 0, y: 4.5, z: 0 }, true);
+      const A = pd.P; A.legL.rotation.set(0.35, 0, 0.08); A.legR.rotation.set(0.35, 0, -0.08); A.armR.rotation.set(0.6, 0, 0.3); A.armL.rotation.set(-2.7, 0, -0.35);
+      A.board.position.set(0, 0.03, -0.27); A.board.rotation.set(0, Math.PI / 2, 0);
+      C.audio.sfx('sent');
+    } else {
+      // off she goes: launched up and away, spinning, falling far too slowly
+      const k = (14 + vh * 0.6) / vh; pd.body.setGravityScale(0.35, true);
+      pd.body.setLinvel({ x: tv.x * k, y: 11, z: tv.z * k }, true); pd.body.setAngvel({ x: 9, y: 26, z: 7 }, true);
+      C.audio.sfx('spin');
+    }
     const first = !pd.hitOnce; pd.hitOnce = true; return first;
   }
 
@@ -140,6 +160,7 @@ export class Props {
     const tr = C.trolley, tp = tr.pos(), tv = tr.vel();
     for (const pd of this.peds) {
       const A = pd.P;
+      if (pd.state === 'down' && A.board) continue; // (the skater holds his pose all the way up)
       if (pd.state === 'down') {
         const lv = pd.body.linvel(), fl = Math.min(1, Math.hypot(lv.x, lv.y, lv.z) / 3), w = t * 22;
         A.legL.rotation.x = Math.sin(w) * 1.3 * fl; A.legR.rotation.x = -Math.sin(w * 1.1) * 1.3 * fl;

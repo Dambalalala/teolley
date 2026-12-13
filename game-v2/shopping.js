@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=menu8';
-import { TAU } from './util.js?v=menu8';
-import { ITEMS, makeItemMesh } from './models.js?v=menu8';
+import { C, G, ig, ALL } from './core.js?v=sound2';
+import { TAU } from './util.js?v=sound2';
+import { ITEMS, makeItemMesh } from './models.js?v=sound2';
 const T = C.T;
 
 // Floating pickups along the route, and the shopping in the basket. The shopping rides in the basket as part of the

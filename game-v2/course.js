@@ -1,6 +1,6 @@
-import { C } from './core.js?v=menu8';
-import { Batch, cy } from './util.js?v=menu8';
-import { mats, staticCyl, staticMeshCol } from './terrain.js?v=menu8';
+import { C } from './core.js?v=sound2';
+import { Batch, cy } from './util.js?v=sound2';
+import { mats, staticCyl, staticMeshCol } from './terrain.js?v=sound2';
 
 const T = C.T;
 
@@ -29,7 +29,7 @@ export function signPost(scene, x, y, z, yaw, tex, w, h, postH = 2.4, opts = {})
 // The mesh and collider share the ramp profile. The approach follows the grade before curving up to the lip.
 const rampPower = (length, height, lipDeg) => Math.max(1.05, Math.tan(lipDeg * Math.PI / 180) * length / height);
 // (batch: draw it into this shared mesh, which is of the right material, and not as a mesh of its own)
-export function addRamp(scene, at, th, w, len, h, mat, name, lipDeg = 28, grade = 0, batch = null) {
+export function addRamp(scene, at, th, w, len, h, mat, name, lipDeg = 28, grade = 0, batch = null, shade = [0.7, 0.6]) {
   const fx = Math.sin(th), fz = -Math.cos(th), rx = Math.cos(th), rz = Math.sin(th);
   const pw = rampPower(len, h, lipDeg), N = 14;
   const P3 = (u, v, y) => {
@@ -42,8 +42,8 @@ export function addRamp(scene, at, th, w, len, h, mat, name, lipDeg = 28, grade 
   // riding surface
   for (let k = 0; k < N; k++) { const [v0, y0] = top[k], [v1, y1] = top[k + 1]; const a = vtx(P3(-w / 2, v0, y0), 0, v0), b = vtx(P3(w / 2, v0, y0), w, v0), c = vtx(P3(w / 2, v1, y1), w, v1), d = vtx(P3(-w / 2, v1, y1), 0, v1); tri.push(a, b, c, a, c, d); }
   // sides and back
-  for (const side of [-1, 1]) for (let k = 0; k < N; k++) { const [v0, y0] = top[k], [v1, y1] = top[k + 1], u = side * w / 2; const a = vtx(P3(u, v0, 0), v0, 0, 0.7), b = vtx(P3(u, v1, 0), v1, 0, 0.7), c = vtx(P3(u, v1, y1), v1, y1, 0.7), d = vtx(P3(u, v0, y0), v0, y0, 0.7); if (side > 0) tri.push(a, c, b, a, d, c); else tri.push(a, b, c, a, c, d); }
-  { const a = vtx(P3(-w / 2, len, 0), 0, 0, 0.6), b = vtx(P3(w / 2, len, 0), w, 0, 0.6), c = vtx(P3(w / 2, len, h), w, h, 0.6), d = vtx(P3(-w / 2, len, h), 0, h, 0.6); tri.push(a, c, b, a, d, c); }
+  for (const side of [-1, 1]) for (let k = 0; k < N; k++) { const [v0, y0] = top[k], [v1, y1] = top[k + 1], u = side * w / 2; const a = vtx(P3(u, v0, 0), v0, 0, shade[0]), b = vtx(P3(u, v1, 0), v1, 0, shade[0]), c = vtx(P3(u, v1, y1), v1, y1, shade[0]), d = vtx(P3(u, v0, y0), v0, y0, shade[0]); if (side > 0) tri.push(a, c, b, a, d, c); else tri.push(a, b, c, a, c, d); }
+  { const a = vtx(P3(-w / 2, len, 0), 0, 0, shade[1]), b = vtx(P3(w / 2, len, 0), w, 0, shade[1]), c = vtx(P3(w / 2, len, h), w, h, shade[1]), d = vtx(P3(-w / 2, len, h), 0, h, shade[1]); tri.push(a, c, b, a, d, c); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv.map(x => x * 0.5), 2)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(tri); g.computeVertexNormals();
   if (batch) batch.add(g, null);
   else { const m = new T.Mesh(g, mat === 'wood' ? mats().wood : mats().lam); m.castShadow = true; m.receiveShadow = true; scene.add(m); }

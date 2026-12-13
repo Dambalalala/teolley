@@ -1,6 +1,6 @@
-import { C } from './core.js?v=menu8';
-import { fmt } from './util.js?v=menu8';
-import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=menu8';
+import { C } from './core.js?v=sound2';
+import { fmt } from './util.js?v=sound2';
+import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=sound2';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -27,11 +27,12 @@ export class UI {
     this.player = null; // who this visit's runs go up as (null: no one)
     this.ranked = !/[?&](debug|all)\b/.test(location.search);
     this.last = null; // the run just played, for the receipt: { end, time, total, newBest, best, unlocked, run, posted }
+    this.seen = null; // the high scores as last fetched, kept for a minute (so a busy board isn't asked every time the menu comes up)
     $('playerName').maxLength = NAME_MAX;
     const on = (id, f) => $(id).addEventListener('click', () => { C.audio.init(); f(); });
     $('playerForm').addEventListener('submit', e => { e.preventDefault(); this.start(); });
     $('playerName').addEventListener('input', () => this.problem($('playerError'), ''));
-    on('bStartTrolleys', () => { if (this.takeName()) this.leaveMenu(() => this.trolleys()); });
+    on('bStartTrolleys', () => { if (this.takeName()) this.leaveMenu(() => this.trolleys(), false); });
     on('bPost', () => this.post());
     on('bRestart', () => C.game.startRun());
     for (const id of ['bPauseMenu', 'bSelMenu']) on(id, () => this.menu());
@@ -49,7 +50,7 @@ export class UI {
     $('tap').classList.toggle('hidden', !C.gate || name !== 'hud');
     $('hudBtns').classList.toggle('hidden', name !== 'hud' || !!C.gate);
     this.refreshTouch();
-    if (name === 'select') C.select.show();
+    if (name === 'select') { C.select.show(); C.audio.menuMusic(); }
     const screen = this.screen();
     if (screen) this.primary(screen)?.focus({ preventScroll: true });
     else $('gl').focus({ preventScroll: true });
@@ -79,6 +80,7 @@ export class UI {
     input.value = this.saved?.name ?? '';
     this.problem($('playerError'), '', input);
     this.show('hud');
+    C.audio.menuMusic();
     this.receipt();
   }
   start() { if (this.takeName()) this.leaveMenu(() => this.show('hud')); }
@@ -90,9 +92,10 @@ export class UI {
     this.player = name ? this.saved : null;
     input.blur(); return true;
   }
-  leaveMenu(then) {
+  // (music: the run's song from its first bar; not for the trolleys, which keep the menu's)
+  leaveMenu(then, music = true) {
     C.gate = false; C.armed = true; this.last = null;
-    C.input.release(); C.audio.init(); C.audio.fromTheTop();
+    C.input.release(); C.audio.init(); if (music) C.audio.fromTheTop();
     then();
   }
   problem(el, text, input) {
@@ -157,7 +160,7 @@ export class UI {
     if (L?.end === 'returned' && !L.run && this.ranked && L.total > 0) L.run = { score: L.total, seconds: Math.round(L.time * 10) / 10, runId: runId() };
     let run = '';
     if (L?.end === 'returned') {
-      run = `<hr><dl><div><dt>Trolley returned in</dt><dd>${clock(L.time)}</dd></div></dl>
+      run = `<hr><dl><div><dt>${L.wrongShop ? 'Left at Harrisons after' : 'Trolley returned in'}</dt><dd>${clock(L.time)}</dd></div></dl>
         <dl class="total"><div><dt>SCORE</dt><dd>${fmt(L.total)}</dd></div></dl>
         <p class="rbest${L.newBest ? ' new' : ''}">${L.newBest ? 'New best' : 'Your best ' + fmt(L.best)}</p>
         ${L.unlocked.length ? `<div class="stamps">${L.unlocked.map(name => `<p class="stamp">${esc(name)} unlocked</p>`).join('')}</div>` : ''}`;
@@ -180,7 +183,9 @@ export class UI {
     $('bPost').classList.add('hidden');
     say(post ? 'Posting…' : 'Getting the high scores…');
     try {
-      const entries = await getBoard(this.player, post, ROOMY.matches ? 10 : 5);
+      const top = ROOMY.matches ? 10 : 5, key = `${this.player?.name ?? ''}|${top}`, fresh = !post && this.seen?.key === key && performance.now() - this.seen.at < 60000;
+      const entries = fresh ? this.seen.entries : await getBoard(this.player, post, top);
+      if (!fresh) this.seen = { key, at: performance.now(), entries };
       if (!ranks.isConnected) return;
       if (post) L.posted = true;
       let last = 0;

@@ -1,19 +1,20 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=menu8';
-import { TAU, TURN } from './util.js?v=menu8';
-import { buildTextures, TX } from './textures.js?v=menu8';
-import { flushStatics, mats } from './terrain.js?v=menu8';
-import { FX } from './fx.js?v=menu8';
-import { Props } from './props.js?v=menu8';
-import { Shopping } from './shopping.js?v=menu8';
-import { Audio } from './audio.js?v=menu8';
-import { Game, LEVELS } from './game.js?v=menu8';
-import { Input } from './input.js?v=menu8';
-import { Cam } from './camera.js?v=menu8';
-import { HUD } from './hud.js?v=menu8';
-import { UI } from './ui.js?v=menu8';
-import { Select } from './select.js?v=menu8';
-import { makeContactShadow } from './shadows.js?v=menu8';
+import { C } from './core.js?v=sound2';
+import { TAU, TURN } from './util.js?v=sound2';
+import { buildTextures, TX } from './textures.js?v=sound2';
+import { flushStatics, mats } from './terrain.js?v=sound2';
+import { FX } from './fx.js?v=sound2';
+import { Props } from './props.js?v=sound2';
+import { Shopping } from './shopping.js?v=sound2';
+import { Audio } from './audio.js?v=sound2';
+import { Game, LEVELS } from './game.js?v=sound2';
+import { Input } from './input.js?v=sound2';
+import { Cam } from './camera.js?v=sound2';
+import { HUD } from './hud.js?v=sound2';
+import { UI } from './ui.js?v=sound2';
+import { Select } from './select.js?v=sound2';
+import { makeContactShadow } from './shadows.js?v=sound2';
+import { stepDoors } from './stores.js?v=sound2';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -374,6 +375,7 @@ async function boot() {
     const blend = snap ? 1 : acc / DT;
     tr.sync(drawDt * (game.slowmo > 0 ? 0.35 : 1), blend);
     C.cam.update(drawDt);
+    stepDoors(drawDt);
     updateVisibility(drawDt, snap || skipRender);
     C.props.sync(drawDt);
     C.shopping.sync();
@@ -422,7 +424,8 @@ async function boot() {
     audioAcc += dt;
     if (audioAcc >= 1 / 30) {
       const tr = C.trolley, game = C.game, p = tr.vis.root.position, W = C.world;
-      const active = (game.state === 'push' || game.state === 'run' || game.state === 'over') && !game.paused;
+      // (the trolley is heard only in a run, once it has been pushed: not behind a menu, nor waiting at the top)
+      const active = !C.gate && !game.paused && (game.state === 'run' || game.state === 'over' || (game.state === 'push' && tr.speed() > 0.3));
       let bump = 0;
       for (const wheel of tr.wheels) if (wheel.contact) bump += Math.abs(wheel.comp - 0.01) * 20;
       const L = active ? W.locate(p.x, p.z, roadPosition) : roadPosition;

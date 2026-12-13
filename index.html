@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#7ea8d9">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=menu8">
+<link rel="modulepreload" href="game-v2/main.js?v=sound2">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -131,9 +131,10 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .opt.arrow::before{display:none}
 .opt.arrow .px{width:15px;height:27px}
 
-/* ---- the menu: the logo (the game draws it, gold and turning, into #menuLogo), the high scores, the name and the
-   choices, one under another; on its side, or on a computer, the high scores have a column of their own ---- */
-#tap{display:grid;grid-template-columns:min(400px,100%);grid-template-areas:"main" "board" "side";justify-content:center;justify-items:center;align-content:safe center;gap:24px;padding-bottom:calc(24px + var(--safe-b))}
+/* ---- the menu: the logo (the game draws it, gold and turning, into #menuLogo), the name and the choices, then the
+   high scores, one under another (so however long the list, START is near the top); on its side, or on a computer,
+   the high scores have a column of their own ---- */
+#tap{display:grid;grid-template-columns:min(400px,100%);grid-template-areas:"main" "side" "board";justify-content:center;justify-items:center;align-content:safe center;gap:24px;padding-bottom:calc(24px + var(--safe-b))}
 #tap .mMain{grid-area:main;gap:8px}
 #tap .mBoard{grid-area:board;width:100%;display:flex;justify-content:center}
 #tap .mSide{grid-area:side;gap:16px}
@@ -246,7 +247,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <canvas id="hud" aria-hidden="true"></canvas>
 
 <!-- The start of a visit, and MENU from anywhere: a name for the scoreboard (or none), then where to go. -->
-<!-- the menu: the name, the high scores (with the run just played, after one), START and the trolleys -->
+<!-- the menu: the name, START and the trolleys, and the high scores (with the run just played at the top, after one) -->
 <div id="tap" class="menu hidden" role="dialog" aria-modal="true" aria-label="Trolley">
   <div class="mMain">
     <div class="mLogo" id="menuLogo" role="img" aria-label="Trolley"></div>
@@ -313,6 +314,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=menu8"></script>
+<script type="module" src="game-v2/main.js?v=sound2"></script>
 </body>
 </html>

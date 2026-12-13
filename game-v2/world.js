@@ -1,8 +1,8 @@
-import { C } from './core.js?v=menu8';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=menu8';
-import { TX, ctex } from './textures.js?v=menu8';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=menu8';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=menu8';
+import { C } from './core.js?v=sound2';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=sound2';
+import { TX, ctex } from './textures.js?v=sound2';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=sound2';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=sound2';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -19,6 +19,7 @@ const makeWorld = () => ({
   KERB, PAVE,
   bumps: [72, 136, 226, 516, 652],
   posts: [], pickups: [], // posts: where the lamp posts and the beacons stand, which a bin is not put against
+  finishes: [], doors: [], // finishes: where a run can end with the trolley put away (the trolley bays at Spendwells, and the shops' doors)
   houses: { L: [[8, 372], [486, 738]], R: [[8, 296], [490, 738]] },
 });
 export let W;

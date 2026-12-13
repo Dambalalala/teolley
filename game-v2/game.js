@@ -1,9 +1,9 @@
-import { C } from './core.js?v=menu8';
-import { clamp, lerp, angDiff } from './util.js?v=menu8';
-import { ITEMS, VARIANTS } from './models.js?v=menu8';
-import { Trolley } from './trolley.js?v=menu8';
+import { C } from './core.js?v=sound2';
+import { clamp, lerp, angDiff } from './util.js?v=sound2';
+import { ITEMS, VARIANTS } from './models.js?v=sound2';
+import { Trolley } from './trolley.js?v=sound2';
 
-import { grumbleton } from './levels/grumbleton.js?v=menu8';
+import { grumbleton } from './levels/grumbleton.js?v=sound2';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -174,10 +174,14 @@ export class Game {
     let pp;
     if ((pp = pair('trolley', 'prop'))) {
       const p = pp[1].prop;
-      if (ts <= 1.2) return;
+      if (ts <= (p.S.knock ?? 1.2)) return;
       if (C.props.knock(p, ts, tv)) this.broke(p, ts); else this.sfxFor(p.type, ts);
     }
-    else if ((pp = pair('trolley', 'ped'))) { const pd = pp[1].ped; if (ts > 1.6 && C.props.hitPed(pd, tv)) this.task('lollipop'); }
+    else if ((pp = pair('trolley', 'ped'))) {
+      const pd = pp[1].ped; if (ts <= 1.6 || !C.props.hitPed(pd, tv)) return;
+      if (pd.spec.kind === 'skater') this.addCombo('SENT IT', 1000);
+      else { this.addCombo('LOLLIPOP LADY', 700); this.task('lollipop'); }
+    }
     else if ((pp = pair('prop', 'prop'))) { const a = pp[0].prop, b = pp[1].prop; const moving = p => !p.body.isFixed() && !p.body.isSleeping() && (C.time - p.hitT < 3); const src = moving(a) ? a : moving(b) ? b : null, dst = src === a ? b : a; if (src && dst && !dst.hit) { const v = src.body.linvel(), rs = Math.hypot(v.x, v.y, v.z); if (rs > 1.5 && C.props.knock(dst, rs, v)) { this.broke(dst, rs, true); } } }
   }
   grazeCones(from, to, velocity, speed, scale) {
@@ -197,9 +201,13 @@ export class Game {
     }
   }
   sfxFor(type, sp) { const k = clamp(sp / 8, 0.3, 1.2); if (type === 'bin') C.audio.sfx('bonk', k); else if (type === 'cone') C.audio.sfx('thwop', k); else C.audio.sfx('thud', k * 0.7); }
+  // something knocked over: its points, on one line of the combo for as many of the same as are knocked over in it
   broke(p, sp) {
     this.sfxFor(p.type, sp);
-    if (p.type === 'cone' && (this.state === 'run' || this.state === 'push')) this.goalCount('cones');
+    if (this.state !== 'run' && this.state !== 'push') return;
+    const key = 'knock ' + p.type, n = (this.combo.live[key]?.n || 0) + 1;
+    this.countCombo(key, n > 1 ? `${p.S.many} ×${n}` : p.S.name, p.S.pts); this.combo.live[key].n = n;
+    if (p.type === 'cone') this.goalCount('cones');
   }
   trolleyImpact(mine, other, F, mh, oh) {
     if (other.kind === 'item') return;
@@ -239,7 +247,7 @@ export class Game {
     if (this.state === 'over') {
       // a returned trolley is being put away: when it meets the row it is heard, the pound drops out, and only then is it counted as returned
       const K = tr.parking;
-      if (K && K.hit && !R.docked) { R.docked = true; C.audio.sfx('dock'); this.shake = Math.max(this.shake, 0.12); }
+      if (K && K.hit && !R.docked) { R.docked = true; if (K.door) C.audio.sfx('chime'); else { C.audio.sfx('dock'); this.shake = Math.max(this.shake, 0.12); } }
       if (R.docked && !R.done.return && (!K || K.t > K.T + 0.3)) this.returned();
       this.overT -= dt;
       if (this.overT <= 0) { if (R.end === 'returned') { this.returned(); this.showResults(); } else this.showOver(); }
@@ -394,6 +402,8 @@ export class Game {
     if (why === 'returned') {
       this.overT = 2.2;
       if (bay && bay.dock && C.trolley && !C.trolley.wreck) { C.trolley.park(bay.dock); this.overT = C.trolley.parking.T + 1.6; }
+      // (into Harrisons: the run is over and its points count, but it isn't a trolley returned: that is Spendwells')
+      if (bay?.shop === 'harrisons') { R.wrongShop = true; this.say('WRONG SHOP', { kind: 'cheer', dur: 3 }); }
       R.basketPts = C.shopping.inBasket().reduce((pts, it) => pts + ITEMS[it.k].pts, 0);
       this.bank(false);
       if (!(C.trolley && C.trolley.parking)) this.returned(); // (one being put away is counted when it is in)
@@ -409,7 +419,7 @@ export class Game {
     C.audio.alarm(false); this.persist();
     C.ui.home({ end: this.run.end });
   }
-  returned() { const R = this.run; if (R.done.return) return; this.task('return'); if (R.time <= EXPRESS) this.task('express', true); }
+  returned() { const R = this.run; if (R.done.return || R.wrongShop) return; this.task('return'); if (R.time <= EXPRESS) this.task('express', true); }
   // the end of a run that went back: the menu, with the run and its place on the high scores
   showResults() {
     if (this.overShown) return; this.overShown = true;
@@ -420,6 +430,6 @@ export class Game {
     if (newBest) progress.best = total;
     const unlocked = this.refreshUnlocks().map(key => VARIANTS[key].name);
     this.persist();
-    C.ui.home({ end: 'returned', time: R.time, total, newBest, best: progress.best, unlocked });
+    C.ui.home({ end: 'returned', wrongShop: !!R.wrongShop, time: R.time, total, newBest, best: progress.best, unlocked });
   }
 }

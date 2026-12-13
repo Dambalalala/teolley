@@ -1,7 +1,7 @@
-import { C } from './core.js?v=menu8';
-import { Batch, GEO, FM, frame, bx, cy, rng, tbox } from './util.js?v=menu8';
-import { FONT, textFit } from './textures.js?v=menu8';
-import { sb, staticBox, staticCyl } from './world.js?v=menu8';
+import { C } from './core.js?v=sound2';
+import { Batch, GEO, FM, frame, bx, cy, rng, tbox } from './util.js?v=sound2';
+import { FONT, textFit } from './textures.js?v=sound2';
+import { W, sb, staticBox, staticCyl } from './world.js?v=sound2';
 
 // The supermarkets: Harrisons at the top of the hill, where the trolley is found, and Spendwells at the bottom, where
 // it goes back. Each is a big shed, built the way they are: a brick plinth with the walls above it, a canopy on thin
@@ -18,6 +18,39 @@ const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z).applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
 const wp = (F, x, y, z) => new T.Vector3(x, y, z).applyMatrix4(F);
 const PYRAMID = new T.ConeGeometry(1, 1, 4);
+let GLASS = null, STEEL = null; // (the doors' own materials: they move, so they aren't in the shop's batches)
+const glassMat = () => GLASS ??= new T.MeshLambertMaterial({ color: 0xc4dbe3, transparent: true, opacity: 0.3, depthWrite: false });
+// A glass door leaf in its frame, w across and h high, standing on its own middle: one is built for each leaf, to slide.
+function leaf(w, h) {
+  STEEL ??= new T.MeshLambertMaterial({ color: FRAME });
+  const B = new Batch(), g = new T.Group();
+  bx(B, null, 0.06, h, 0.05, -w / 2 + 0.03, h / 2, 0); bx(B, null, 0.06, h, 0.05, w / 2 - 0.03, h / 2, 0);
+  bx(B, null, w, 0.12, 0.05, 0, 0.06, 0); bx(B, null, w, 0.07, 0.05, 0, h - 0.035, 0);
+  const frame = new T.Mesh(B.geometry(), STEEL), pane = new T.Mesh(new T.PlaneGeometry(w - 0.1, h - 0.19), glassMat());
+  pane.position.set(0, 0.12 + (h - 0.19) / 2, 0); frame.castShadow = true;
+  g.add(frame, pane); g.userData.animated = true; return g;
+}
+// The doors part when the trolley comes up to them, or is put away through them, and close again after it.
+export function stepDoors(dt) {
+  if (!W?.doors.length) return;
+  const tr = C.trolley, p = tr && tr.pos(), K = tr?.parking, cam = C.camera.position;
+  for (const D of W.doors) {
+    // (only drawn from near enough to see them: the leaves aren't in the batches that are left out from far away)
+    const near = (cam.x - D.x) ** 2 + (cam.z - D.z) ** 2 < 150 ** 2;
+    for (const L of D.leaves) L.obj.visible = near;
+    let want = false;
+    if (p && Math.abs(p.y - D.y) < 4) {
+      const dx = p.x - D.x, dz = p.z - D.z, ahead = dx * D.nx + dz * D.nz, side = Math.abs(dx * D.nz - dz * D.nx);
+      want = side < D.half + 1.2 && ((ahead > 0.2 && ahead < 6) || (!!K && !K.hit && ahead > -2.5));
+    }
+    if (want && !D.opening && D.open < 0.5) C.audio.sfx('doors');
+    D.opening = want;
+    D.open = Math.min(1, Math.max(0, D.open + (want ? dt / 0.45 : -dt / 1.1)));
+    const e = D.open * D.open * (3 - 2 * D.open);
+    for (const L of D.leaves) L.obj.position.copy(L.base).addScaledVector(L.axis, L.travel * e);
+  }
+}
+function shutDoors() { for (const D of W.doors) { D.open = 0; D.opening = false; for (const L of D.leaves) L.obj.position.copy(L.base); } }
 
 export const SPENDWELLS = {
   name: 'SPENDWELLS', split: ['SPEND', 'WELLS'], bg: '#f26a1b', fg: '#ffffff', ink: '#1d3d8f', wall: 'FRESH  ·  FOOD  ·  VALUE',
@@ -189,7 +222,7 @@ const totemArt = B => (g, w, h) => {
 // Parts in the shop's front frame FF: it stands on the ground at the middle of the shop front, out (+z) is towards the
 // car park and +x is to the right as you look at the shop.
 function kit(scene, FF, yaw, area, B, print) {
-  const L = sb(area, 'lam'), A = new Batch(), at = print.at;
+  const L = sb(area, 'lam'), A = new Batch(), CL = new Batch(), at = print.at;
   const k = {
     at,
     box: (w, h, d, x, y, z, c) => bx(L, FF, w, h, d, x, y, z, c),
@@ -197,6 +230,8 @@ function kit(scene, FF, yaw, area, B, print) {
     blob: (r, x, y, z, c) => L.add(GEO.ico, FM(FF, x, y, z, 0, 0, 0, r, r, r), c),
     // a printed panel facing out, in the plane z (or in another frame F)
     print(x0, y0, x1, y1, z, uv, F = FF) { A.quad(tp(F, x0, y0, z), tp(F, x1, y0, z), tp(F, x1, y1, z), tp(F, x0, y1, z), 0xffffff, uv); },
+    // a pane of clear glass, facing out
+    clear(x0, y0, x1, y1, z) { CL.quad(tp(FF, x0, y0, z), tp(FF, x1, y0, z), tp(FF, x1, y1, z), tp(FF, x0, y1, z), 0xffffff); },
     // and one facing in, the right way round from behind
     printBack(x0, y0, x1, y1, z, uv, F = FF) { A.quad(tp(F, x1, y0, z), tp(F, x0, y0, z), tp(F, x0, y1, z), tp(F, x1, y1, z), 0xffffff, uv); },
     solid(w, h, d, x, y, z, name, kind = 'wall') { const c = wp(FF, x, y, z); staticBox(c.x, c.y, c.z, w / 2, h / 2, d / 2, yaw, { kind, name }); },
@@ -214,19 +249,28 @@ function kit(scene, FF, yaw, area, B, print) {
       k.box(x1 - x0 + 0.1, 0.12, 0.18, (x0 + x1) / 2, y1 + 0.06, z, FRAME); k.box(x1 - x0 + 0.1, 0.1, 0.26, (x0 + x1) / 2, y0 - 0.05, z + 0.03, FRAME);
       k.solid(x1 - x0, 1.2, 0.2, (x0 + x1) / 2, 0.6, z, 'SHOP WINDOW');
     },
-    // A pair of sliding doors `width` across, set in the glass at z, with the box over them the motors are in, the
-    // sticker saying which way, and a mat.
-    doors(xc, width, z, word) {
-      const h = 2.5, half = width / 2;
+    // A pair of automatic doors `width` across at xc, in the glass at z: two glass leaves that slide apart in front of
+    // the panes either side (see stepDoors), under the box their motors are in, with IN or OUT on it, and a mat.
+    // `travel`: how far each leaf goes.
+    doors(xc, width, z, word, travel = width / 2 - 0.12) {
+      const h = 2.5, half = width / 2, leaves = [];
       for (const s of [-1, 1]) {
         k.box(0.14, h, 0.22, xc + s * half, h / 2, z, FRAME);
-        const lx = xc + s * half / 2; // each leaf: its frame, with the glass of the window behind showing through
-        k.box(0.06, h - 0.1, 0.06, xc + s * 0.04, (h - 0.1) / 2, z + 0.09, FRAME); k.box(0.06, h - 0.1, 0.06, xc + s * (half - 0.1), (h - 0.1) / 2, z + 0.09, FRAME);
-        k.box(half - 0.08, 0.1, 0.06, lx, 0.05, z + 0.09, FRAME); k.box(half - 0.08, 0.06, 0.06, lx, h - 0.13, z + 0.09, FRAME);
+        const obj = leaf(half - 0.01, h - 0.02); obj.position.copy(wp(FF, xc + s * half / 2, 0.01, z + 0.18)); obj.rotation.y = yaw; scene.add(obj);
+        leaves.push({ obj, base: obj.position.clone(), axis: new T.Vector3(Math.cos(yaw) * s, 0, -Math.sin(yaw) * s), travel });
       }
-      k.box(width + 0.14, 0.36, 0.36, xc, h + 0.18, z + 0.07, FRAME); k.box(0.2, 0.07, 0.08, xc, h - 0.04, z + 0.27, 0x16161a);
-      k.print(xc - 0.24, 1.3, xc + 0.24, 1.78, z + 0.13, at[word]);
+      k.box(width + 0.14, 0.36, 0.4, xc, h + 0.18, z + 0.09, FRAME); k.box(0.2, 0.07, 0.08, xc, h - 0.04, z + 0.31, 0x16161a);
+      k.print(xc - 0.17, h + 0.01, xc + 0.17, h + 0.35, z + 0.3, at[word]);
       k.box(width - 0.2, 0.02, 1.4, xc, 0.06, z + 0.85, 0x34373b);
+      const c = wp(FF, xc, 0, z), out = wp(FF, xc, 0, z + 1).sub(c);
+      W.doors.push({ x: c.x, y: c.y, z: c.z, nx: out.x, nz: out.z, half, leaves, open: 0, opening: false });
+    },
+    // Going in through the doors at x, z (in the frame) finishes a run as a trolley bay does: it is put away inside,
+    // at `inside`, facing in. (shop: only Spendwells takes its trolleys back)
+    finish(x, z, inside, shop) {
+      const e = wp(FF, x, 0, z + 1.4), d = wp(FF, x, 0, inside);
+      W.finishes.push({ x: e.x, y: e.y, z: e.z, hx: Math.abs(Math.cos(yaw)) > 0.5 ? 1.5 : 1.1, hz: Math.abs(Math.cos(yaw)) > 0.5 ? 1.1 : 1.5, shop,
+        dock: { x: d.x, y: d.y, z: d.z, yaw, door: true } });
     },
     // a canopy from x0 to x1 at height y, `depth` out from the wall, on posts at the xs given, with lights under it
     canopy(x0, x1, y, depth, posts, edge, line) {
@@ -272,9 +316,11 @@ function kit(scene, FF, yaw, area, B, print) {
       k.box(2.3, 0.04, 0.04, x, 0.95, 1.2, CAGE);
       k.solid(2.4, 1.8, 1.2, x, 0.9, 0.65, 'GAS CAGE');
     },
-    finish() {
+    done() {
       const m = new T.Mesh(A.geometry(), new T.MeshLambertMaterial({ map: print.tex, alphaTest: 0.5 }));
       m.name = B.name; m.receiveShadow = true; scene.add(m);
+      if (!CL.empty) scene.add(new T.Mesh(CL.geometry(), glassMat()));
+      if (!W.reset) W.reset = shutDoors;
     },
   };
   return k;
@@ -300,17 +346,24 @@ export function spendwells(scene, x, z, totemAt) {
   for (const sx of [-1, 1]) k.print(sx * 24 - 4, 8.21, sx * 24 + 4, 9.71, 0.33, at.logo);
   const c = wp(FF, 0, 5, -12); staticBox(c.x, c.y, c.z, 37, 5, 12, 0, { kind: 'house', name: 'SPENDWELLS' });
   // The entrance: a portal of the shop's colour standing proud of the front, with its name across the top, round a
-  // wall of glass two storeys high that the doors are in.
-  const PD = 3.2, GZ = 2.2;
+  // wall of glass two storeys high. The doors are in its bottom row, with clear glass between them, and behind that
+  // row is a lobby 2.2 m deep, lit, with the shop beyond.
+  const PD = 3.2, GZ = 2.2, VX = 5.7;
   for (const sx of [-1, 1]) { k.box(1.4, 12.6, PD, sx * 8.3, 6.3, PD / 2, ORANGE); k.solid(1.4, 4, PD, sx * 8.3, 2, PD / 2, 'SPENDWELLS'); }
   k.box(15.2, 3.0, PD, 0, 11.1, PD / 2, ORANGE); k.box(15.2, 0.14, 0.16, 0, 9.67, PD - 0.08, NAVY);
   k.print(-6.67, 9.86, 6.67, 12.36, PD + 0.01, at.logo);
   const rows = [[0, 3.0], [3.0, 6.4], [6.4, 9.6]];
-  for (let i = 0; i < 8; i++) for (const [y0, y1] of rows) k.print(-7.6 + i * 1.9, y0, -5.7 + i * 1.9, y1, GZ, sub(at.lobby, i / 8, y0 / 9.6, (i + 1) / 8, y1 / 9.6));
-  for (let i = 0; i <= 8; i++) { const mx = -7.6 + i * 1.9, low = Math.abs(mx) < 3.85 ? 3.0 : 0; k.box(0.12, 9.6 - low, 0.16, mx, (9.6 + low) / 2, GZ, FRAME); }
+  for (let i = 0; i < 8; i++) for (const [y0, y1] of rows) if (y0 > 0 || i === 0 || i === 7) k.print(-7.6 + i * 1.9, y0, -5.7 + i * 1.9, y1, GZ, sub(at.lobby, i / 8, y0 / 9.6, (i + 1) / 8, y1 / 9.6));
+  for (let i = 0; i <= 8; i++) { const mx = -7.6 + i * 1.9, low = Math.abs(Math.abs(mx) - 3.8) < 0.01 ? 3.0 : 0; k.box(0.12, 9.6 - low, 0.16, mx, (9.6 + low) / 2, GZ, FRAME); }
   k.box(15.2, 0.14, 0.18, 0, 3.0, GZ, FRAME); k.box(15.2, 0.1, 0.16, 0, 6.4, GZ, FRAME);
-  k.doors(-1.9, 3.8, GZ, 'in'); k.doors(1.9, 3.8, GZ, 'out');
-  k.solid(15.2, 3, 0.2, 0, 1.5, GZ, 'SHOP WINDOW');
+  k.box(2 * VX, 0.02, GZ - 0.05, 0, 0.065, GZ / 2, 0xdcdad3); k.box(2 * VX, 0.1, GZ, 0, 3.05, GZ / 2, 0xf2f2ee);
+  for (let x = -VX + 1.4; x < VX; x += 2.85) k.box(0.5, 0.02, 0.5, x, 2.995, GZ / 2, 0xfff6d6);
+  for (const sx of [-1, 1]) { k.box(0.1, 3, GZ, sx * VX, 1.5, GZ / 2, 0xe8e6e0); k.solid(0.1, 3, GZ, sx * VX, 1.5, GZ / 2, 'SPENDWELLS'); }
+  k.print(-VX, 0, VX, 3.0, 0.04, sub(at.lobby, (7.6 - VX) / 15.2, 0, (7.6 + VX) / 15.2, 3.0 / 9.6));
+  k.clear(-1.9, 0.1, 1.9, 2.95, GZ);
+  k.doors(-3.8, 3.8, GZ, 'in'); k.doors(3.8, 3.8, GZ, 'out');
+  for (const sx of [-1, 1]) k.finish(sx * 3.8, PD, 1.0, 'spendwells');
+  k.solid(3.8, 3, 0.2, 0, 1.5, GZ, 'SHOP WINDOW'); for (const sx of [-1, 1]) k.solid(1.9, 3, 0.2, sx * 6.65, 1.5, GZ, 'SHOP WINDOW');
   k.print(-8.75, 1.3, -7.85, 2.425, PD + 0.01, at.hours);
   // the canopy along the windows either side, the windows, and what stands under it
   k.canopy(-27, -9, 3.9, PD, [-26.4, -20.2, -14], NAVY, ORANGE); k.canopy(9, 17, 3.9, PD, [16.4], NAVY, ORANGE);
@@ -318,7 +371,7 @@ export function spendwells(scene, x, z, totemAt) {
   k.windows(9.2, 16.8, 1.0, 3.5, 0.1, 'tills', { 1: 2, 2: 4 });
   k.flowers(-12.4, 41);
   k.bollards(-25.6, -9.8, 1.2, 1.6, px => px > -14.2 && px < -10.6); k.bollards(10, 16.4, 1.2, 1.6);
-  for (const sx of [-1, 1]) for (const px of [4.6, 6.4]) k.bollards(sx * px, sx * px, PD + 0.7, 1);
+  for (const px of [-6.6, -0.9, 0.9, 6.6]) k.bollards(px, px, PD + 0.7, 1);
   k.cashMachine(-30.5); k.gasCage(32.5, 43);
   // the sign at the road
   if (totemAt) {
@@ -327,7 +380,7 @@ export function spendwells(scene, x, z, totemAt) {
     k.print(-0.8, 0.95, 0.8, 5.75, 0.235, at.totem, TF); k.printBack(-0.8, 0.95, 0.8, 5.75, -0.235, at.totem, TF);
     staticBox(totemAt.x, 2.9, totemAt.z, 0.95, 2.9, 0.3, 0, { kind: 'wall', name: 'SPENDWELLS SIGN' });
   }
-  k.finish();
+  k.done();
 }
 
 // ---------------- Harrisons ----------------
@@ -349,16 +402,22 @@ export function harrisons(scene, x, y, z) {
   k.box(64.4, 1.8, 0.4, 0, 8.0, 0.2, GREEN); k.box(64.4, 0.5, 0.42, 0, 9.3, 0.21, YELLOW);
   for (const sx of [-1, 1]) k.print(sx * 20 - 4.3, 7.2, sx * 20 + 4.3, 8.81, 0.41, at.logo);
   const c = wp(FF, 0, 4.5, -12); staticBox(c.x, c.y, c.z, 32, 4.5, 12, 0, { kind: 'house', name: 'HARRISONS' });
-  // The clock tower, with the way in at its foot: a glazed opening in a stone surround, the name over it, the clock
-  // on three sides near the top, and a slate pyramid with a weathervane.
-  const TZ = 0.2, TF = 3.4; // (its middle, and its front, out from the shop front)
-  tbox(sb('top', 'brick'), FF, 6.4, 15.5, 6.4, 0, 7.75, TZ, 0xffffff, 1.2);
-  k.solid(6.4, 6, 6.4, 0, 3, TZ, 'CLOCK TOWER');
-  const GZ = TF + 0.02, rows = [[0, 2.9], [2.9, 4.6]];
-  for (let i = 0; i < 2; i++) for (const [y0, y1] of rows) k.print(-2.2 + i * 2.2, y0, i * 2.2, y1, GZ, sub(at.lobby, i / 2, y0 / 4.6, (i + 1) / 2, y1 / 4.6));
+  // The clock tower, with the way in at its foot: glass in a stone surround, with a lobby behind it and the shop
+  // beyond; the name over it, the clock on three sides near the top, and a slate pyramid with a weathervane.
+  const TZ = 0.2, TF = 3.4, VW = 2.2, VB = 0.5; // (the tower's middle and front, out from the shop front; the lobby's half width and its back)
+  const BR = sb('top', 'brick'), TB = TZ - 3.2;
+  tbox(BR, FF, 6.4, 10.9, 6.4, 0, 4.6 + 5.45, TZ, 0xffffff, 1.2);
+  for (const sx of [-1, 1]) { tbox(BR, FF, 3.2 - VW, 4.6, 6.4, sx * (VW + (3.2 - VW) / 2), 2.3, TZ, 0xffffff, 1.2); k.solid(3.2 - VW, 6, 6.4, sx * (VW + (3.2 - VW) / 2), 3, TZ, 'CLOCK TOWER'); }
+  tbox(BR, FF, 2 * VW, 4.6, VB - TB, 0, 2.3, (VB + TB) / 2, 0xffffff, 1.2); k.solid(2 * VW, 6, VB - TB, 0, 3, (VB + TB) / 2, 'CLOCK TOWER');
+  k.box(2 * VW, 0.02, TF - VB, 0, 0.012, (TF + VB) / 2, 0xdcdad3); k.box(2 * VW, 0.1, TF - VB, 0, 4.55, (TF + VB) / 2, 0xf2f2ee);
+  for (const x of [-1.1, 1.1]) k.box(0.5, 0.02, 0.5, x, 4.495, (TF + VB) / 2, 0xfff6d6);
+  k.print(-VW, 0, VW, 4.6, VB + 0.02, at.lobby);
+  const GZ = TF + 0.02;
+  k.clear(-2.2, 0.1, -1.2, 2.84, GZ); k.clear(1.2, 0.1, 2.2, 2.84, GZ); k.clear(-2.2, 2.97, 2.2, 4.55, GZ);
   for (const mx of [-2.2, 2.2]) k.box(0.12, 4.6, 0.16, mx, 2.3, GZ, FRAME);
   k.box(0.12, 1.7, 0.16, 0, 3.75, GZ, FRAME); k.box(4.4, 0.14, 0.18, 0, 2.9, GZ, FRAME);
-  k.doors(0, 2.4, GZ, 'in');
+  k.doors(0, 2.4, GZ, 'in', 1.0); k.finish(0, TF, 1.6, 'harrisons');
+  for (const sx of [-1, 1]) k.solid(1.0, 3, 0.2, sx * 1.7, 1.5, GZ, 'SHOP WINDOW');
   for (const sx of [-1, 1]) k.box(0.26, 4.6, 0.22, sx * 2.33, 2.3, TF + 0.06, STONE);
   k.box(5.0, 0.36, 0.24, 0, 4.78, TF + 0.07, STONE);
   k.box(6.0, 1.3, 0.16, 0, 5.85, TF + 0.08, GREEN); k.print(-2.7, 5.35, 2.7, 6.36, TF + 0.17, at.logo);
@@ -376,5 +435,5 @@ export function harrisons(scene, x, y, z) {
   k.bollards(-24.4, -4, 1.2, 1.7, px => px > -8.2 && px < -4.6); k.bollards(4.6, 18.2, 1.2, 1.7);
   for (const sx of [-1, 1]) k.bollards(sx * 2.7, sx * 2.7, TF + 0.8, 1);
   k.cashMachine(22.5); k.gasCage(27.6, 26);
-  k.finish();
+  k.done();
 }

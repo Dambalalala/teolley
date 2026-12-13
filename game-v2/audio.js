@@ -1,5 +1,5 @@
-import { C } from './core.js?v=menu8';
-import { clamp } from './util.js?v=menu8';
+import { C } from './core.js?v=sound2';
+import { clamp } from './util.js?v=sound2';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -71,6 +71,9 @@ export class Audio {
       case 'wheel': this.tone(1500, 0.3, 'sine', 0.05, 900); this.sfx('clatter'); break;
       case 'trick': this.tone(880, 0.08, 'triangle', 0.04); this.tone(1320, 0.12, 'triangle', 0.035, 0, 0.06); break;
       case 'click': this.tone(1400, 0.04, 'square', 0.03); break;
+      case 'sent': this.tone(330, 1.1, 'triangle', 0.05, 1760); this.hiss(0.7, 0.03, 900, 1.2, 'bandpass', 0, 2600); break; // the skater, gone up into the sky
+      case 'doors': this.hiss(0.55, 0.022, 700, 1.4, 'bandpass', 0, 1100); break; // automatic doors parting
+      case 'chime': this.tone(659, 0.55, 'sine', 0.05); this.tone(523, 0.8, 'sine', 0.05, 0, 0.34); break; // and the bing-bong as you go in
       case 'push': this.hiss(0.09, 0.025, 700, 1.2, 'bandpass'); break;
       case 'dock': // a trolley run onto the end of the row: the bump and the rattle, and then the pound dropping out
         this.tone(150, 0.1, 'triangle', 0.1, 70); this.hiss(0.07, 0.07, 2400, 1.2, 'bandpass'); this.sfx('clatter', 0.4);
@@ -85,35 +88,14 @@ export class Audio {
     }
   }
   alarm(on) { if (!this.ok) return; const t = this.ctx.currentTime; this.alarmO.g.gain.setTargetAtTime(on && !this.muted ? 0.018 : 0, t, 0.05); if (on) this.alarmO.o.frequency.setValueAtTime(Math.sin(t * 12) > 0 ? 1150 : 1500, t); }
-  // ---------- ambience for the trolley select spots ----------
-  setAmbience(kind) { this.amb = kind || null; this.ambT = 0.6; }
-  ambience(dt) {
-    const A = this.ctx, t = A.currentTime, k = this.amb, on = this.muted ? 0 : 1;
-    // wind, distant traffic, water
-    const lv = { muzak: [0.012, 0.035, 0], carpark: [0.018, 0.055, 0], pond: [0.04, 0.008, 0.035] }[k] || [0, 0, 0];
-    this.wind.g.gain.setTargetAtTime(lv[0] * on, t, 0.6); this.wind.f.frequency.setTargetAtTime(k === 'pond' ? 560 : 360, t, 0.6);
-    this.rumble.g.gain.setTargetAtTime(lv[1] * on, t, 0.6); this.rumble.f.frequency.setTargetAtTime(130, t, 0.6);
-    this.water.g.gain.setTargetAtTime(lv[2] * on, t, 0.6);
-    this.rattle.g.gain.setTargetAtTime(0, t, 0.1); this.squeak.g.gain.setTargetAtTime(0, t, 0.1); this.skid.g.gain.setTargetAtTime(0, t, 0.1);
-    // the shop's muzak, heard through the window at Harrisons; nothing elsewhere
-    this.musLP.frequency.setTargetAtTime(k === 'muzak' ? 650 : 20000, t, 0.3); this.musBus.gain.setTargetAtTime(k === 'muzak' ? 0.55 : 0, t, 0.5);
-    this.intensity = 0; this.int += (0 - this.int) * Math.min(1, dt);
-    this.ambT -= dt; if (this.ambT > 0 || this.muted) return;
-    if (k === 'pond') { const n = 1 + Math.floor(Math.random() * 3), f = 560 + Math.random() * 160; for (let i = 0; i < n; i++) { this.tone(f, 0.11, 'sawtooth', 0.014, f * 0.62, i * 0.2); this.hiss(0.09, 0.012, 900, 3, 'bandpass', i * 0.2); } this.ambT = 1.5 + Math.random() * 4; }
-    else if (k === 'carpark') { if (Math.random() < 0.6) { this.tone(80, 0.2, 'sine', 0.06, 45); this.hiss(0.1, 0.03, 300, 0.7, 'lowpass'); } else for (let i = 0; i < 6; i++) this.clang(0.06, i * 0.05 + Math.random() * 0.03); this.ambT = 3 + Math.random() * 6; }
-    else if (k === 'muzak') { if (Math.random() < 0.5) for (let i = 0; i < 5; i++) this.clang(0.05, i * 0.06 + Math.random() * 0.03); this.ambT = 5 + Math.random() * 7; }
-    else this.ambT = 2;
-  }
   // continuous sounds driven by the trolley
   update(dt, st) {
     if (!this.ok) return; const A = this.ctx, t = A.currentTime, sp = st.speed || 0;
-    if (this.amb) return this.ambience(dt);
-    this.musLP.frequency.setTargetAtTime(20000, t, 0.3); this.musBus.gain.setTargetAtTime(0.42, t, 0.4);
     const on = st.active && !this.muted;
     this.wind.g.gain.setTargetAtTime(on ? Math.min(0.08, sp * sp * 0.00018 + (st.air ? 0.01 : 0)) : 0, t, 0.15); this.wind.f.frequency.setTargetAtTime(300 + sp * 35, t, 0.2);
     const ground = st.wheels > 0 ? 1 : 0;
     this.rumble.g.gain.setTargetAtTime(on ? ground * Math.min(0.12, sp * 0.007) * (st.surface === 'pave' ? 1.4 : 1) : 0, t, 0.06); this.rumble.f.frequency.setTargetAtTime(180 + sp * 14, t, 0.1);
-    const rat = on ? ground * Math.min(0.07, sp * 0.003 + st.bump * 0.05) * (0.6 + 0.8 * Math.random()) : 0; this.rattle.g.gain.setTargetAtTime(rat, t, 0.02);
+    const rat = on ? ground * Math.min(0.07, sp * 0.003 + st.bump * 0.05 * Math.min(1, sp / 1.5)) * (0.6 + 0.8 * Math.random()) : 0; this.rattle.g.gain.setTargetAtTime(rat, t, 0.02); // (a trolley standing still doesn't rattle)
     // a powerslide: castors scraping sideways, and squealing about it
     const sk = on ? ground * (st.slide || 0) : 0; this.skid.g.gain.setTargetAtTime(sk * 0.16, t, 0.04); this.skid.f.frequency.setTargetAtTime(1100 + sp * 70, t, 0.08);
     const sq = on ? (st.squeak || 0) + sk * 1.4 : 0; this.squeak.g.gain.setTargetAtTime(sq * 0.02, t, 0.05); this.squeak.o.frequency.setTargetAtTime(1900 + Math.sin(t * 3) * 300, t, 0.1);
@@ -123,30 +105,32 @@ export class Audio {
   // ---------- music ----------
   // One sequencer. A tune says how fast it goes, how loud each of its five layers is for a given intensity (how fast
   // the trolley is going) and what to play on each step, and it goes round and round until another is put on.
-  // the song from its first bar (for when the sound is let through a moment after the run began)
-  fromTheTop() { if (this.ok) { this.step = 0; this.next = this.ctx.currentTime + 0.25; } }
+  // The menus have a song of their own (MENU_TUNE); every run has one of the others.
+  play(name) { this.tuneName = name; this.tune = TUNES[name]; this.step = 0; if (this.ok) this.next = this.ctx.currentTime + 0.25; } // (from its first bar, after a breath)
+  menuMusic() { if (this.tuneName !== MENU_TUNE) this.play(MENU_TUNE); }
+  // the run's song from its first bar (for when the run begins, from a menu)
+  fromTheTop() { if (this.runName) this.play(this.runName); }
   startMusic() {
     const A = this.ctx; this.step = 0; this.next = A.currentTime + 0.1;
     this.layers = []; for (let k = 0; k < 5; k++) { const g = A.createGain(); g.gain.value = 0; g.connect(this.musBus); this.layers.push(g); }
-    this.tuneName = TUNES[this.tuneName] ? this.tuneName : 'muzak'; this.tune = TUNES[this.tuneName];
+    this.tuneName = TUNES[this.tuneName] ? this.tuneName : MENU_TUNE; this.tune = TUNES[this.tuneName];
     this.timer = setInterval(() => this.schedule(), 40);
   }
   // One song a run. They come out of a hat, so each gets a turn before any comes round again and the same one never
   // plays twice running. A run that was over in moments keeps its song, so that trying again and again doesn't turn
   // into flicking through the wireless. (last: how many seconds the run before lasted.)
   newRun(last) {
-    if (this.picked && last < 10) return;
+    if (this.picked && last < 10) { if (this.tuneName !== this.runName) this.play(this.runName); return; }
     if (!this.hat || !this.hat.length) {
-      const h = this.hat = Object.keys(TUNES); for (let i = h.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; }
+      const h = this.hat = Object.keys(TUNES).filter(name => name !== MENU_TUNE); for (let i = h.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; }
       // (not the one that has just been on: in the first run of a visit, the one the last visit ended on)
-      let before = this.picked ? this.tuneName : null;
+      let before = this.picked ? this.runName : null;
       if (!this.picked) try { before = localStorage.getItem(TUNE_KEY); } catch (e) {}
       const z = h.length - 1; if (z > 0 && h[z] === before) [h[0], h[z]] = [h[z], h[0]];
     }
     this.picked = true;
-    this.tuneName = this.hat.pop(); this.tune = TUNES[this.tuneName]; this.step = 0;
-    try { localStorage.setItem(TUNE_KEY, this.tuneName); } catch (e) {}
-    if (this.ok) this.next = this.ctx.currentTime + 0.25; // and a breath before it starts
+    this.runName = this.hat.pop(); this.play(this.runName);
+    try { localStorage.setItem(TUNE_KEY, this.runName); } catch (e) {}
   }
   schedule() {
     if (!this.ok || this.muted || document.hidden || this.ctx.state !== 'running') return;
@@ -262,6 +246,7 @@ function popLead(a, f, t, dur, bus, vol) {
   o.connect(lp); lp.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
 }
 const TUNE_KEY = 'trolley-tune'; // (the song last put on, so the next visit doesn't open with it)
+const MENU_TUNE = 'swing'; // the menus' song: the light music, which is the gentlest and has the best tune
 export const TUNES = {
   // the chords on their own, then the bass, the drums, the tune, and at full tilt the arpeggios and the beeps
   popstar: {

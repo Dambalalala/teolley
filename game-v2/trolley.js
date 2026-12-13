@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=menu8';
-import { clamp, TAU } from './util.js?v=menu8';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=menu8';
+import { C, G, ig, ALL } from './core.js?v=sound2';
+import { clamp, TAU } from './util.js?v=sound2';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=sound2';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -402,7 +402,7 @@ export class Trolley {
     const dist = Math.hypot(to.x - p.x, to.z - p.z), sp = Math.hypot(v.x, v.z), T2 = clamp(2 * dist / Math.max(sp, 1.2), 0.75, 1.7);
     // (its speed is carried into the path, but no more of it than the path can use up without running on past the row)
     const k = sp * T2 > 2.6 * dist ? 2.6 * dist / (sp * T2) : 1;
-    this.parking = { t: 0, T: T2, hit: false, to, fx, fz, p0: { x: p.x, y: p.y, z: p.z }, v0: { x: v.x * k, z: v.z * k }, v1: { x: fx * 1.1, z: fz * 1.1 },
+    this.parking = { t: 0, T: T2, hit: false, door: !!dock.door, to, fx, fz, p0: { x: p.x, y: p.y, z: p.z }, v0: { x: v.x * k, z: v.z * k }, v1: { x: fx * 1.1, z: fz * 1.1 },
       q0: new T.Quaternion(q.x, q.y, q.z, q.w), q1: new T.Quaternion().setFromEuler(new T.Euler(0, dock.yaw, 0)) };
     this.hull.setEnabled(false); this.full.setEnabled(false); b.setGravityScale(0, true);
     this.mode = 'ride'; this.sl = null; this.slide = null; this.two = null; this.pushing = false;
@@ -412,7 +412,7 @@ export class Trolley {
     const u = Math.min(1, K.t / K.T), u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = 3 * u2 - 2 * u3, h11 = u3 - u2;
     let x = h00 * K.p0.x + h10 * K.T * K.v0.x + h01 * K.to.x + h11 * K.T * K.v1.x, z = h00 * K.p0.z + h10 * K.T * K.v0.z + h01 * K.to.z + h11 * K.T * K.v1.z;
     if (u >= 1) { // it has met the row: knocked back a couple of centimetres, and settles
-      K.hit = true; const a = (K.t - K.T) / 0.09, back = 0.028 * a * Math.exp(1 - a); x -= K.fx * back; z -= K.fz * back;
+      K.hit = true; const a = (K.t - K.T) / 0.09, back = K.door ? 0 : 0.028 * a * Math.exp(1 - a); x -= K.fx * back; z -= K.fz * back; // (through doors, it just stops)
     }
     _q.copy(K.q0).slerp(K.q1, h01);
     b.setTranslation({ x, y: K.p0.y + (K.to.y - K.p0.y) * h01, z }, true); b.setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w }, true);
