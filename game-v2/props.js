@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=sound2';
-import { clamp, TAU, angDiff } from './util.js?v=sound2';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=sound2';
+import { C, G, ig, ALL } from './core.js?v=glass1';
+import { clamp, TAU, angDiff } from './util.js?v=glass1';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=glass1';
 const T = C.T;
 
 // What can be knocked over, and what each is worth (name, and many: what the combo line calls one, and a few).
@@ -35,6 +35,7 @@ export class Props {
       });
     }
     this.peds = C.world.peds.map(s => this.makePed(s));
+    this.makeGlass();
     this.makeDucks(); if (C.world.busRoute) this.makeBusLine();
   }
   create(d) {
@@ -102,6 +103,7 @@ export class Props {
       p.mesh.position.set(p.home.x, p.home.y, p.home.z); p.mesh.quaternion.set(p.home.q.x, p.home.q.y, p.home.q.z, p.home.q.w);
     }
     for (const pd of this.peds) this.resetPed(pd);
+    this.resetGlass();
     for (const dk of this.ducks) { dk.state = 'swim'; dk.mesh.visible = true; dk.mesh.scale.set(1, 1, 1); dk.t = Math.random() * 10; dk.y = 0; }
     this.ducksGone = false;
     for (const c of C.world.cars) { c.alarm = 0; c.car.ind.material.opacity = 0; c.car.ind.visible = false; }
@@ -117,7 +119,7 @@ export class Props {
     const body = C.phys.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0));
     const col = C.phys.createCollider(R.ColliderDesc.capsule(0.55, 0.24).setTranslation(0, 0.82, 0).setMass(70).setFriction(0.7).setCollisionGroups(ig(G.PED, ALL)).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS), body);
     const pd = { spec, P, body, state: 'still', x: 0, y: 0, z: 0, yaw: 0, near: null, hitOnce: false };
-    C.colInfo.set(col.handle, { kind: 'ped', ped: pd, name: spec.kind === 'skater' ? 'SKATER' : 'LOLLIPOP LADY' });
+    C.colInfo.set(col.handle, { kind: 'ped', ped: pd, name: { skater: 'SKATER', glazier: 'GLAZIER', glazier2: 'GLAZIER' }[spec.kind] || 'LOLLIPOP LADY' });
     this.resetPed(pd);
     return pd;
   }
@@ -126,7 +128,7 @@ export class Props {
     if (pd.body.bodyType() !== R.RigidBodyType.KinematicPositionBased) pd.body.setBodyType(R.RigidBodyType.KinematicPositionBased, true); pd.body.setGravityScale(1, true);
     pd.state = 'still'; pd.hitOnce = false;
     const p = C.world.P(s.s, s.d);
-    pd.x = p.x; pd.y = p.y; pd.z = p.z; pd.yaw = -p.th + (s.d < 0 ? -Math.PI / 2 : Math.PI / 2);
+    pd.x = p.x; pd.y = p.y; pd.z = p.z; pd.yaw = -p.th + ((s.face ?? (s.d < 0 ? 1 : -1)) > 0 ? -Math.PI / 2 : Math.PI / 2); // (face: which way across the road they look)
     pd.body.setTranslation(p, true); pd.body.setNextKinematicTranslation(p);
     const upright = { x: 0, y: 0, z: 0, w: 1 };
     pd.body.setRotation(upright, true); pd.body.setNextKinematicRotation(upright);
@@ -134,7 +136,10 @@ export class Props {
     pd.P.legL.rotation.set(0, 0, 0); pd.P.legR.rotation.set(0, 0, 0);
     pd.P.armL.rotation.set(0, 0, 0); pd.P.armR.rotation.set(-0.25, 0, 0);
     // (the skater stands with the board on its tail beside him, holding the nose)
-    if (pd.P.board) { pd.P.armR.rotation.set(0, 0, 0.12); pd.P.board.position.set(0.37, 0.42, 0.02); pd.P.board.rotation.set(Math.PI / 2, Math.PI / 2, 0); }
+    // (held up by the nose at his side, its bright underside to the front, the way a skater stands with his board)
+    if (pd.P.board) { pd.P.armR.rotation.set(-0.08, 0, 0.14); pd.P.board.position.set(0.38, 0.45, -0.12); pd.P.board.rotation.set(Math.PI / 2, 0, 0); }
+    // (the glaziers hold the pane up between them, a hand on each corner)
+    if (s.glass) { pd.P.armL.rotation.set(1.25, 0, 0.32); pd.P.armR.rotation.set(1.25, 0, -0.32); }
   }
   hitPed(pd, tv) {
     const R = C.RAPIER; if (pd.state === 'down') return false;
@@ -156,8 +161,35 @@ export class Props {
     const first = !pd.hitOnce; pd.hitOnce = true; return first;
   }
 
+  // ---------------- the pane of glass ----------------
+  // Carried across the road near the bottom of the hill by two glaziers: straight through it and it goes everywhere,
+  // and they are left holding nothing.
+  makeGlass() {
+    const G = C.world.glass; this.glass = null; if (!G) return;
+    const tex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 96; const g = c.getContext('2d');
+      g.fillStyle = 'rgba(190,228,236,0.34)'; g.fillRect(0, 0, 128, 96); g.fillStyle = 'rgba(255,255,255,0.6)';
+      for (const [x, w] of [[18, 10], [34, 4], [84, 7]]) { g.beginPath(); g.moveTo(x, 96); g.lineTo(x + 40, 0); g.lineTo(x + 40 + w, 0); g.lineTo(x + w, 96); g.fill(); }
+      g.strokeStyle = 'rgba(150,205,190,0.95)'; g.lineWidth = 4; g.strokeRect(2, 2, 124, 92);
+      const t = new T.CanvasTexture(c); return t; })();
+    const p = C.world.P(G.s, G.d, G.y), R = C.world.roadAt(G.s, {});
+    const mesh = new T.Mesh(new T.PlaneGeometry(G.w, G.h), new T.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, side: T.DoubleSide }));
+    mesh.position.set(p.x, p.y, p.z); mesh.rotation.y = -R.th; mesh.name = 'PANE OF GLASS'; C.scene.add(mesh);
+    this.glass = { G, mesh, broken: false, last: null, fx: Math.sin(R.th), fz: -Math.cos(R.th), x: p.x, y: p.y, z: p.z };
+  }
+  resetGlass() { const g = this.glass; if (!g) return; g.broken = false; g.last = null; g.mesh.visible = true; }
+  updateGlass(tp, tv) {
+    const g = this.glass; if (!g || g.broken) return;
+    const dx = tp.x - g.x, dz = tp.z - g.z, along = dx * g.fx + dz * g.fz, across = dx * g.fz - dz * g.fx, last = g.last; g.last = along;
+    if (last === null || last >= 0 || along < 0 || Math.abs(across) > g.G.w / 2 + 0.15 || tp.y > g.y + g.G.h / 2 + 0.3) return;
+    g.broken = true; g.mesh.visible = false;
+    for (let k = 0; k < 7; k++) C.fx.emit('glass', g.x - g.fz * (k - 3) * g.G.w / 7, g.y + (Math.random() - 0.3) * g.G.h * 0.8, g.z + g.fx * (k - 3) * g.G.w / 7, tv.x * 0.35, 1.2, tv.z * 0.35, 7, 2.2);
+    C.audio.sfx('smash');
+    for (const pd of this.peds) if (pd.spec.glass && pd.state !== 'down') { pd.P.armL.rotation.set(-2.7, 0, 0.35); pd.P.armR.rotation.set(-2.7, 0, -0.35); } // (hands up: what was that?)
+    C.game.ev('glass', {});
+  }
   updatePeds(dt, t) {
     const tr = C.trolley, tp = tr.pos(), tv = tr.vel();
+    this.updateGlass(tp, tv);
     for (const pd of this.peds) {
       const A = pd.P;
       if (pd.state === 'down' && A.board) continue; // (the skater holds his pose all the way up)
@@ -168,6 +200,7 @@ export class Props {
         A.armL.rotation.z = Math.cos(w) * 0.9 * fl; A.armR.rotation.z = -Math.cos(w * 1.2) * 0.9 * fl;
         continue;
       }
+      if (pd.spec.glass) continue; // (they can't turn round: they're holding a pane of glass)
       const dx = tp.x - pd.x, dz = tp.z - pd.z;
       const want = Math.atan2(-dx, -dz);
       pd.yaw += angDiff(want, pd.yaw) * Math.min(1, dt * 4);

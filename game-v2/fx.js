@@ -1,5 +1,5 @@
-import { C } from './core.js?v=sound2';
-import { TAU, clamp } from './util.js?v=sound2';
+import { C } from './core.js?v=glass1';
+import { TAU, clamp } from './util.js?v=glass1';
 const T = C.T;
 
 // Point-sprite particles: sparks, dust, splashes, feathers and rubbish.
@@ -18,6 +18,7 @@ const KINDS = {
   foam: { sys: 'soft', col: [0.96, 0.94, 0.88], size: 0.16, life: 0.6, grav: 0.4, grow: 0.5, a: 0.9, drag: 0.8, spread: 0.6 },
   rubbish: { sys: 'hard', col: null, size: 0.09, life: 1.6, grav: 1, grow: 0, a: 1, drag: 0.3, spread: 1 },
   feather: { sys: 'hard', col: [0.95, 0.95, 0.92], size: 0.06, life: 2.2, grav: 0.08, grow: 0, a: 1, drag: 1.6, spread: 1 },
+  glass: { sys: 'add', col: [0.82, 0.95, 1.0], size: 0.08, life: 1.1, grav: 1, grow: 0, a: 1, drag: 0.4, spread: 1 },
 };
 const RUB = [[0.9, 0.9, 0.88], [0.85, 0.2, 0.2], [0.2, 0.45, 0.8], [0.95, 0.8, 0.2], [0.3, 0.6, 0.3], [0.6, 0.45, 0.3]];
 export class FX {

@@ -1,9 +1,9 @@
-import { C } from './core.js?v=sound2';
-import { clamp, lerp, angDiff } from './util.js?v=sound2';
-import { ITEMS, VARIANTS } from './models.js?v=sound2';
-import { Trolley } from './trolley.js?v=sound2';
+import { C } from './core.js?v=glass1';
+import { clamp, lerp, angDiff } from './util.js?v=glass1';
+import { ITEMS, VARIANTS } from './models.js?v=glass1';
+import { Trolley } from './trolley.js?v=glass1';
 
-import { grumbleton } from './levels/grumbleton.js?v=sound2';
+import { grumbleton } from './levels/grumbleton.js?v=glass1';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -148,6 +148,7 @@ export class Game {
         break;
       }
       case 'kerb': C.audio.sfx('kerb', clamp(d.v / 8, 0.3, 1.2)); break;
+      case 'glass': if (active) this.addCombo('SMASHED IT', 1000); this.shake = Math.max(this.shake, 0.25); break;
       case 'hop': C.audio.sfx('hop'); break;
       case 'flick': C.audio.sfx('kerb', 0.45); break;
       case 'push': C.audio.sfx('push'); break;
@@ -402,8 +403,8 @@ export class Game {
     if (why === 'returned') {
       this.overT = 2.2;
       if (bay && bay.dock && C.trolley && !C.trolley.wreck) { C.trolley.park(bay.dock); this.overT = C.trolley.parking.T + 1.6; }
-      // (into Harrisons: the run is over and its points count, but it isn't a trolley returned: that is Spendwells')
-      if (bay?.shop === 'harrisons') { R.wrongShop = true; this.say('WRONG SHOP', { kind: 'cheer', dur: 3 }); }
+      // (into Harrisons: the run is over and its points count, but the trolley isn't returned: it's Spendwells')
+      if (bay?.shop === 'harrisons') R.wrongShop = true;
       R.basketPts = C.shopping.inBasket().reduce((pts, it) => pts + ITEMS[it.k].pts, 0);
       this.bank(false);
       if (!(C.trolley && C.trolley.parking)) this.returned(); // (one being put away is counted when it is in)

@@ -5,7 +5,7 @@ export const grumbleton = {
   shopping: ['pineapple', 'sausage', 'milk', 'tampons', 'loo'],
   // (quiet: done by something the combo line names as it happens, so finishing the challenge prints no message of its own)
   goals: [
-    { id: 'list', label: 'Collect all five groceries', short: 'ALL FIVE GROCERIES', pts: 1000 },
+    { id: 'list', label: 'Collect all five groceries', short: 'ALL FIVE GROCERIES', pts: 1000, quiet: true },
     { id: 'cones', label: 'Knock over 10 traffic cones', short: '10 CONES', n: 10, pts: 500, quiet: true },
     { id: 'camera', label: 'Trip the speed camera (over 30 mph)', short: 'SPEED CAMERA', pts: 500 },
     { id: 'lollipop', label: 'Hit the lollipop lady', short: 'LOLLIPOP LADY', pts: 700, quiet: true },
@@ -17,7 +17,7 @@ export const grumbleton = {
   light: LIGHT,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=sound2'), import('../scenery.js?v=sound2'), import('../extras.js?v=sound2'),
+      import('../world.js?v=glass1'), import('../scenery.js?v=glass1'), import('../extras.js?v=glass1'),
     ]);
     return {
       build(scene) {

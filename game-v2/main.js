@@ -1,20 +1,20 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=sound2';
-import { TAU, TURN } from './util.js?v=sound2';
-import { buildTextures, TX } from './textures.js?v=sound2';
-import { flushStatics, mats } from './terrain.js?v=sound2';
-import { FX } from './fx.js?v=sound2';
-import { Props } from './props.js?v=sound2';
-import { Shopping } from './shopping.js?v=sound2';
-import { Audio } from './audio.js?v=sound2';
-import { Game, LEVELS } from './game.js?v=sound2';
-import { Input } from './input.js?v=sound2';
-import { Cam } from './camera.js?v=sound2';
-import { HUD } from './hud.js?v=sound2';
-import { UI } from './ui.js?v=sound2';
-import { Select } from './select.js?v=sound2';
-import { makeContactShadow } from './shadows.js?v=sound2';
-import { stepDoors } from './stores.js?v=sound2';
+import { C } from './core.js?v=glass1';
+import { TAU, TURN } from './util.js?v=glass1';
+import { buildTextures, TX } from './textures.js?v=glass1';
+import { flushStatics, mats } from './terrain.js?v=glass1';
+import { FX } from './fx.js?v=glass1';
+import { Props } from './props.js?v=glass1';
+import { Shopping } from './shopping.js?v=glass1';
+import { Audio } from './audio.js?v=glass1';
+import { Game, LEVELS } from './game.js?v=glass1';
+import { Input } from './input.js?v=glass1';
+import { Cam } from './camera.js?v=glass1';
+import { HUD } from './hud.js?v=glass1';
+import { UI } from './ui.js?v=glass1';
+import { Select } from './select.js?v=glass1';
+import { makeContactShadow } from './shadows.js?v=glass1';
+import { stepDoors } from './stores.js?v=glass1';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

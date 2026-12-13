@@ -1,11 +1,11 @@
-import { C } from './core.js?v=sound2';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=sound2';
+import { C } from './core.js?v=glass1';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=glass1';
 const DECOR = new Baker();
-import { addRamp, signPost } from './course.js?v=sound2';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=sound2';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=sound2';
-import { makeTrolley, makeCar } from './models.js?v=sound2';
-import { harrisons, spendwells } from './stores.js?v=sound2';
+import { addRamp, signPost } from './course.js?v=glass1';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=glass1';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=glass1';
+import { makeTrolley, makeCar } from './models.js?v=glass1';
+import { harrisons, spendwells } from './stores.js?v=glass1';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -660,20 +660,6 @@ function plankAndSkip(scene) {
 // ---------------- the hill ramp ----------------
 // A plank kicker on the steepest part of the hill, where a trolley is going its fastest: the biggest jump on the road
 // itself. It stands in the right-hand lane, so the left is clear for anyone who would sooner not.
-// A skater's kicker, left in the road near the bottom of the hill: birch ply with its sides painted black, a steel
-// plate at the lip and another where it meets the road, and on its side, in white, what its owner thinks of trolleys.
-// He stands beside it with his board (see placePeds).
-const HILL_RAMP = { s: 690, d: 2.2, width: 2.4, length: 5.2, height: 1.15, lip: 24 };
-function hillRamp(scene) {
-  const R = HILL_RAMP, c = P(R.s, R.d), grade = (prof(R.s + 1, R.d) - prof(R.s - 1, R.d)) / 2, chunk = chunkOf(R.s), L = sb(chunk, 'lam');
-  addRamp(scene, c, c.th, R.width, R.length, R.height, 'ply', 'KICKER', R.lip, grade, sb(chunk, 'ply'), [0.16, 0.16]);
-  const F = frame(c.x, c.y, c.z, -c.th, Math.atan(grade)), lip = R.lip * Math.PI / 180;
-  bx(L, F, R.width + 0.02, 0.012, 0.2, 0, R.height + 0.002, -R.length / 2 + 0.09, 0xa3a9ae, lip);
-  bx(L, F, R.width + 0.02, 0.01, 0.3, 0, 0.006, R.length / 2 - 0.13, 0x8a9096);
-  const text = 'NO TROLLEYS', tw = pixWidth(text) + 2;
-  for (const sx of [-1, 1]) paint(scene, F, 'KICKER TAG', tw, 7, 0.03, sx * (R.width / 2 + 0.012), 0.27, -R.length / 2 + 1.5, sx * Math.PI / 2, on => pixText(on, text, 1, 1), '#f2f2ee');
-}
-
 // ---------------- kickers at the ends of the runs behind the houses ----------------
 // Between the backs of the houses and the fence at the edge of everything there is a gap just wide enough for a
 // trolley, and it runs the length of every terrace: a way down the hill that cannot be seen from the road. The two
@@ -728,6 +714,95 @@ function roundabout(scene) {
   // pickups on the island
   W.pickups.push({ k: 'pineapple', x: c.x, y: base + KH + top + 0.97, z: c.z, list: 'bargain' });
 }
+// ---------------- the allotments ----------------
+// Behind the hedge on the right, between the last of the terrace and the green by the roundabout: eight plots in a
+// row, each with its own idea of how an allotment should be kept. A gate in the hedge, a grass track along the front
+// of the plots, and the strip along the fence at the back left clear (it is the back run's way through to its kicker).
+const ALLOT = { gate: 300.5, s0: 304, len: 9, n: 8, d0: 11.2, d1: 16.8 };
+function allotments(scene) {
+  const r = rng(29), A = ALLOT, mid = (A.d0 + A.d1) / 2, deep = A.d1 - A.d0;
+  const here = (s, d, yaw = 0) => { const p = P(s, d), g = prof(s + 0.5, d) - prof(s - 0.5, d); return frame(p.x, p.y, p.z, -p.th + yaw, Math.atan(g)); };
+  const LB = s => sb(chunkOf(s), 'lam'), DB = s => sb(chunkOf(s), 'dirt');
+  const solid = (s, d, w, h, dp, name, yaw = 0) => { const p = P(s, d); staticBox(p.x, p.y + h / 2, p.z, w / 2, h / 2, dp / 2, -p.th + yaw, { kind: 'wall', name }); };
+  const GLASS = new Batch(); // (the greenhouse's panes: clear, so one mesh of their own)
+  // the gate: a galvanised five-bar one between two posts, standing open into the allotments, and their sign
+  { const R = roadAt(A.gate, {}), d = R.w + 6.2;
+    for (const k of [-1, 1]) { const F = here(A.gate + k * 1.9, d); cy(LB(A.gate), F, 0.08, 1.4, 0, 0.7, 0, 0x8a8f94, 8); const p = P(A.gate + k * 1.9, d); staticCyl(p.x, p.y + 0.7, p.z, 0.09, 0.7, { kind: 'pole', name: 'GATEPOST' }); }
+    const F = here(A.gate + 1.9, d, -1.35), L = LB(A.gate); // (hinged on the far post, swung back against the hedge)
+    for (const y of [0.25, 0.5, 0.75, 1.0, 1.2]) bx(L, F, 0.04, 0.04, 3.4, 0.25, y, -1.75, 0xa9aeb3);
+    for (const z of [-0.05, -3.45]) bx(L, F, 0.05, 1.05, 0.05, 0.25, 0.72, z, 0xa9aeb3);
+    bx(L, F, 0.04, 0.04, 2.6, 0.25, 0.7, -1.75, 0xa9aeb3, 0.36);
+    const sp = P(A.gate - 2.9, R.w + 5.6);
+    signPost(scene, sp.x, sp.y, sp.z, yawTo(R.rx, R.rz), plainSign(['GRUMBLETON', 'ALLOTMENTS', ['Plot holders only. No dogs. No ball games.', 15]], { w: 256, h: 150, bg: '#2f5d3a', fg: '#f2f2ee', border: '#f2f2ee' }), 1.3, 0.76, 1.1, { name: 'ALLOTMENTS SIGN', twin: true });
+  }
+  // the track along the front of the plots, worn to bare earth down the middle
+  for (let s = A.gate - 1; s < A.s0 + A.n * A.len; s += 3) { const e = Math.min(s + 3, A.s0 + A.n * A.len); tbox(DB(s), here((s + e) / 2, A.d0 - 0.65), 0.7, 0.04, e - s, 0, 0.02, 0, 0xc9b79a, 1.6); }
+  // what grows: cabbages, leeks, spuds, beans, rhubarb, sunflowers, pumpkins (in rows along a bed, centred at s, d)
+  const bed = (s, d, len, wide) => tbox(DB(s), here(s, d), wide, 0.1, len, 0, 0.03, 0, 0xffffff, 1.6);
+  const rows = (s, d, len, wide, kind) => {
+    bed(s, d, len, wide);
+    const n = Math.max(1, Math.round(wide / 0.55)), L = LB(s);
+    for (let i = 0; i < n; i++) for (let z = -len / 2 + 0.3; z <= len / 2 - 0.3; z += kind === 'leek' ? 0.25 : 0.5) {
+      const x = -wide / 2 + (i + 0.5) * wide / n, F = here(s - z, d + x), j = (r() - 0.5) * 0.08;
+      if (kind === 'cabbage') { L.add(GEO.ico, FM(F, j, 0.2, j, r(), r(), 0, 0.2, 0.16, 0.2), pick(r, [0x5e8a4e, 0x6f9a52, 0x4f7a5a])); }
+      else if (kind === 'leek') { L.add(GEO.cone8, FM(F, j, 0.3, 0, 0, 0, 0, 0.035, 0.5, 0.035), 0xdfe8c8); L.add(GEO.cone8, FM(F, j, 0.55, 0, 0.2, r() * 3, 0, 0.06, 0.35, 0.02), 0x4f7a3a); }
+      else if (kind === 'spud') { L.add(GEO.ico, FM(F, j, 0.28, j, r(), r(), 0, 0.27, 0.22, 0.27), pick(r, [0x3f6a2e, 0x4a7a35])); }
+      else if (kind === 'rhubarb') { for (let k = 0; k < 3; k++) { const a = r() * 6.3; L.add(GEO.box, FM(F, Math.cos(a) * 0.12, 0.25, Math.sin(a) * 0.12, 0.5, a, 0, 0.03, 0.5, 0.03), 0xb0323c); L.add(GEO.ico, FM(F, Math.cos(a) * 0.3, 0.52, Math.sin(a) * 0.3, 0, a, 0, 0.32, 0.08, 0.3), 0x4a7a32); } }
+    }
+  };
+  const wigwam = (s, d) => { const F = here(s, d), L = LB(s); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; bx(L, F, 0.03, 2.1, 0.03, Math.sin(a) * 0.24, 1.0, Math.cos(a) * 0.24, 0x8a6a3c, Math.cos(a) * 0.12, 0, -Math.sin(a) * 0.12); } for (let k = 0; k < 10; k++) L.add(GEO.ico, FM(F, (r() - 0.5) * 0.4, 0.3 + r() * 1.5, (r() - 0.5) * 0.4, r(), r(), 0, 0.14, 0.11, 0.14), r() < 0.2 ? 0xc8322a : 0x4f8a3a); };
+  const sunflowers = (s, d, n) => { const L = LB(s); for (let k = 0; k < n; k++) { const F = here(s + k * 0.6 - n * 0.3, d), h = 1.7 + r() * 0.5; cy(L, F, 0.025, h, 0, h / 2, 0, 0x5a8a3a, 6); L.add(GEO.cyl12, FM(F, 0, h + 0.05, -0.06, 1.25, 0, 0, 0.22, 0.04, 0.22), 0xf2c21a); L.add(GEO.cyl12, FM(F, 0, h + 0.05, -0.085, 1.25, 0, 0, 0.11, 0.02, 0.11), 0x5a3a1a); } };
+  const pumpkins = (s, d, n) => { const L = LB(s); for (let k = 0; k < n; k++) L.add(GEO.sph, FM(here(s + (r() - 0.5) * 2, d + (r() - 0.5) * 1.6), 0, 0.17, 0, 0, r() * 3, 0, 0.26, 0.18, 0.26), pick(r, [0xe8761c, 0xd8661a, 0x7a9a3a])); };
+  // sheds: apex or lean-to, painted, felted, a door and a window to the track, a water butt by the corner
+  const shed = (s, d, kind, colour) => {
+    const F = here(s, d), L = LB(s), w = 2.4, dp = 1.9, h = 1.95;
+    bx(L, F, dp, h, w, 0, h / 2, 0, colour);
+    if (kind === 'apex') L.add(GEO.prism, FM(F, 0, h, 0, 0, Math.PI / 2, 0, 2.15, 0.55, 2.65), 0x2e2f33);
+    else bx(L, F, dp + 0.25, 0.07, w + 0.25, 0, h + 0.12, 0, 0x2e2f33, 0, 0, 0.12);
+    bx(L, F, 0.04, 1.65, 0.72, -dp / 2 - 0.01, 0.84, 0.55, 0x3a3a3e); bx(L, F, 0.04, 0.5, 0.62, -dp / 2 - 0.01, 1.3, -0.55, 0x9fb9c4); bx(L, F, 0.05, 0.05, 0.05, -dp / 2 - 0.03, 0.88, 0.28, 0xd9ae17);
+    cy(L, here(s - w / 2 - 0.35, d - 0.5), 0.3, 0.9, 0, 0.45, 0, 0x2f5d3a, 10);
+    solid(s, d, w + 0.2, h, dp, 'ALLOTMENT SHED', Math.PI / 2);
+  };
+  // the compost: a black plastic bin, or three bays of slats
+  const dalek = (s, d) => { const F = here(s, d), L = LB(s); cy(L, F, 0.38, 0.85, 0, 0.42, 0, 0x1f2a22, 10); cy(L, F, 0.32, 0.07, 0, 0.88, 0, 0x26322a, 10); const p = P(s, d); staticCyl(p.x, p.y + 0.45, p.z, 0.38, 0.45, { kind: 'wall', name: 'COMPOST BIN' }); };
+  const bays = (s, d) => { const F = here(s, d), L = LB(s); for (let k = 0; k < 3; k++) { for (const y of [0.15, 0.4, 0.65]) { bx(L, F, 1.0, 0.12, 0.03, 0, y, -0.5 + 1.05 * k - 1.05, 0x8a6a44); bx(L, F, 0.03, 0.12, 1.0, -0.5, y, 1.05 * k - 1.05, 0x8a6a44); } bx(L, F, 0.9, 0.5, 0.9, 0.05, 0.25, 1.05 * k - 1.05, 0x4a3a28); } bx(L, F, 0.03, 0.75, 3.2, 0.5, 0.37, 0, 0x7a5a3a); solid(s, d, 3.2, 0.8, 1.05, 'COMPOST BAYS'); };
+  // the greenhouse: an aluminium frame, clear panes, tomato plants inside
+  const greenhouse = (s, d) => {
+    const F = here(s, d), L = LB(s), w = 2.6, dp = 1.9, h = 1.6, AL = 0x9aa0a6;
+    for (const x of [-dp / 2, dp / 2]) for (const z of [-w / 2, 0, w / 2]) bx(L, F, 0.04, h, 0.04, x, h / 2, z, AL);
+    for (const x of [-dp / 2, dp / 2]) bx(L, F, 0.05, 0.05, w, x, h, 0, AL);
+    bx(L, F, 0.05, 0.05, w, 0, h + 0.6, 0, AL); for (const z of [-w / 2, w / 2]) for (const x of [-1, 1]) bx(L, F, Math.hypot(dp / 2, 0.6), 0.04, 0.04, x * dp / 4, h + 0.3, z, AL, 0, 0, -x * Math.atan2(0.6, dp / 2));
+    const pt = (x, y, z) => { const v = new T.Vector3(x, y, z).applyMatrix4(F); return [v.x, v.y, v.z]; };
+    for (const x of [-dp / 2, dp / 2]) GLASS.quad(pt(x, 0.05, x > 0 ? w / 2 : -w / 2), pt(x, 0.05, x > 0 ? -w / 2 : w / 2), pt(x, h, x > 0 ? -w / 2 : w / 2), pt(x, h, x > 0 ? w / 2 : -w / 2), 0xffffff);
+    for (const z of [-w / 2, w / 2]) GLASS.quad(pt(z > 0 ? -dp / 2 : dp / 2, 0.05, z), pt(z > 0 ? dp / 2 : -dp / 2, 0.05, z), pt(z > 0 ? dp / 2 : -dp / 2, h, z), pt(z > 0 ? -dp / 2 : dp / 2, h, z), 0xffffff);
+    for (const x of [-1, 1]) GLASS.quad(pt(x * dp / 2, h, x > 0 ? -w / 2 : w / 2), pt(x * dp / 2, h, x > 0 ? w / 2 : -w / 2), pt(0, h + 0.6, x > 0 ? w / 2 : -w / 2), pt(0, h + 0.6, x > 0 ? -w / 2 : w / 2), 0xffffff);
+    for (let k = 0; k < 4; k++) { const z = -0.9 + k * 0.6; L.add(GEO.cone8, FM(F, 0.45, 0.55, z, 0, r() * 3, 0, 0.18, 1.1, 0.18), 0x3f7a35); for (let j = 0; j < 3; j++) L.add(GEO.sph, FM(F, 0.45 + (r() - 0.5) * 0.25, 0.4 + r() * 0.6, z + (r() - 0.5) * 0.25, 0, 0, 0, 0.05, 0.05, 0.05), 0xd8302a); }
+    solid(s, d, w, h + 0.6, dp, 'GREENHOUSE', Math.PI / 2);
+  };
+  const scarecrow = (s, d) => { const F = here(s, d), L = LB(s); bx(L, F, 0.06, 1.9, 0.06, 0, 0.95, 0, 0x7a5a3a); bx(L, F, 0.06, 0.06, 1.3, 0, 1.45, 0, 0x7a5a3a); bx(L, F, 0.36, 0.6, 0.24, 0, 1.25, 0, 0x6a4a3a); bx(L, F, 0.12, 0.12, 1.25, 0, 1.45, 0, 0x5a4a30); L.add(GEO.ico, FM(F, 0, 1.72, 0, 0, 0, 0, 0.15, 0.17, 0.15), 0xd9c27a); cy(L, F, 0.21, 0.03, 0, 1.86, 0, 0x2a2a2e, 10); cy(L, F, 0.13, 0.16, 0, 1.95, 0, 0x2a2a2e, 10); const p = P(s, d); staticCyl(p.x, p.y + 0.95, p.z, 0.06, 0.95, { kind: 'pole', name: 'SCARECROW' }); };
+  const bath = (s, d) => { const F = here(s, d), L = LB(s); bx(L, F, 0.75, 0.5, 1.6, 0, 0.3, 0, 0xf2f2ee); bx(L, F, 0.6, 0.02, 1.45, 0, 0.545, 0, 0x5a7a86); for (const x of [-0.3, 0.3]) for (const z of [-0.65, 0.65]) bx(L, F, 0.08, 0.1, 0.08, x, 0.05, z, 0xb08a3a); solid(s, d, 1.6, 0.6, 0.75, 'OLD BATH', Math.PI / 2); };
+  const barrow = (s, d) => { const F = here(s, d, 0.4), L = LB(s); bx(L, F, 0.6, 0.25, 0.75, 0, 0.42, 0, 0x2f6a3a); cy(L, F, 0.17, 0.08, 0, 0.17, -0.5, 0x2a2a2e, 10, 0, 0, Math.PI / 2); for (const x of [-0.22, 0.22]) bx(L, F, 0.04, 0.04, 1.3, x, 0.42, 0.3, 0x7a5a3a); };
+  const cage = (s, d, len) => { const F = here(s, d), L = LB(s); for (const x of [-0.7, 0.7]) for (let z = -len / 2; z <= len / 2 + 1e-6; z += len / 2) bx(L, F, 0.04, 1.2, 0.04, x, 0.6, z, 0x2f4a2f); for (const x of [-0.7, 0.7]) bx(L, F, 0.03, 0.03, len, x, 1.2, 0, 0x2f4a2f); for (let z = -len / 2; z <= len / 2 + 1e-6; z += len / 2) bx(L, F, 1.4, 0.03, 0.03, 0, 1.2, z, 0x2f4a2f); for (let k = 0; k < 4; k++) { const z = -len / 2 + (k + 0.5) * len / 4; bx(L, F, 0.005, 0.35, 0.005, 0.7, 1.02, z, 0xd8dde2); cy(L, F, 0.06, 0.005, 0.7, 0.84, z, 0xe8ecf0, 12, Math.PI / 2); } };
+  const bench = (s, d) => { const F = here(s, d, -Math.PI / 2), L = LB(s); bx(L, F, 1.4, 0.05, 0.4, 0, 0.45, 0, 0x8a6a44); bx(L, F, 1.4, 0.3, 0.05, 0, 0.7, 0.18, 0x8a6a44); for (const x of [-0.6, 0.6]) bx(L, F, 0.06, 0.45, 0.4, x, 0.22, 0, 0x6a5038); };
+  // the eight plots, each its own way
+  for (let i = 0; i < A.n; i++) {
+    const s = A.s0 + i * A.len + A.len / 2, half = A.len / 2 - 0.5; // (a metre of grass path between plots)
+    if (i === 0) { shed(s - 2.4, A.d1 - 1.0, 'apex', 0x6a8a5a); rows(s + 1.2, mid - 0.4, 5.2, 2.2, 'cabbage'); dalek(s - 2.6, A.d0 + 0.6); }
+    else if (i === 1) { greenhouse(s - 2.2, A.d1 - 1.1); wigwam(s + 2.2, mid + 0.6); wigwam(s + 2.2, mid - 1.2); rows(s + 0.2, A.d0 + 0.7, 3.4, 1.1, 'leek'); }
+    else if (i === 2) { rows(s, mid, 2 * half, 1.4, 'spud'); rows(s, A.d1 - 0.6, 2 * half, 0.8, 'spud'); scarecrow(s + 0.5, A.d0 + 0.9); }
+    else if (i === 3) { shed(s + 2.2, A.d1 - 1.0, 'lean', 0x4a6a8a); bath(s - 2.6, A.d0 + 0.8); rows(s - 1.2, mid + 0.6, 3.2, 1.6, 'rhubarb'); }
+    else if (i === 4) { sunflowers(s - 1.2, A.d1 - 0.5, 6); bed(s, mid - 0.4, 6.5, 2.6); pumpkins(s, mid - 0.4, 6); bays(s + 2.6, A.d0 + 0.7); }
+    else if (i === 5) { bed(s, mid, 6.5, 1.6); cage(s, mid, 6); rows(s, mid, 6, 1.4, 'cabbage'); barrow(s - 3.3, A.d0 + 0.7); }
+    else if (i === 6) { shed(s - 2.4, A.d1 - 1.0, 'apex', 0x7a5236); bench(s - 2.4, A.d1 - 2.4); rows(s + 1.5, mid, 4.6, 2.2, 'leek'); wigwam(s + 1.5, A.d1 - 0.5); dalek(s - 0.4, A.d0 + 0.6); }
+    else { // (the one nobody has worked for years: nettles and long grass, and a sign about the waiting list)
+      const L = LB(s); for (let k = 0; k < 90; k++) { const h = 0.3 + r() * 0.45; L.add(GEO.cone8, FM(here(s + (r() - 0.5) * 2 * half, A.d0 + r() * deep), 0, h / 2, 0, (r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5, 0.045, h, 0.045), pick(r, [0x5f7d3f, 0x6e8c4a, 0x4f6a35, 0x7d8a4a, 0x8a8f55])); }
+      for (let k = 0; k < 10; k++) L.add(GEO.ico, FM(here(s + (r() - 0.5) * 2 * half, A.d0 + r() * deep), 0, 0.25, 0, r(), r(), 0, 0.45, 0.3, 0.45), pick(r, [0x3f5a2e, 0x4a6a35]));
+      const p = P(s, A.d0 + 0.5); signPost(scene, p.x, p.y, p.z, yawTo(-roadAt(s, {}).rx, -roadAt(s, {}).rz), plainSign(['PLOT 8', 'AVAILABLE', ['Waiting list: 12 years', 17]], { w: 192, h: 140, bg: '#f2f2ee', fg: '#2f5d3a', border: '#2f5d3a' }), 0.8, 0.58, 0.5, { name: 'PLOT SIGN' });
+    }
+  }
+  if (!GLASS.empty) { const m = new T.Mesh(GLASS.geometry(), new T.MeshLambertMaterial({ color: 0xdff0f2, transparent: true, opacity: 0.32, depthWrite: false, side: T.DoubleSide })); m.name = 'GREENHOUSE GLASS'; scene.add(m); }
+}
+
 // green spaces around the roundabout and the allotments
 function greens(scene) {
   const r = rng(17);
@@ -739,20 +814,10 @@ function greens(scene) {
   // (each one a single clipped hedge following the line of the road round the bend, not a row of blocks; what you
   // run into is still a row of boxes, which nobody can see)
   for (const side of [-1, 1]) { hedgeRun(side, 404, 488, 14.5, 1.2, 1.6, 41); for (let s = 406; s < 486; s += 4) { const R = roadAt(s, {}), d = side * (R.w + 14.5), p = P(s, d), yaw = -R.th; staticBox(p.x, p.y + 0.8, p.z, 0.6, 0.8, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); } }
-  hedgeRun(1, 296, 378, 6.2, 0.8, 1.3, 43); for (let s = 298; s < 376; s += 4) { const R = roadAt(s, {}), d = R.w + 6.2, p = P(s, d), yaw = -R.th; staticBox(p.x, p.y + 0.65, p.z, 0.4, 0.65, 2.1, yaw, { kind: 'hedge', name: 'HEDGE' }); }
-  // Allotment sheds sit behind the hedge, and the allotments have their sign at the gap in it.
-  { const R = roadAt(302, {}), p = P(302, R.w + 5.6); signPost(scene, p.x, p.y, p.z, yawTo(R.rx, R.rz), plainSign(['GRUMBLETON', 'ALLOTMENTS', ['Plot holders only. No dogs. No ball games.', 15]], { w: 256, h: 150, bg: '#2f5d3a', fg: '#f2f2ee', border: '#f2f2ee' }), 1.2, 0.7, 1.3, { name: 'ALLOTMENTS SIGN' }); }
-  for (let s = 306; s < 370; s += 16) {
-    const p = P(s, 13), yaw = -p.th + (r() - 0.5) * 0.3, F = frame(p.x, p.y, p.z, yaw), L = sb(chunkOf(s), 'lam');
-    bx(L, F, 2.2, 2, 1.8, 0, 1, 0, pick(r, [0x6a8a5a, 0x7a5a3a, 0x5a6a8a]));
-    L.add(GEO.prism, FM(F, 0, 2, 0, 0, 0, 0, 2.4, 0.6, 2), 0x3a3a3e);
-    colBox(F, yaw, 2.2, 2, 1.8, 0, 1, 0, { kind: 'wall', name: 'ALLOTMENT SHED' });
-    // (a door and a window on the side that faces the road, a water butt at the corner, bean poles on the plot)
-    bx(L, F, 0.7, 1.6, 0.04, -0.5, 0.8, 0.92, 0x3a3a3e); bx(L, F, 0.6, 0.5, 0.04, 0.55, 1.3, 0.92, 0x9fb9c4); bx(L, F, 0.05, 0.05, 0.05, -0.25, 0.85, 0.95, 0xd9ae17);
-    cy(L, F, 0.3, 0.9, 1.35, 0.45, 0.7, 0x2f5d3a, 10);
-    for (let k = 0; k < 3; k++) for (let j = 0; j < 5; j++) { const a = j / 5 * TAU; bx(L, F, 0.03, 2.0, 0.03, 1.75 + k * 0.9 + Math.sin(a) * 0.25, 1.0, -1.6 + Math.cos(a) * 0.25, 0x8a6a3c); }
-    for (let k = 0; k < 3; k++) bx(L, F, 0.5, 0.25, 5, 1.75 + k * 0.9, 0.12, 0, k % 2 ? 0x5a8a3e : 0x6a5038); // (beds: kept clear of the strip along the fence, which is a way through)
-  }
+  // (and along the allotments, with a gap for their gate)
+  hedgeRun(1, 296, ALLOT.gate - 1.9, 6.2, 0.8, 1.3, 43); hedgeRun(1, ALLOT.gate + 1.9, 378, 6.2, 0.8, 1.3, 44);
+  for (const [a, b] of [[296, ALLOT.gate - 1.9], [ALLOT.gate + 1.9, 378]]) for (let s = a; s < b - 0.2; s += 4) { const e = Math.min(b, s + 4), m = (s + e) / 2, R = roadAt(m, {}), p = P(m, R.w + 6.2); staticBox(p.x, p.y + 0.65, p.z, 0.4, 0.65, (e - s) / 2, -R.th, { kind: 'hedge', name: 'HEDGE' }); }
+  allotments(scene);
   // bus shelter, phone box, post box and benches on the green
   { const R = roadAt(355, {}); busShelter(scene, P(355, R.w + 3.2), yawTo(R.rx, R.rz), 'mid'); const f = P(359.5, R.w + 0.7); busFlag(scene, f.x, f.y, f.z, yawTo(R.rx, R.rz), 'mid'); busCage(349, 362, 1); }
   // the phone box, which is the village library now (nobody has rung anybody from it for years), and the pillar box
@@ -1014,7 +1079,10 @@ function placePickups() {
 // ---------------- pedestrians ----------------
 function placePeds() {
   W.peds.push({ kind: 'lollipop', s: 181, d: -1.8 });
-  W.peds.push({ kind: 'skater', s: HILL_RAMP.s - 2.4, d: HILL_RAMP.d - HILL_RAMP.width / 2 - 0.75 }); // (by the low end of his kicker, on its left)
+  W.peds.push({ kind: 'skater', s: 668, d: -1.9 }); // (with his board, in the left-hand lane, as she is)
+  // Two glaziers carrying a pane of glass across the right-hand lane near the bottom, one either end of it.
+  const G = W.glass = { s: 692, d: 1.9, y: 1.12, w: 2.0, h: 1.3 };
+  W.peds.push({ kind: 'glazier', s: G.s, d: G.d - G.w / 2 - 0.6, face: 1, glass: true }, { kind: 'glazier2', s: G.s, d: G.d + G.w / 2 + 0.6, face: -1, glass: true });
 }
 
 function clearBinSites() {
@@ -1065,10 +1133,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=sound2', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=sound2', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=glass1', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=glass1', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=sound2', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=glass1', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {
@@ -1081,7 +1149,6 @@ export function buildScenery(scene) {
   parkedCars(scene);
   roadworks(scene);
   plankAndSkip(scene);
-  hillRamp(scene);
   backKickers(scene);
   roundabout(scene);
   greens(scene);

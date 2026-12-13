@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=sound2';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=sound2';
-import { TX } from './textures.js?v=sound2';
+import { C, G, ig, ALL } from './core.js?v=glass1';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=glass1';
+import { TX } from './textures.js?v=glass1';
 
 const T = C.T;
 
@@ -11,7 +11,7 @@ export function mats() {
   const L = o => new T.MeshLambertMaterial(Object.assign({ vertexColors: true }, o));
   Object.assign(MATS, {
     lam: L(), road: L({ map: TX.asphalt }), tarmac: L({ map: TX.tarmac }), pave: L({ map: TX.pavement }), kerb: L({ map: TX.kerb }), grass: L({ map: TX.grass }),
-    brick: L({ map: TX.brick }), brickY: L({ map: TX.brickY }), brickB: L({ map: TX.brickB }), render: L({ map: TX.render }), clad: L({ map: TX.clad }), ply: L({ map: TX.ply }), roof: L({ map: TX.roof }), tile: L({ map: TX.roofTile }),
+    brick: L({ map: TX.brick }), brickY: L({ map: TX.brickY }), brickB: L({ map: TX.brickB }), render: L({ map: TX.render }), clad: L({ map: TX.clad }), roof: L({ map: TX.roof }), tile: L({ map: TX.roofTile }),
     wood: L({ map: TX.wood }), hedge: L({ map: TX.hedge }), dirt: L({ map: TX.dirt }),
     glass: L({ map: TX.glass }), mark: L({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     decal: new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
