@@ -1,5 +1,5 @@
-import { C } from './core.js?v=walls2';
-import { rng } from './util.js?v=walls2';
+import { C } from './core.js?v=board1';
+import { rng } from './util.js?v=board1';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.

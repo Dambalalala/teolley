@@ -17,8 +17,10 @@ To start a fresh board, change `BOARD` in `worker.mjs`. The old scores stay in t
    Under Advanced settings, set the path to `leaderboard`. Leave the commands as they are. Save and Deploy.
 
 The first deploy makes the database (if it doesn't, make a D1 database called `trolley-scoreboard` in the dashboard
-and deploy again). After that every push to `main` deploys it. Then point `ENDPOINT` in `game-v2/leaderboard.js` at
-`https://trolley-scoreboard.<your-subdomain>.workers.dev/v1/scores`.
+and deploy again). After that every push to `main` deploys it.
+
+It lives at https://trolley-scoreboard.tide8edit.workers.dev (set up 13 Dec 2026), and `ENDPOINT` in
+`game-v2/leaderboard.js` points there.
 
 ## Trying it locally
 

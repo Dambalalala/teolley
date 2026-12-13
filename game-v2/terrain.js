@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=walls2';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=walls2';
-import { TX } from './textures.js?v=walls2';
+import { C, G, ig, ALL } from './core.js?v=board1';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=board1';
+import { TX } from './textures.js?v=board1';
 
 const T = C.T;
 

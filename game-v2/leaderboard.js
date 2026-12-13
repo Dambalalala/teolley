@@ -1,9 +1,9 @@
 // The game's side of the scoreboard. (The server is in /leaderboard, and so are the rules for names, shared by both.)
-import { cleanName, nameProblem } from '../leaderboard/names.js?v=walls2';
+import { cleanName, nameProblem } from '../leaderboard/names.js?v=board1';
 export { cleanName, nameProblem };
 
-// Where the scoreboard lives.
-const ENDPOINT = 'https://trolley-scoreboard.melodicebony6.chatgpt.site/v1/scores';
+// Where the scoreboard lives: Dan's own Cloudflare account, deployed from /leaderboard in this repository.
+const ENDPOINT = 'https://trolley-scoreboard.tide8edit.workers.dev/v1/scores';
 const STORAGE = 'trolley-player-v1';
 const KEY = /^[0-9a-f]{64}$/;
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
