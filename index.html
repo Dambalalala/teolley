@@ -17,9 +17,12 @@
 <meta name="theme-color" content="#7ea8d9">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=bird2">
+<link rel="modulepreload" href="game-v2/main.js?v=coin3">
+<link rel="preload" as="image" href="game-v2/coin.webp"><link rel="preload" as="image" href="game-v2/coin-edge.webp">
+<link rel="preload" as="image" href="game-v2/receipt-top.webp"><link rel="preload" as="image" href="game-v2/receipt-mid.webp"><link rel="preload" as="image" href="game-v2/receipt-bottom.webp">
 <style>
-/* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
+/* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world, IBM Plex Mono
+   for the receipt (as a till prints it) and Cinzel for the letters struck on the coin */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Silkscreen';font-style:normal;font-weight:400;font-display:block;src:url(fonts/silkscreen-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Silkscreen';font-style:normal;font-weight:700;font-display:block;src:url(fonts/silkscreen-latin-700-normal.woff2) format('woff2')}
@@ -29,11 +32,15 @@
 @font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:block;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:block;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Cinzel';font-style:normal;font-weight:700;font-display:block;src:url(fonts/cinzel-latin-700-normal.woff2) format('woff2')}
 </style>
 <style>
 :root{
   /* Everything on screen keeps to one grid: sizes and gaps are 8, 16, 24, 32 or 48 pixels, and the fonts are drawn on
-     an 8-pixel grid so they stay square. Three fonts: Press Start for anything big, Silkscreen for labels, Tiny5 to read. */
+     an 8-pixel grid so they stay square. Three fonts: Press Start for anything big, Silkscreen for labels, Tiny5 to read.
+     (The receipt and the coin are real things, photographed: they have their own lettering, a till's and a coin's.) */
   --yellow:#ffd21f;
   --ink:#16161a;
   --paper:#f6f2e7;
@@ -43,6 +50,7 @@
   --display:"Press Start 2P",ui-monospace,monospace;
   --label:"Silkscreen",ui-monospace,monospace;
   --body:"Tiny5","Silkscreen",ui-monospace,monospace;
+  --till:"IBM Plex Mono",ui-monospace,monospace;
   --pad:clamp(48px, 15vw, 64px);
   --edge:28px;
   --lift:0px;
@@ -88,31 +96,50 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* the end of a run: the receipt, START under it */
 #end .mBoard{width:100%;display:flex;justify-content:center}
-/* START: a pound coin, the one for the trolley's lock, turning (once every TURN, 8 s, and START on both sides of it);
-   pressed, it goes in edge first */
-.opt.coin,.opt.coin:active{width:136px;height:136px;padding:0;background:none;color:var(--ink);font-size:16px;perspective:600px;filter:drop-shadow(4px 4px 0 rgba(12,12,16,.85))}
-.coin .turn{position:absolute;inset:0;transform-style:preserve-3d;animation:coin-turn 8s linear infinite}
-.coin .face{position:absolute;inset:0;display:grid;place-items:center;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 136 136' shape-rendering='crispEdges'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fbe7a2'/%3E%3Cstop offset='.45' stop-color='%23dcb447'/%3E%3Cstop offset='1' stop-color='%23a8791c'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fafbfc'/%3E%3Cstop offset='.5' stop-color='%23cdd2d8'/%3E%3Cstop offset='1' stop-color='%238f969e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='131.8,85.1 114.7,114.7 85.1,131.8 50.9,131.8 21.3,114.7 4.2,85.1 4.2,50.9 21.3,21.3 50.9,4.2 85.1,4.2 114.7,21.3 131.8,50.9' fill='url(%23b)' stroke='%235e430f' stroke-width='4'/%3E%3Cpolygon points='124.0,83.0 109.0,109.0 83.0,124.0 53.0,124.0 27.0,109.0 12.0,83.0 12.0,53.0 27.0,27.0 53.0,12.0 83.0,12.0 109.0,27.0 124.0,53.0' fill='none' stroke='%23f7e2a0' stroke-width='2'/%3E%3Ccircle cx='68' cy='68' r='45' fill='url(%23s)' stroke='%2358606a' stroke-width='3'/%3E%3Ccircle cx='68' cy='68' r='39' fill='none' stroke='%23ffffff' stroke-opacity='.6' stroke-width='2'/%3E%3C/svg%3E") center/100% 100% no-repeat;text-shadow:2px 2px 0 rgba(255,255,255,.6);backface-visibility:hidden}
-.coin .face.back{transform:rotateY(180deg)}
-@keyframes coin-turn{to{transform:rotateY(360deg)}}
+/* START: a pound coin, the one for the trolley's lock: a real one (brass round a nickel middle, twelve sides, milled on
+   every other one), turning once every 8 s with START struck on both faces; pressed, it goes in edge first. The faces
+   sit either side of a 14 px edge of twelve flat sides, and each part is lit from above on the left as it turns
+   (--spin, the angle turned, kept in step with the turning; a browser that can't do that lights it as it is face on). */
+@property --spin{syntax:'<angle>';inherits:true;initial-value:0deg}
+.opt.coin,.opt.coin:active{width:136px;height:136px;padding:0;background:none;color:#dcdddb;perspective:640px;filter:drop-shadow(0 8px 6px rgba(0,0,0,.5))}
+.coin .turn{position:absolute;inset:0;transform-style:preserve-3d;animation:coin-turn 8s linear infinite,coin-spin 8s linear infinite}
+@keyframes coin-turn{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+@keyframes coin-spin{from{--spin:0deg}to{--spin:360deg}}
+.coin .face{position:absolute;inset:0;display:grid;place-items:center;background:url(game-v2/coin.webp) center/100% 100% no-repeat;
+  font:700 18px/1 'Cinzel',serif;letter-spacing:.04em;text-shadow:0 -1px 0 rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.6),1px 2px 2px rgba(0,0,0,.3);
+  transform:translateZ(7px);backface-visibility:hidden;filter:brightness(calc(.55 + .5 * max(0, cos(var(--spin) + 23deg))))}
+.coin .face.back{transform:rotateY(180deg) translateZ(7px);filter:brightness(calc(.55 + .5 * max(0, -1 * cos(var(--spin) + 23deg))))}
+/* (the edge: each side stood on its own flat of the faces, --k sides round from the right, milled and plain by turns) */
+.coin .turn i{--t:calc(var(--k) * 30deg);position:absolute;left:61px;top:49.5px;width:14px;height:37px;backface-visibility:hidden;
+  background:url(game-v2/coin-edge.webp) 0 0/100% 100%;transform:rotate(var(--t)) translateX(68px) rotateY(90deg);
+  filter:brightness(calc(.45 + .85 * max(0, -.89 * cos(var(--t)) * sin(var(--spin) + 23deg) - .45 * sin(var(--t)))))}
+.coin .turn i:nth-of-type(even){background:linear-gradient(90deg,#6a5430,#9c7f52 18%,#a98b5c 50%,#9c7f52 82%,#6a5430)}
 .opt.coin::before{display:none}
-.opt.coin:active{transform:translate(2px,2px);filter:drop-shadow(2px 2px 0 rgba(12,12,16,.85))}
+.opt.coin:active{transform:translateY(2px);filter:drop-shadow(0 5px 4px rgba(0,0,0,.5))}
 .opt.coin:focus-visible{transform:scale(1.08)}
 .opt.coin.in{animation:coin-in .28s ease-in forwards}
 @keyframes coin-in{to{transform:scale(.2) rotateY(80deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.opt.coin.in,.coin .turn{animation:none}}
 
-/* ---- the high scores: a till receipt, with the run just played at the top ---- */
-.receipt{width:min(400px,100%);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;background:var(--paper);color:var(--ink);text-shadow:none;font:400 16px/24px var(--body);text-align:left;padding:24px 24px 32px;box-shadow:8px 8px 0 rgba(12,12,16,.6);-webkit-mask:linear-gradient(#000 calc(100% - 8px),transparent 0) top/100% 100% no-repeat,linear-gradient(90deg,#000 50%,transparent 0) bottom/16px 8px repeat-x;mask:linear-gradient(#000 calc(100% - 8px),transparent 0) top/100% 100% no-repeat,linear-gradient(90deg,#000 50%,transparent 0) bottom/16px 8px repeat-x}
-.receipt .rTitle{font:400 24px/32px var(--display);text-align:center}
-.receipt hr{border:0;border-top:2px dashed #6b6b6b;margin:8px 0}
+/* ---- the high scores: a till receipt, with the run just played at the top. A real one: thermal paper, a little
+   crumpled, torn off the roll at the bottom (its top, a middle that repeats as far as the receipt goes, and the torn
+   bottom, which also cuts the shape of the tear out of the rest), printed as a till prints, near black and a little
+   soft; the player's own lines gone over with a highlighter, and a red stamp for a run that didn't score. ---- */
+.receipt{width:min(400px,100%);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;
+  background:url(game-v2/receipt-top.webp) top/100% auto no-repeat,url(game-v2/receipt-bottom.webp) bottom/100% auto no-repeat,url(game-v2/receipt-mid.webp) top/100% auto repeat-y;
+  color:#2c2b31;text-shadow:0 0 .5px rgba(44,43,49,.6);font:400 16px/24px var(--till);-webkit-font-smoothing:antialiased;text-align:left;padding:32px 24px 40px;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 24px) no-repeat,url(game-v2/receipt-bottom.webp) bottom/100% auto no-repeat;
+  mask:linear-gradient(#000 0 0) top/100% calc(100% - 24px) no-repeat,url(game-v2/receipt-bottom.webp) bottom/100% auto no-repeat}
+#end .mBoard{filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.receipt .rTitle{font:600 20px/32px var(--till);letter-spacing:.12em;text-align:center}
+.receipt hr{border:0;border-top:2px dashed rgba(44,43,49,.6);margin:8px 0}
 .receipt dl div{display:flex;justify-content:space-between;gap:8px}
 .receipt dd{text-align:right;white-space:nowrap}
-.receipt .total{font:400 24px/32px var(--display)}
-.receipt .rbest{text-align:center;font:700 16px/24px var(--label);text-transform:uppercase}
-.receipt .rbest.new{background:var(--yellow)}
+.receipt .total{font:600 20px/32px var(--till)}
+.receipt .rbest{text-align:center;font:600 16px/24px var(--till);text-transform:uppercase}
+.receipt .rbest.new,.receipt tr.yours{background:rgba(255,214,0,.55)}
 .receipt .stamps{text-align:center}
-.receipt .stamp{display:inline-block;font:700 16px/24px var(--label);text-transform:uppercase;color:#b3221b;border:4px solid #b3221b;padding:0 8px;margin-top:8px;text-align:center}
+.receipt .stamp{display:inline-block;font:600 16px/24px var(--till);text-transform:uppercase;color:rgba(179,34,27,.85);border:3px solid rgba(179,34,27,.8);border-radius:4px;padding:0 4px;margin-top:8px;text-align:center;text-shadow:none;transform:rotate(-2deg)}
 .receipt .status{margin-top:8px;text-align:center}
 .receipt .status:empty{display:none}
 .receipt table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
@@ -120,16 +147,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .receipt td:first-child{width:4ch;text-align:right;padding-right:8px}
 .receipt td:nth-child(2){overflow-wrap:anywhere}
 .receipt td:last-child{text-align:right;white-space:nowrap}
-.receipt tr.yours{background:var(--yellow)}
-.receipt tr.gap td{line-height:16px;text-align:center;color:#6b6b70}
+.receipt tr.gap td{line-height:16px;text-align:center;color:rgba(44,43,49,.6)}
 .receipt .rName{display:flex;gap:8px;align-items:center;margin-top:8px}
-.receipt .rName input{flex:1;min-width:0;height:40px;padding:0 4px;border:0;border-bottom:2px dashed var(--ink);border-radius:0;background:transparent;color:var(--ink);font:400 16px/1 var(--display);-webkit-user-select:text;user-select:text}
-.receipt .rName input::placeholder{color:rgba(22,22,26,.45);font:400 16px/24px var(--body)}
-.receipt .rName input:focus{outline:none;background:rgba(22,22,26,.06)}
-.receipt .rName button{height:40px;padding:0 12px;border:2px solid var(--ink);font:400 16px/1 var(--display);text-transform:uppercase}
-.receipt .rName button:active{background:var(--ink);color:var(--paper)}
+.receipt .rName input{flex:1;min-width:0;height:40px;padding:0 4px;border:0;border-bottom:2px dashed #2c2b31;border-radius:0;background:transparent;color:#2c2b31;font:600 16px/1 var(--till);-webkit-user-select:text;user-select:text}
+.receipt .rName input::placeholder{color:rgba(44,43,49,.5);font:400 16px/24px var(--till)}
+.receipt .rName input:focus{outline:none;background:rgba(44,43,49,.06)}
+.receipt .rName button{height:40px;padding:0 12px;border:2px solid #2c2b31;font:600 16px/1 var(--till);text-transform:uppercase}
+.receipt .rName button:active{background:#2c2b31;color:#eceae4}
 .receipt .rError{margin-top:8px;text-align:center;color:#b3221b}
-.linkBtn{font:700 16px/24px var(--label);text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;padding:8px 0;min-height:40px}
+.linkBtn{font:600 16px/24px var(--till);text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;padding:8px 0;min-height:40px}
 
 /* ---- in a run: sound and pause in the top corner, and the thumb pads ---- */
 #hudBtns{position:fixed;top:calc(8px + var(--safe-t));right:calc(8px + var(--safe-r));z-index:4;display:flex;gap:8px}
@@ -175,7 +201,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .mTitle{font-size:24px;line-height:32px}
   .opt{font-size:16px;line-height:24px;min-height:40px;padding:8px 32px}
   .opt::before{top:11px}
-  .receipt{padding:16px 16px 24px}
+  .receipt{padding:24px 16px 32px}
   .receipt .rTitle,.receipt .total{font-size:16px;line-height:24px}
   .opt{padding:8px 24px}
 }
@@ -194,13 +220,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 <!-- the start: a pound coin for the trolley's lock, and nothing else -->
 <div id="start" class="menu hidden" role="dialog" aria-modal="true" aria-label="Trolley">
-  <div class="mOpts"><button id="bStart" class="opt coin" aria-label="Start"><span class="turn" aria-hidden="true"><span class="face">START</span><span class="face back">START</span></span></button></div>
+  <div class="mOpts"><button id="bStart" class="opt coin" aria-label="Start"><span class="turn" aria-hidden="true"><span class="face">START</span><span class="face back">START</span><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i><i style="--k:8"></i><i style="--k:9"></i><i style="--k:10"></i><i style="--k:11"></i></span></button></div>
 </div>
 
 <!-- the end of a run: its receipt, the high scores on it and a place for a name to put the score up under, and START -->
 <div id="end" class="menu hidden" role="dialog" aria-modal="true" aria-label="High scores">
   <div class="mBoard"><div class="receipt" id="receipt" aria-live="polite"></div></div>
-  <div class="mOpts"><button id="bAgain" class="opt coin" aria-label="Start"><span class="turn" aria-hidden="true"><span class="face">START</span><span class="face back">START</span></span></button></div>
+  <div class="mOpts"><button id="bAgain" class="opt coin" aria-label="Start"><span class="turn" aria-hidden="true"><span class="face">START</span><span class="face back">START</span><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i><i style="--k:8"></i><i style="--k:9"></i><i style="--k:10"></i><i style="--k:11"></i></span></button></div>
 </div>
 
 <div id="pause" class="menu hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
@@ -226,6 +252,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=bird2"></script>
+<script type="module" src="game-v2/main.js?v=coin3"></script>
 </body>
 </html>

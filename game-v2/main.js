@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=bird2';
-import { buildTextures, TX } from './textures.js?v=bird2';
-import { flushStatics, mats } from './terrain.js?v=bird2';
-import { FX } from './fx.js?v=bird2';
-import { Props } from './props.js?v=bird2';
-import { Shopping } from './shopping.js?v=bird2';
-import { Audio } from './audio.js?v=bird2';
-import { Game, LEVELS } from './game.js?v=bird2';
-import { Input } from './input.js?v=bird2';
-import { Cam } from './camera.js?v=bird2';
-import { HUD } from './hud.js?v=bird2';
-import { UI } from './ui.js?v=bird2';
-import { makeContactShadow } from './shadows.js?v=bird2';
-import { stepDoors } from './stores.js?v=bird2';
+import { C } from './core.js?v=coin3';
+import { buildTextures, TX } from './textures.js?v=coin3';
+import { flushStatics, mats } from './terrain.js?v=coin3';
+import { FX } from './fx.js?v=coin3';
+import { Props } from './props.js?v=coin3';
+import { Shopping } from './shopping.js?v=coin3';
+import { Audio } from './audio.js?v=coin3';
+import { Game, LEVELS } from './game.js?v=coin3';
+import { Input } from './input.js?v=coin3';
+import { Cam } from './camera.js?v=coin3';
+import { HUD } from './hud.js?v=coin3';
+import { UI } from './ui.js?v=coin3';
+import { makeContactShadow } from './shadows.js?v=coin3';
+import { stepDoors } from './stores.js?v=coin3';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -20,8 +20,8 @@ const DT = 1 / 120, GAME_DT = 2 * DT, MAX_STEPS = 6;
 
 async function boot() {
   if (!T) return fail("The 3D engine didn't load. Check your connection and reload.");
-  // Start physics and the fonts used by procedural signs at the same time.
-  const fonts = Promise.race([Promise.all(['16px "Press Start 2P"', '16px Silkscreen', '700 16px Silkscreen', '16px Tiny5', '16px Bungee', '700 16px "Barlow Condensed"', '600 16px "Barlow Condensed"'].map(f => document.fonts.load(f))).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
+  // Start physics and the fonts (the signs', the menus', the receipt's and the coin's) at the same time.
+  const fonts = Promise.race([Promise.all(['16px "Press Start 2P"', '16px Silkscreen', '700 16px Silkscreen', '16px Tiny5', '16px Bungee', '700 16px "Barlow Condensed"', '600 16px "Barlow Condensed"', '700 16px Cinzel', '16px "IBM Plex Mono"', '600 16px "IBM Plex Mono"'].map(f => document.fonts.load(f))).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
   try { await RAPIER.init(); } catch (e) { return fail('The physics engine could not start in this browser. Reload to try again.'); }
   await fonts;
   C.RAPIER = RAPIER;
