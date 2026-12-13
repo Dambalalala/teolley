@@ -1,6 +1,6 @@
-import { C } from './core.js?v=coin3';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=coin3';
-import { TX, labelTex, signTex } from './textures.js?v=coin3';
+import { C } from './core.js?v=lights1';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=lights1';
+import { TX, labelTex, signTex } from './textures.js?v=lights1';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -386,33 +386,123 @@ function carParts(kind) {
       wheel4(B, W / 2 - 0.15, 1.6, 0.36);
     };
     P.lamps = [[0.68, 0.98, -L / 2 + 0.04], [0.86, 1.0, L / 2 - 0.01]];
-  } else { // robin
-    const L = 3.3, W = 1.45, f = -L / 2 + 0.04, b = L / 2 - 0.04, y0 = 0.24, cw = W - 0.14;
+  } else if (kind === 'robin') {
+    // A Reliant Robin: the 1970s three-wheeler, all wedge, in glassfibre. One wheel at the front, under the middle of its
+    // nose, two at the back; a sloping bonnet, a glass hatch for a back, and square lamps in a black panel.
+    const L = 3.33, W = 1.43, f = -L / 2 + 0.02, b = L / 2 - 0.02, y0 = 0.26, cw = W - 0.16, zr = 1.07;
     P.body.push(sideX(s => {
-      s.moveTo(f + 0.18, y0); archTo(s, 0.95, 0.27, 0.36, y0); s.lineTo(b - 0.14, y0); s.quadraticCurveTo(b, y0, b, y0 + 0.14); s.lineTo(b, 0.66); s.quadraticCurveTo(b, 0.8, b - 0.16, 0.8);
-      s.lineTo(-0.55, 0.8); s.quadraticCurveTo(-1.3, 0.76, f + 0.12, 0.6); s.quadraticCurveTo(f, 0.56, f, 0.44); s.lineTo(f, y0 + 0.14); s.quadraticCurveTo(f, y0, f + 0.18, y0);
+      // (its underside rises to the nose, so the front wheel shows under it)
+      s.moveTo(f + 0.1, 0.38); s.lineTo(-0.72, y0); archTo(s, zr, 0.28, 0.34, y0); s.lineTo(b - 0.12, y0); s.quadraticCurveTo(b, y0, b, y0 + 0.12); s.lineTo(b, 0.86);
+      s.quadraticCurveTo(b, 0.9, b - 0.06, 0.9); s.lineTo(-0.85, 0.86); s.lineTo(-1.5, 0.75); s.quadraticCurveTo(f, 0.74, f, 0.64); s.lineTo(f, 0.46); s.quadraticCurveTo(f, 0.38, f + 0.1, 0.38);
     }, W, 0.09, 0.04));
-    const ws0 = [-0.62, 0.76], ws1 = [-0.1, 1.3];
-    P.body.push(tumble(sideX(s => { s.moveTo(ws0[0], ws0[1]); s.lineTo(ws1[0], ws1[1]); s.quadraticCurveTo(0.0, 1.36, 0.14, 1.36); s.lineTo(0.85, 1.35); s.quadraticCurveTo(1.15, 1.34, 1.25, 1.2); s.lineTo(1.5, 0.76); }, cw, 0.09, 0.04), 0.84, 1.4, 0.1));
-    const wl = Math.hypot(0.52, 0.54), wd = [0.52 / wl, 0.54 / wl], uIn = v => ws0[0] + 0.08 / wd[1] + (v - ws0[1]) * wd[0] / wd[1];
-    windows(G, [[[uIn(0.9), 0.9], [uIn(1.28), 1.28], [0.4, 1.28], [0.4, 0.9]], [[0.52, 0.9], [0.52, 1.28], [0.9, 1.28], [1.12, 0.9]]], cw + 0.012, GLASS);
-    pane(G, ws0, ws1, 0.047, cw - 0.28, 0.16, 0.92, GLASS); pane(G, [1.25, 1.2], [1.5, 0.76], 0.047, cw - 0.32, 0.1, 0.8, GLASS);
-    P.glass = tumble(G.geometry(), 0.84, 1.4, 0.1);
-    P.dims = { L, W, H: 1.4 };
-    P.trim = (B) => {
-      for (const sx of [-1, 1]) { B.add(GEO.box, M(sx * 0.48, 0.5, -L / 2 + 0.05, 0, 0, 0, 0.24, 0.12, 0.1), 0xfff2c8); B.add(GEO.box, M(sx * 0.55, 0.6, L / 2 - 0.02, 0, 0, 0, 0.16, 0.14, 0.05), 0xc81f28); }
-      for (const sz of [-1, 1]) B.add(GEO.box, M(0, 0.3, sz * (L / 2 - 0.05), 0, 0, 0, W - 0.2, 0.11, 0.1), 0x2e2e32);
-      B.add(GEO.box, M(0, 0.4, -L / 2 - 0.01, 0, 0, 0, 0.44, 0.1, 0.02), 0xf6f6f2); B.add(GEO.box, M(0, 0.48, L / 2 - 0.0, 0, 0, 0, 0.44, 0.1, 0.02), 0xf2c81f);
-      tyre(B, 0, 0.27, -1.1, 0.27, 0.17); tyre(B, -(W / 2 - 0.1), 0.27, 0.95, 0.27, 0.18); tyre(B, W / 2 - 0.1, 0.27, 0.95, 0.27, 0.18);
+    const ws0 = [-0.85, 0.86], ws1 = [-0.42, 1.31], hatch = [[1.06, 1.28], [1.52, 0.92]];
+    P.body.push(tumble(sideX(s => {
+      s.moveTo(ws0[0], ws0[1]); s.lineTo(ws1[0], ws1[1]); s.quadraticCurveTo(-0.32, 1.38, -0.16, 1.38); s.lineTo(0.8, 1.37); s.quadraticCurveTo(0.98, 1.36, hatch[0][0], hatch[0][1]); s.lineTo(hatch[1][0], hatch[1][1]);
+    }, cw, 0.09, 0.04), 0.88, 1.4, 0.12));
+    const wl = Math.hypot(ws1[0] - ws0[0], ws1[1] - ws0[1]), wd = [(ws1[0] - ws0[0]) / wl, (ws1[1] - ws0[1]) / wl], uIn = v => ws0[0] + 0.08 / wd[1] + (v - ws0[1]) * wd[0] / wd[1];
+    const back = v => hatch[1][0] - 0.1 - (v - hatch[1][1]) * (hatch[1][0] - hatch[0][0]) / (hatch[0][1] - hatch[1][1]); // (the quarter window follows the hatch's slope)
+    windows(G, [[[uIn(0.95), 0.95], [uIn(1.28), 1.28], [0.3, 1.28], [0.3, 0.95]], [[0.42, 0.95], [0.42, 1.28], [back(1.28), 1.28], [back(0.95), 0.95]]], cw + 0.012, GLASS);
+    pane(G, ws0, ws1, 0.047, cw - 0.28, 0.14, 0.93, GLASS); pane(G, hatch[0], hatch[1], 0.047, cw - 0.3, 0.06, 0.9, GLASS);
+    P.glass = tumble(G.geometry(), 0.88, 1.4, 0.12);
+    // (seen from above it narrows steadily from its tail to its nose, over its one front wheel: in a straight line, so
+    // its flat sides stay flat)
+    const nose = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 - 0.16 * (b - p.getZ(i)) / (b - f))); p.needsUpdate = true; g.computeVertexNormals(); return g; };
+    P.body.forEach(nose); nose(P.glass);
+    P.dims = { L, W, H: 1.37, wheelX: W / 2 - 0.1, wheelZ: zr };
+    P.trim = (B, c) => {
+      B.add(GEO.box, M(0, 0.56, f - 0.005, 0, 0, 0, W * 0.85 - 0.18, 0.18, 0.03), 0x1c1c1f);                            // the black panel across the nose
+      for (const sx of [-1, 1]) {
+        B.add(GEO.box, M(sx * 0.39, 0.56, f - 0.02, 0, 0, 0, 0.24, 0.14, 0.03), 0xfff2c8);                               // square headlamps
+        B.add(GEO.box, M(sx * 0.6, 0.62, b + 0.005, 0, 0, 0, 0.13, 0.26, 0.04), 0xc81f28);                              // tall tail lamps
+        B.add(GEO.box, M(sx * 0.6, 0.47, b + 0.005, 0, 0, 0, 0.13, 0.06, 0.04), 0xffa21f);
+        B.add(GEO.box, M(sx * (W / 2 + 0.04), 0.98, -0.5, 0, 0, 0, 0.08, 0.07, 0.05), 0x1c1c1f);                        // mirrors
+      }
+      B.add(GEO.box, M(0, 0.36, -(L / 2 - 0.01), 0, 0, 0, W * 0.85 - 0.06, 0.12, 0.08), 0x2e2e32); B.add(GEO.box, M(0, 0.33, L / 2 - 0.01, 0, 0, 0, W - 0.1, 0.12, 0.08), 0x2e2e32); // bumpers
+      B.add(GEO.box, M(0, 0.38, f - 0.04, 0, 0, 0, 0.5, 0.11, 0.02), 0xf6f6f2); B.add(GEO.box, M(0, 0.47, b + 0.025, 0, 0, 0, 0.5, 0.11, 0.02), 0xf2c81f);
+      tyre(B, 0, 0.26, -1.08, 0.26, 0.16); for (const sx of [-1, 1]) tyre(B, sx * (W / 2 - 0.1), 0.26, zr, 0.26, 0.17);
     };
-    P.lamps = [[0.48, 0.5, -L / 2 + 0.04], [0.55, 0.6, L / 2 - 0.01]];
+    P.lamps = [[0.39, 0.56, f - 0.01], [0.6, 0.47, b + 0.01]];
+  } else if (kind === 'minor') {
+    // A Morris Minor Traveller: round everything, the headlamps up on the front wings, and the back half of it framed
+    // in varnished ash, with two doors at the back. Chrome bumpers and hubcaps, and the old black number plates.
+    const L = 3.78, W = 1.55, f = -L / 2 + 0.04, b = L / 2 - 0.02, y0 = 0.3, cw = W - 0.2, zf = -1.13, zr = 1.05, ASH = 0x9a6a38, CHROME = 0xc9ccd1;
+    P.body.push(sideX(s => {
+      s.moveTo(f + 0.14, y0); archTo(s, zf, 0.31, 0.37, y0); archTo(s, zr, 0.31, 0.36, y0); s.lineTo(b - 0.06, y0); s.quadraticCurveTo(b, y0, b, y0 + 0.08);
+      s.lineTo(b, 1.0); s.lineTo(-0.5, 1.0); s.quadraticCurveTo(-1.36, 0.99, -1.62, 0.83); s.quadraticCurveTo(f - 0.02, 0.72, f, 0.52); s.lineTo(f, y0 + 0.1); s.quadraticCurveTo(f, y0, f + 0.14, y0);
+    }, W, 0.12, 0.05, 7));
+    const ws0 = [-0.5, 1.0], ws1 = [-0.24, 1.41];
+    P.body.push(tumble(sideX(s => {
+      s.moveTo(ws0[0], ws0[1]); s.lineTo(ws1[0], ws1[1]); s.quadraticCurveTo(-0.14, 1.5, 0.1, 1.5); s.lineTo(1.7, 1.49); s.quadraticCurveTo(b, 1.49, b, 1.38); s.lineTo(b, 1.0);
+    }, cw, 0.1, 0.05), 1.0, 1.5, 0.09));
+    const wl = Math.hypot(ws1[0] - ws0[0], ws1[1] - ws0[1]), wd = [(ws1[0] - ws0[0]) / wl, (ws1[1] - ws0[1]) / wl], uIn = v => ws0[0] + 0.08 / wd[1] + (v - ws0[1]) * wd[0] / wd[1];
+    const lo = 1.07, hi = 1.4;
+    windows(G, [[[uIn(lo), lo], [uIn(hi), hi], [0.22, hi], [0.22, lo]], [[0.38, lo], [0.38, hi], [1.0, hi], [1.0, lo]], [[1.12, lo], [1.12, hi], [b - 0.1, hi], [b - 0.1, lo]]], cw + 0.012, GLASS);
+    pane(G, ws0, ws1, 0.05, cw - 0.3, 0.16, 0.92, GLASS);
+    for (const sx of [-1, 1]) G.add(GEO.box, M(sx * 0.3, 1.24, b + 0.012, 0, 0, 0, 0.46, 0.3, 0.02), GLASS);              // the back doors' windows
+    P.glass = tumble(G.geometry(), 1.0, 1.5, 0.09);
+    P.dims = { L, W, H: 1.52, wheelX: W / 2 - 0.14, wheelZ: (zr - zf) / 2 };
+    P.trim = (B, c) => {
+      for (const sx of [-1, 1]) {
+        B.add(GEO.sph, M(sx * 0.63, 0.66, zf - 0.02, 0, 0, 0, 0.17, 0.35, 0.7), c);                                     // the front wings, round over the wheels
+        B.add(GEO.sph, M(sx * 0.7, 0.55, zr, 0, 0, 0, 0.1, 0.29, 0.52), c);                                              // and the back ones
+        cy(B, null, 0.1, 0.06, sx * 0.6, 0.86, -1.73, CHROME, 12, Math.PI / 2); cy(B, null, 0.08, 0.07, sx * 0.6, 0.86, -1.735, 0xfff2c8, 12, Math.PI / 2); // headlamps on the wings
+        B.add(GEO.box, M(sx * 0.66, 0.66, b + 0.01, 0, 0, 0, 0.1, 0.16, 0.04), 0xc81f28);                               // tail lamps
+        B.add(GEO.box, M(sx * 0.62, 1.03, -0.95, 0, 0, 0, 0.05, 0.05, 0.05), CHROME);                                   // wing mirrors
+        // the ash frame: rails along the waist, the roof and low down, and posts between the windows and at the corners
+        const x = sx * (cw / 2 + 0.012), xl = sx * (W / 2 + 0.015);
+        B.add(GEO.box, M(x, 1.02, 1.07, 0, 0, 0, 0.03, 0.06, 1.62), ASH); B.add(GEO.box, M(sx * (cw / 2 - 0.05), 1.43, 1.07, 0, 0, 0, 0.03, 0.06, 1.62), ASH);
+        B.add(GEO.box, M(xl, 0.74, 1.08, 0, 0, 0, 0.03, 0.06, 1.56), ASH);
+        for (const u of [0.3, 1.06, b - 0.04]) B.add(GEO.box, M(sx * (cw / 2 - 0.01), 1.22, u, 0, 0, 0, 0.03, 0.44, 0.07), ASH);
+        for (const u of [0.3, b - 0.04]) B.add(GEO.box, M(xl, 0.86, u, 0, 0, 0, 0.03, 0.28, 0.07), ASH);
+        B.add(GEO.box, M(sx * 0.62, 1.05, b + 0.015, 0, 0, 0, 0.07, 0.08, 0.02), ASH); B.add(GEO.box, M(sx * 0.62, 0.7, b + 0.015, 0, 0, 0, 0.07, 0.62, 0.02), ASH);
+      }
+      B.add(GEO.box, M(0, 1.05, b + 0.015, 0, 0, 0, 0.05, 0.9, 0.02), ASH);                                              // between the back doors
+      B.add(GEO.box, M(0, 0.6, f - 0.05, 0, 0, 0, 0.5, 0.18, 0.04), 0x2a2a2e);                                            // the grille, slatted
+      for (const y of [0.54, 0.6, 0.66]) B.add(GEO.box, M(0, y, f - 0.075, 0, 0, 0, 0.48, 0.02, 0.02), CHROME);
+      for (const sz of [-1, 1]) { B.add(GEO.box, M(0, 0.38, sz * (L / 2 + 0.02), 0, 0, 0, W - 0.16, 0.1, 0.08), CHROME); for (const sx of [-1, 1]) B.add(GEO.box, M(sx * 0.32, 0.44, sz * (L / 2 + 0.05), 0, 0, 0, 0.06, 0.2, 0.06), CHROME); }
+      for (const sz of [-1, 1]) B.add(GEO.box, M(0, sz < 0 ? 0.48 : 0.5, sz * (L / 2 + 0.07), 0, 0, 0, 0.52, 0.11, 0.02), 0x1c1c1e); // (black plates, as old cars may keep)
+      for (const sx of [-1, 1]) { tyre(B, sx * (W / 2 - 0.14), 0.29, zf, 0.29, 0.16); tyre(B, sx * (W / 2 - 0.14), 0.29, zr, 0.29, 0.16); }
+    };
+    P.lamps = [[0.6, 0.86, -1.74], [0.66, 0.66, b + 0.02]];
+  } else { // rascal
+    // A Bedford Rascal: the little van of the late 80s, the driver sat right at the front over the wheels, with a flat
+    // nose, square headlamps either side of a black grille, a sliding door, and nothing to see in through at the back.
+    const L = 3.19, W = 1.4, f = -L / 2 + 0.02, b = L / 2 - 0.02, y0 = 0.28, zf = -0.86, zr = 0.98, cw = W;
+    P.body.push(tumble(sideX(s => {
+      s.moveTo(f + 0.1, y0); archTo(s, zf, 0.3, 0.31, y0); archTo(s, zr, 0.3, 0.31, y0); s.lineTo(b - 0.08, y0); s.quadraticCurveTo(b, y0, b, y0 + 0.08);
+      s.lineTo(b, 1.72); s.quadraticCurveTo(b, 1.8, b - 0.08, 1.8); s.lineTo(-1.22, 1.8); s.quadraticCurveTo(-1.3, 1.8, -1.33, 1.74); s.lineTo(-1.5, 1.08); s.lineTo(f, 0.98);
+      s.lineTo(f, y0 + 0.08); s.quadraticCurveTo(f, y0, f + 0.1, y0);
+    }, W, 0.08, 0.04), 1.1, 1.8, 0.05));
+    const ws0 = [-1.5, 1.08], ws1 = [-1.33, 1.74], slope = (ws1[0] - ws0[0]) / (ws1[1] - ws0[1]), uIn = v => ws0[0] + 0.1 + (v - ws0[1]) * slope;
+    windows(G, [[[uIn(1.12), 1.12], [uIn(1.62), 1.62], [-0.62, 1.62], [-0.62, 1.12]]], cw + 0.012, GLASS);
+    pane(G, ws0, ws1, 0.045, W - 0.26, 0.06, 0.92, GLASS);
+    for (const sx of [-1, 1]) G.add(GEO.box, M(sx * 0.32, 1.42, b + 0.012, 0, 0, 0, 0.48, 0.42, 0.02), GLASS);
+    P.glass = tumble(G.geometry(), 1.1, 1.8, 0.05);
+    P.dims = { L, W, H: 1.81, wheelX: W / 2 - 0.12, wheelZ: (zr - zf) / 2 };
+    P.trim = (B) => {
+      B.add(GEO.box, M(0, 0.78, f - 0.01, 0, 0, 0, 0.6, 0.12, 0.03), 0x1c1c1f);                                          // grille
+      for (const sx of [-1, 1]) {
+        B.add(GEO.box, M(sx * 0.48, 0.78, f - 0.015, 0, 0, 0, 0.28, 0.16, 0.03), 0xfff2c8);                               // headlamps
+        B.add(GEO.box, M(sx * 0.48, 0.66, f - 0.015, 0, 0, 0, 0.2, 0.05, 0.03), 0xffa21f);
+        B.add(GEO.box, M(sx * 0.58, 0.72, b + 0.008, 0, 0, 0, 0.13, 0.32, 0.04), 0xc81f28);                               // tail lamps
+        B.add(GEO.box, M(sx * (W / 2 + 0.06), 1.36, -1.34, 0, 0, 0, 0.05, 0.18, 0.1), 0x1c1c1f);                          // mirrors on stalks
+        B.add(GEO.box, M(sx * (W / 2 + 0.003), 1.03, -0.62, 0, 0, 0, 0.012, 1.34, 0.02), 0x2a2a2e);                        // the cab door's back edge
+        B.add(GEO.box, M(sx * (W / 2 + 0.003), 1.03, 0.3, 0, 0, 0, 0.012, 1.34, 0.02), 0x2a2a2e);                          // the sliding door's
+        B.add(GEO.box, M(sx * (W / 2 + 0.008), 1.18, 0.92, 0, 0, 0, 0.02, 0.025, 1.2), 0x2a2a2e);                          // and the runner it slides back on
+      }
+      B.add(GEO.box, M(0, 1.0, b + 0.006, 0, 0, 0, 0.012, 1.3, 0.02), 0x2a2a2e);                                          // between the back doors
+      for (const sz of [-1, 1]) B.add(GEO.box, M(0, 0.36, sz * (L / 2 + 0.0), 0, 0, 0, W - 0.04, 0.15, 0.08), 0x2e2e32);  // bumpers
+      B.add(GEO.box, M(0, 0.5, f - 0.04, 0, 0, 0, 0.5, 0.11, 0.02), 0xf6f6f2); B.add(GEO.box, M(0, 0.52, b + 0.03, 0, 0, 0, 0.5, 0.11, 0.02), 0xf2c81f);
+      for (const sx of [-1, 1]) { tyre(B, sx * (W / 2 - 0.12), 0.26, zf, 0.26, 0.16); tyre(B, sx * (W / 2 - 0.12), 0.26, zr, 0.26, 0.16); }
+    };
+    P.lamps = [[0.48, 0.78, f - 0.01], [0.58, 0.72, b + 0.01]];
   }
   CAR_GEO[kind] = P; return P;
 }
 function tyre(B, x, y, z, r, w) { cy(B, null, r, w, x, y, z, 0x1c1c1e, 8, 0, 0, Math.PI / 2); cy(B, null, r * 0.58, w + 0.01, x, y, z, 0xb8bcc4, 10, 0, 0, Math.PI / 2); cy(B, null, r * 0.2, w + 0.02, x, y, z, 0x6a6e76, 6, 0, 0, Math.PI / 2); }
 function wheel4(B, x, z, r) { for (const sx of [-1, 1]) for (const sz of [-1, 1]) tyre(B, sx * x, r, sz * z, r, 0.21); }
 export function makeCar(kind, color, seed = 1) {
-  const r = rng(seed), c = color != null ? color : pick(r, CARCOLS), P = carParts(kind === 'van' || kind === 'robin' || kind === 'estate' ? kind : 'hatch'), B = new Batch();
+  const r = rng(seed), c = color != null ? color : pick(r, CARCOLS), P = carParts(['van', 'robin', 'estate', 'minor', 'rascal'].includes(kind) ? kind : 'hatch'), B = new Batch();
   for (const g of P.body) B.add(g, null, c);
   B.add(P.glass, null, null); P.trim(B, c);
   const g = new T.Group(); const m = new T.Mesh(B.geometry(), lam()); m.castShadow = true; m.receiveShadow = true; g.add(m);

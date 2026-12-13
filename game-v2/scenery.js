@@ -1,11 +1,11 @@
-import { C } from './core.js?v=coin3';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=coin3';
+import { C } from './core.js?v=lights1';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=lights1';
 const DECOR = new Baker();
-import { addRamp, signPost } from './course.js?v=coin3';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=coin3';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=coin3';
-import { makeTrolley, makeCar } from './models.js?v=coin3';
-import { harrisons, spendwells } from './stores.js?v=coin3';
+import { addRamp, signPost } from './course.js?v=lights1';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=lights1';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=lights1';
+import { makeTrolley, makeCar } from './models.js?v=lights1';
+import { harrisons, spendwells } from './stores.js?v=lights1';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -328,7 +328,7 @@ function street(scene) {
   { const sj = S_END - 1.6, R = roadAt(sj, {}), MB = sb(chunkOf(sj), 'mark');
     for (const ss of [sj, sj - 0.45]) for (let d = -(R.w - 0.25); d < -0.3; d += 0.9) roadQuad(MB, ss - 0.1, ss + 0.1, d, Math.min(d + 0.6, -0.3), 0xf2f2ee);
     const tri = (s0, s1, dMid, w0, w1) => { const a = P(s0, dMid - w0 / 2), b = P(s0, dMid + w0 / 2), c = P(s1, dMid + w1 / 2), e = P(s1, dMid - w1 / 2); MB.quad([a.x, a.y + 0.012, a.z], [b.x, b.y + 0.012, b.z], [c.x, c.y + 0.012, c.z], [e.x, e.y + 0.012, e.z], 0xf2f2ee); };
-    const dm = -(R.w / 2); for (let k = 0; k < 6; k++) tri(sj - 8 + k * 0.6, sj - 8 + (k + 1) * 0.6, dm, 1.5 * (1 - k / 6), 1.5 * (1 - (k + 1) / 6)); // (the give way triangle, point towards the junction)
+    const dm = -(R.w / 2); for (let k = 0; k < 6; k++) tri(sj - 8 + k * 0.6, sj - 8 + (k + 1) * 0.6, dm, 1.5 * k / 6, 1.5 * (k + 1) / 6); // (the give way triangle: its wide end by the lines, its point back at whoever is coming, as the sign's is)
     const np = P(S_END - 3.0, -(R.w + 1.2)); signPost(scene, np.x, np.y, np.z, yawTo(-R.fx, -R.fz) + Math.PI, plainSign(['STATION ROAD'], { w: 256, h: 64, bg: '#f2f2ee', fg: '#111', border: '#111', size: 40 }), 1.3, 0.32, 0.55, { name: 'STREET NAMEPLATE', twin: true }); }
   const roundWarn = warnSign('roundabout'), yieldSign = giveWay();
   for (const direction of [1, -1]) {
@@ -374,15 +374,25 @@ function placeParkedCar(scene, car, x, z, yaw, surface, name = 'PARKED CAR') {
   }
 }
 function parkedCars(scene) {
-  const r = rng(23), kinds = ['hatch', 'hatch', 'estate', 'hatch', 'van'];
-  // Left kerb, out of crossing controls and clear of each jump's run-up and landing
-  // (nothing for 80 m after the car transporter, which launches you down this side).
-  for (const s of [47, 58, 87, 101, 113, 124, 212, 306, 467, 489, 504, 533, 546, 575, 704, 718, 731]) {
-    const kind = s === 467 ? 'hatch' : pick(r, kinds);
-    const car = makeCar(kind, s === 467 ? 0xf2c81f : kind === 'van' ? 0xf2f2ee : null, Math.floor(r() * 1e6));
-    const road = roadAt(s, {}), centre = P(s, -(road.w - car.W / 2 - 0.23));
-    placeParkedCar(scene, car, centre.x, centre.z, -road.th, C.world.groundY, kind === 'van' ? 'WHITE VAN' : 'PARKED CAR');
-  }
+  // Both kerbs, as in any street of terraces, each car facing the way its side's traffic goes (down the hill on the
+  // left, up it on the right). None where the yellow lines say not (the ends of the road, the crossing, the
+  // roundabout), at the roadworks or the bus stop, in any jump's run-up or landing, or across the road from another
+  // one, so there is always a way down the middle. On the left, nothing for 80 m after the car transporter, which
+  // launches you down that side; on the right, nothing from it down past the glaziers, whose pane is in that lane
+  // (anyone who goes through it keeps going down that side). Some are old: a Bedford Rascal dropping off at the corner
+  // shop, a Morris Minor Traveller and a Reliant Robin.
+  const kinds = ['hatch', 'hatch', 'estate', 'hatch', 'van'], OLD = { 489: ['rascal', 0xe9e7df], 52: ['minor', 0x9fb79d], 108: ['robin', 0xd5621a] };
+  const park = (r, side, list) => {
+    for (const s of list) {
+      // (every car takes its share of the random numbers, an old one included, so the rest stay as they were)
+      const pickd = s === 467 && side < 0 ? 'hatch' : pick(r, kinds), seed = Math.floor(r() * 1e6), old = OLD[s];
+      const kind = old ? old[0] : pickd, colour = old ? old[1] : s === 467 && side < 0 ? 0xf2c81f : kind === 'van' ? 0xf2f2ee : null;
+      const car = makeCar(kind, colour, seed), road = roadAt(s, {}), centre = P(s, side * (road.w - car.W / 2 - 0.23));
+      placeParkedCar(scene, car, centre.x, centre.z, -road.th + (side > 0 ? Math.PI : 0), C.world.groundY, kind === 'van' || kind === 'rascal' ? 'WHITE VAN' : 'PARKED CAR');
+    }
+  };
+  park(rng(23), -1, [47, 58, 87, 101, 113, 124, 212, 306, 467, 489, 504, 533, 546, 575, 704, 718, 731]);
+  park(rng(31), 1, [52, 94, 108, 118, 497, 525, 540, 555, 590]);
 }
 
 // ---------------- roadworks ----------------
@@ -425,19 +435,69 @@ function roadworks(scene) {
     g.setAttribute('color', new T.BufferAttribute(tint, 3));
     const m = new T.Mesh(g, mats().dirt); m.receiveShadow = true; m.castShadow = true; scene.add(m);
     staticMeshCol(g, { kind: 'ground', name: 'SAND PILE' }, { friction: 0.8, rest: 0 }); }
-  // Two signal heads face their respective approaches on the nearside kerb.
+  // Portable lights at each end, on the nearside kerb facing their own traffic, letting one way through at a time;
+  // by each, the sign that goes with them.
+  const heads = [], waitHere = plainSign(['WHEN RED', 'LIGHT SHOWS', 'WAIT HERE'], { w: 160, h: 150, bg: '#ffffff', fg: '#111', border: '#111' });
   for (const [s, side] of [[220, -1], [292, 1]]) {
     const R = roadAt(s, {}), p = P(s, side * (R.w + 0.75));
-    const yaw = -R.th + (side > 0 ? Math.PI : 0), L = sb(chunkOf(s), 'lam'), F = frame(p.x, p.y, p.z, yaw);
-    cy(L, F, 0.05, 2.4, 0, 1.2, 0, 0x2a2a2a); bx(L, F, 0.3, 0.8, 0.25, 0, 2.6, 0, 0x2a2a2a);
-    bx(L, F, 0.5, 0.15, 0.5, 0, 0.075, 0, 0xf2c81f);
-    for (const [i, color] of [0xe82a27, 0xeebf26, 0x39ef65].entries()) {
-      const lit = i === (side < 0 ? 2 : 0);
-      cy(L, F, 0.092, 0.025, 0, 2.84 - i * 0.24, 0.133, lit ? color : 0x434343, 12, Math.PI / 2);
-    }
-    colBox(F, yaw, 0.5, 0.15, 0.5, 0, 0.075, 0, { kind: 'wall', name: 'SIGNAL BASE' });
-    staticCyl(p.x, p.y + 1.2, p.z, 0.05, 1.2, { kind: 'pole', name: 'TRAFFIC LIGHTS' });
+    heads.push(trafficSignal(scene, chunkOf(s), p.x, p.y, p.z, -R.th + (side > 0 ? Math.PI : 0), true));
+    const s2 = s - side * 1.2, R2 = roadAt(s2, {}), q = P(s2, side * (R2.w + 0.45));
+    signPost(scene, q.x, q.y, q.z, yawTo(-R2.fx, -R2.fz) + (side > 0 ? 0 : Math.PI), waitHere, 0.6, 0.56, 1.1, { name: 'WAIT HERE SIGN' });
   }
+  shuttle(heads[0], heads[1], 10, 0);
+}
+
+// the paving at a dropped kerb where there is no crossing: buff, with rows of round studs to feel underfoot
+let BLISTER = null;
+function blisters() {
+  if (BLISTER) return BLISTER;
+  BLISTER = ctex(32, 32, g => { g.fillStyle = '#cbb688'; g.fillRect(0, 0, 32, 32); for (const x of [4, 12, 20, 28]) for (const y of [4, 12, 20, 28]) { g.fillStyle = '#a8946a'; g.beginPath(); g.arc(x + 0.8, y + 0.8, 2.6, 0, 7); g.fill(); g.fillStyle = '#dccaa0'; g.beginPath(); g.arc(x, y, 2.3, 0, 7); g.fill(); } });
+  BLISTER.repeat.set(3, 3); return BLISTER;
+}
+
+// ---------------- traffic lights ----------------
+// A signal head of three lamps on a pole, the lamps facing local +z (towards the traffic it holds). The permanent kind
+// stands on a grey pole with its head on brackets in front, on a black backing board edged in white, as signals in
+// Britain have now; the portable kind roadworks use is black, on a yellow foot. The dark lenses are part of the street;
+// the light in each is drawn on its own, and only while it is lit.
+const LENS = [0x3c1814, 0x3c3012, 0x12341f];
+let LITM = null;
+function trafficSignal(scene, chunk, x, y, z, yaw, portable = false) {
+  LITM ??= [0xff3a22, 0xffb01c, 0x35f0a0].map(c => new T.MeshBasicMaterial({ color: c }));
+  const L = sb(chunk, 'lam'), F = frame(x, y, z, yaw), lamps = [];
+  const hy = portable ? 2.6 : 2.75, step = portable ? 0.24 : 0.27, front = portable ? 0.126 : 0.112, r = portable ? 0.092 : 0.1, dark = portable ? 0x2a2a2a : 0x1c1d1f;
+  if (portable) {
+    cy(L, F, 0.05, 2.4, 0, 1.2, 0, dark); bx(L, F, 0.3, 0.8, 0.25, 0, hy, 0, dark);
+    bx(L, F, 0.5, 0.15, 0.5, 0, 0.075, 0, 0xf2c81f); colBox(F, yaw, 0.5, 0.15, 0.5, 0, 0.075, 0, { kind: 'wall', name: 'SIGNAL BASE' });
+  } else {
+    cy(L, F, 0.065, 3.4, 0, 1.7, -0.22, 0x8d9298);
+    for (const yy of [hy - 0.3, hy + 0.3]) bx(L, F, 0.08, 0.06, 0.12, 0, yy, -0.17, 0x8d9298);
+    bx(L, F, 0.3, 0.86, 0.22, 0, hy, 0, dark);
+    bx(L, F, 0.64, 1.2, 0.02, 0, hy, -0.122, 0xf2f2ee); bx(L, F, 0.56, 1.12, 0.026, 0, hy, -0.12, 0x141416);
+  }
+  for (let i = 0; i < 3; i++) {
+    const ly = hy + step - i * step;
+    cy(L, F, r, 0.02, 0, ly, front, LENS[i], 12, Math.PI / 2);
+    bx(L, F, 2 * r + 0.05, 0.018, 0.14, 0, ly + r + 0.02, front + 0.07, dark); // (its hood)
+    const m = new T.Mesh(GEO.cyl12, LITM[i]); FM(F, 0, ly, front + 0.012, Math.PI / 2, 0, 0, r, 0.012, r).decompose(m.position, m.quaternion, m.scale);
+    m.visible = false; m.name = 'SIGNAL LAMP'; m.userData.animated = true; scene.add(m); lamps.push(m); // (animated: the frame loop's own culling leaves it alone)
+  }
+  const c = wp(F, 0, 0, portable ? 0 : -0.22); staticCyl(c.x, y + 1.5, c.z, 0.07, 1.5, { kind: 'pole', name: 'TRAFFIC LIGHTS' });
+  return { lamps, x, z, on: -1 };
+}
+// Shuttle working: a head at each end of a stretch only wide enough for one way at a time, letting each through in
+// turn, with all red between for long enough that the last one through is off it before the other way starts. Each
+// goes green, amber, red, then red and amber together, and green again, as British lights do. (bits: 1 red, 2 amber,
+// 4 green)
+function shuttle(a, b, green, offset) {
+  const AMBER = 3, CLEAR = 5, BOTH = 2, half = green + AMBER + CLEAR + BOTH, cycle = 2 * half;
+  const lit = t => { t = ((t % cycle) + cycle) % cycle; return t < green ? 4 : t < green + AMBER ? 2 : t < cycle - BOTH ? 1 : 3; };
+  W.signals.push({ step(t, cam) {
+    for (const [h, k] of [[a, 0], [b, half]]) {
+      const on = (cam.x - h.x) ** 2 + (cam.z - h.z) ** 2 < 260 ** 2 ? lit(t + offset + k) : 0; // (from far off, not drawn)
+      if (on !== h.on) { h.on = on; h.lamps.forEach((m, i) => { m.visible = !!(on & (1 << i)); }); }
+    }
+  } });
 }
 
 // ---------------- the pillar box ----------------
@@ -1110,8 +1170,44 @@ function bottomScenery(scene) {
       // and the abutments' outer faces, for anyone riding along the bank into them
       for (const f of [[F0, RL - 4.4], [RL + 4.4, F1]]) { const c = BW(0, (f[0] + f[1]) / 2); staticBox(c.x, -0.95, c.z, HW + PT, 0.8, (f[1] - f[0]) / 2, 0, { kind: 'wall', name: 'BRIDGE' }); } // (below the deck)
     }
-    // the warning sign a hump bridge gets, with the weight limit old bridges carry, before it; the river's name on it
-    { const sp = BW(HW + PT + 1.4, F0 - 6); signPost(scene, sp.x, 0, sp.z, Math.PI, humpBridgeSign(), 0.85, 1.42, 1.5, { name: 'HUMP BRIDGE SIGN' });
+    // The bridge is one lane wide and the hump hides whatever is coming the other way, so it has traffic lights, as
+    // real ones like it do: a stop line and a light on the nearside of each way in, letting one way over at a time;
+    // loops cut in the road short of each line, for the lights to see what is waiting; the box that runs them, on the
+    // verge; a sign that there are lights ahead, and the hump bridge sign, before each end (on its nearside: on the
+    // left). Either side, the lane is two-way, with a line down its middle, and give way lines where it meets Station
+    // Road, across the pavement (which has a dropped kerb, with the bumps in it, either side).
+    {
+      const MB = sb('bot', 'mark'), WHITE = 0xf2f2ee, CUT = 0x27282b, NB = F0 - 4, SB = F1 + 4; // (the stop lines)
+      const q = (lx0, lx1, lf0, lf1, c, y = 0.05) => { const a = BW(lx0, lf0), b = BW(lx1, lf0), cc = BW(lx1, lf1), d = BW(lx0, lf1); MB.quad([a.x, y, a.z], [b.x, y, b.z], [cc.x, y, cc.z], [d.x, y, d.z], c); };
+      q(-HW + 0.1, -0.05, NB - 0.15, NB + 0.15, WHITE); q(0.05, HW - 0.1, SB - 0.15, SB + 0.15, WHITE);
+      const loop = (lx0, lx1, lf0, lf1, kerb) => {
+        const t = 0.035, m = (lf0 + lf1) / 2; q(lx0, lx1, lf0, lf0 + t, CUT, 0.045); q(lx0, lx1, lf1 - t, lf1, CUT, 0.045); q(lx0, lx0 + t, lf0, lf1, CUT, 0.045); q(lx1 - t, lx1, lf0, lf1, CUT, 0.045);
+        if (kerb < 0) q(kerb, lx0, m - t / 2, m + t / 2, CUT, 0.045); else q(lx1, kerb, m - t / 2, m + t / 2, CUT, 0.045);
+      };
+      loop(-2.15, -0.45, NB - 2.4, NB - 0.4, -HW); loop(0.45, 2.15, SB + 0.4, SB + 2.4, HW);
+      for (const [a, b] of [[16.6, 19.6], [21.1, 24.1], [25.6, NB - 0.15], [SB + 0.4, SB + 3.4]]) q(-0.05, 0.05, a, b, WHITE);
+      // where it meets Station Road: the lane carried across the pavement, give way lines across the way out, and the
+      // triangle before them (its wide end by the lines, its point back at whoever is coming, as the sign's is)
+      { const B = sb('bot', 'tarmac'), a = BW(-HW, 15), b = BW(HW, 15), c = BW(HW, 17.5), d = BW(-HW, 17.5); B.quad([a.x, 0.055, a.z], [b.x, 0.055, b.z], [c.x, 0.055, c.z], [d.x, 0.055, d.z], 0xffffff, [-HW / 4, 15 / 4, HW / 4, 17.5 / 4]); }
+      for (const lf of [15.35, 15.8]) for (let x = 0.15; x < HW - 0.2; x += 0.9) q(x, Math.min(x + 0.6, HW - 0.1), lf - 0.1, lf + 0.1, WHITE, 0.065);
+      for (let k = 0; k < 6; k++) {
+        const fa = 18.3 + k * 0.625, fb = fa + 0.625, wa = 0.625 * (1 - k / 6), wb = 0.625 * (1 - (k + 1) / 6), a = BW(1.3 - wa, fa), b = BW(1.3 + wa, fa), c = BW(1.3 + wb, fb), d = BW(1.3 - wb, fb);
+        MB.quad([a.x, 0.05, a.z], [b.x, 0.05, b.z], [c.x, 0.05, c.z], [d.x, 0.05, d.z], WHITE);
+      }
+      const bumps = new T.MeshLambertMaterial({ map: blisters(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      for (const sx of [-1, 1]) { const g = new T.PlaneGeometry(1.2, 1.2); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, bumps), c = BW(sx * (HW + 0.75), 15.65); m.position.set(c.x, 0.056, c.z); m.receiveShadow = true; m.name = 'DROPPED KERB'; scene.add(m); }
+      // the lights, and the box that runs them
+      const n = BW(-(HW + 0.8), NB + 0.25), s2 = BW(HW + 0.8, SB - 0.25);
+      shuttle(trafficSignal(scene, 'bot', n.x, botH(-(HW + 0.8), NB + 0.25), n.z, 0), trafficSignal(scene, 'bot', s2.x, botH(HW + 0.8, SB - 0.25), s2.z, Math.PI), 12, 4);
+      { const F = bf(-(HW + 2.2), NB - 1.4), L2 = sb('bot', 'lam'); bx(L2, F, 0.55, 0.1, 1.0, 0, 0.05, 0, 0x9a9890); bx(L2, F, 0.45, 1.2, 0.9, 0, 0.7, 0, 0x55625a); bx(L2, F, 0.46, 0.05, 0.91, 0, 1.32, 0, 0x4a554e);
+        colBox(F, 0, 0.55, 1.35, 1.0, 0, 0.67, 0, { kind: 'wall', name: 'SIGNAL CABINET' }); }
+      // the signs, each on the nearside of its way in
+      for (const [lx, lf, yaw, tex, h] of [[-(HW + PT + 1.0), 20.8, Math.PI, warnSign('signals'), 0.77], [-(HW + PT + 1.0), NB - 2.8, Math.PI, humpBridgeSign(), 1.42], [HW + PT + 1.0, SB + 3.4, 0, humpBridgeSign(), 1.42]]) {
+        const sp = BW(lx, lf); signPost(scene, sp.x, botH(lx, lf), sp.z, yaw, tex, 0.85, h, h > 1 ? 1.5 : 1.6, { name: h > 1 ? 'HUMP BRIDGE SIGN' : 'SIGNALS SIGN' });
+      }
+    }
+    // the river's name on the parapet
+    {
       const np = BW(-(HW + PT + 0.02), RL - 3.2), plate = new T.Mesh(new T.PlaneGeometry(1.2, 0.3), new T.MeshLambertMaterial({ map: plainSign(['RIVER GRUMBLE'], { w: 256, h: 64, bg: '#f2f2ee', fg: '#111', border: '#111', size: 38 }) }));
       plate.position.set(np.x, deck(RL - 3.2) + 0.55, np.z); plate.rotation.y = Math.PI / 2; scene.add(plate); }
     // the milk, on the ridge
@@ -1221,10 +1317,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=coin3', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=coin3', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=lights1', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=lights1', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=coin3', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=lights1', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

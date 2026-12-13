@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=coin3';
-import { clamp, TAU, angDiff } from './util.js?v=coin3';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=coin3';
+import { C, G, ig, ALL } from './core.js?v=lights1';
+import { clamp, TAU, angDiff } from './util.js?v=lights1';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=lights1';
 const T = C.T;
 
 // What can be knocked over, and what each is worth (name, and many: what the combo line calls one, and a few).
@@ -280,6 +280,7 @@ export class Props {
     this.refreshAlarm();
     for (const w of C.world.wobblers) { if (w.a === 0 && w.v === 0) continue; w.v += (-w.a * 60 - w.v * 3.2) * dt; w.a += w.v * dt; if (Math.abs(w.a) < 0.002 && Math.abs(w.v) < 0.01) { w.a = 0; w.v = 0; } w.obj.rotation.x = w.a; }
     for (const b of C.world.blink || []) b.visible = Math.sin(t * 5.2) > -0.2;
+    for (const s of C.world.signals || []) s.step(t, C.camera.position);
   }
   refreshAlarm() { C.audio.alarm(C.world.cars.some(c => c.alarm > 0)); }
   sync(dt) {

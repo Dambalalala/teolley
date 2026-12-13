@@ -1,5 +1,5 @@
-import { C, G, ig } from './core.js?v=coin3';
-import { angDiff, clamp } from './util.js?v=coin3';
+import { C, G, ig } from './core.js?v=lights1';
+import { angDiff, clamp } from './util.js?v=lights1';
 const T = C.T;
 
 // One chase camera.
@@ -14,7 +14,11 @@ export class Cam {
     // A trolley being put away is watched from beside the bay, a little behind it and low enough to see under the roof,
     // so that it can be seen running in and nesting onto the end of the row.
     if (tr.parking) {
-      const to = tr.parking.to, w = this._w.set(to.x + 2.5, to.y + 1.25, to.z + 3.3), l = this._l.set(to.x, to.y - 0.05, to.z - 0.6);
+      // (behind it and to its right, by the way it ends up facing: by the world's axes instead, as it was, it ended up
+      // inside the clock tower's brick at Harrisons, whose doors face the other way to Spendwells')
+      // (through a shop's doors it is watched from nearer straight behind, to see in through the doorway, clear of its frame)
+      const K = tr.parking, to = K.to, side = K.door ? 1.0 : 2.5, back = K.door ? 3.6 : 3.3;
+      const w = this._w.set(to.x - K.fz * side - K.fx * back, to.y + (K.door ? 1.35 : 1.25), to.z + K.fx * side - K.fz * back), l = this._l.set(to.x + K.fx * 0.6, to.y - 0.05, to.z + K.fz * 0.6);
       if (snap) { this.pos.copy(w); this.look.copy(l); } else { this.pos.lerp(w, 1 - Math.exp(-dt * 3.2)); this.look.lerp(l, 1 - Math.exp(-dt * 6)); }
       cam.position.copy(this.pos); cam.lookAt(this.look); this.setFov(C.touch && cam.aspect < 0.85 ? 62 : 50, dt * 2.5);
       if (dt > 0) this.applyShake();

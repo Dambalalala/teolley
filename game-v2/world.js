@@ -1,8 +1,8 @@
-import { C } from './core.js?v=coin3';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=coin3';
-import { TX, ctex } from './textures.js?v=coin3';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=coin3';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=coin3';
+import { C } from './core.js?v=lights1';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=lights1';
+import { TX, ctex } from './textures.js?v=lights1';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=lights1';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=lights1';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -19,6 +19,7 @@ const makeWorld = () => ({
   KERB, PAVE,
   bumps: [72, 136, 226, 516, 652],
   posts: [], pickups: [], // posts: where the lamp posts and the beacons stand, which a bin is not put against
+  signals: [], // traffic lights, lit in turn (scenery.js)
   finishes: [], doors: [], // finishes: where a run can end with the trolley put away (the trolley bays at Spendwells, and the shops' doors)
   houses: { L: [[8, 372], [486, 738]], R: [[8, 296], [490, 738]] },
 });

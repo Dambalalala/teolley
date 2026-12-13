@@ -1,5 +1,5 @@
-import { C } from './core.js?v=coin3';
-import { rng } from './util.js?v=coin3';
+import { C } from './core.js?v=lights1';
+import { rng } from './util.js?v=lights1';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -141,6 +141,7 @@ export function warnSign(kind) {
         g.closePath(); g.fill();
       }
     }
+    else if (kind === 'signals') { g.fillRect(52, 38, 24, 62); for (const [y, c] of [[48, '#d0202a'], [69, '#f0a01e'], [90, '#1f9a4a']]) { g.fillStyle = c; g.beginPath(); g.arc(64, y, 7.5, 0, 7); g.fill(); } } // (traffic signals ahead)
     else if (kind === 'ducks') { g.beginPath(); g.ellipse(64, 78, 22, 11, 0, 0, 7); g.fill(); g.beginPath(); g.arc(82, 60, 8, 0, 7); g.fill(); g.fillRect(88, 58, 12, 4); }
   });
 }
