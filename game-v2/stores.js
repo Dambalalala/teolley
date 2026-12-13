@@ -1,7 +1,7 @@
-import { C } from './core.js?v=taps1';
-import { Batch, GEO, FM, frame, bx, cy, rng, tbox } from './util.js?v=taps1';
-import { FONT, textFit } from './textures.js?v=taps1';
-import { W, sb, staticBox, staticCyl } from './world.js?v=taps1';
+import { C } from './core.js?v=cars2';
+import { Batch, GEO, FM, frame, bx, cy, rng, tbox } from './util.js?v=cars2';
+import { FONT, textFit } from './textures.js?v=cars2';
+import { W, sb, staticBox, staticCyl } from './world.js?v=cars2';
 
 // The supermarkets: Harrisons at the top of the hill, where the trolley is found, and Spendwells at the bottom, where
 // it goes back. Each is a big shed, built the way they are: a brick plinth with the walls above it, a canopy on thin

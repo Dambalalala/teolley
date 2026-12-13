@@ -1,11 +1,11 @@
-import { C } from './core.js?v=taps1';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=taps1';
+import { C } from './core.js?v=cars2';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=cars2';
 const DECOR = new Baker();
-import { addRamp, signPost } from './course.js?v=taps1';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=taps1';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=taps1';
-import { makeTrolley, makeCar } from './models.js?v=taps1';
-import { harrisons, spendwells } from './stores.js?v=taps1';
+import { addRamp, signPost } from './course.js?v=cars2';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=cars2';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=cars2';
+import { makeTrolley, makeCar } from './models.js?v=cars2';
+import { harrisons, spendwells } from './stores.js?v=cars2';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -379,13 +379,14 @@ function parkedCars(scene) {
   // roundabout), at the roadworks or the bus stop, in any jump's run-up or landing, or across the road from another
   // one, so there is always a way down the middle. On the left, nothing for 80 m after the car transporter, which
   // launches you down that side; on the right, nothing from it down past the glaziers, whose pane is in that lane
-  // (anyone who goes through it keeps going down that side). Some are old: a Bedford Rascal dropping off at the corner
-  // shop, a Morris Minor Traveller and a Reliant Robin.
-  const kinds = ['hatch', 'hatch', 'estate', 'hatch', 'van'], OLD = { 489: ['rascal', 0xe9e7df], 52: ['minor', 0x9fb79d], 108: ['robin', 0xd5621a] };
+  // (anyone who goes through it keeps going down that side). One is old: a Bedford Rascal dropping off at the corner
+  // shop. (GONE: spaces with nobody in them now. They still take their share of the random numbers, so every other car
+  // stays the make and colour it was.)
+  const kinds = ['hatch', 'hatch', 'estate', 'hatch', 'van'], OLD = { 489: ['rascal', 0xe9e7df] }, GONE = new Set([101, 124, 533, 718, -52, -108, -540]);
   const park = (r, side, list) => {
     for (const s of list) {
-      // (every car takes its share of the random numbers, an old one included, so the rest stay as they were)
       const pickd = s === 467 && side < 0 ? 'hatch' : pick(r, kinds), seed = Math.floor(r() * 1e6), old = OLD[s];
+      if (GONE.has(side < 0 ? s : -s)) continue;
       const kind = old ? old[0] : pickd, colour = old ? old[1] : s === 467 && side < 0 ? 0xf2c81f : kind === 'van' ? 0xf2f2ee : null;
       const car = makeCar(kind, colour, seed), road = roadAt(s, {}), centre = P(s, side * (road.w - car.W / 2 - 0.23));
       placeParkedCar(scene, car, centre.x, centre.z, -road.th + (side > 0 ? Math.PI : 0), C.world.groundY, kind === 'van' || kind === 'rascal' ? 'WHITE VAN' : 'PARKED CAR');
@@ -1317,10 +1318,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=taps1', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=taps1', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=cars2', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=cars2', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=taps1', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=cars2', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

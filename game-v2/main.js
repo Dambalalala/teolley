@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=taps1';
-import { buildTextures, TX } from './textures.js?v=taps1';
-import { flushStatics, mats } from './terrain.js?v=taps1';
-import { FX } from './fx.js?v=taps1';
-import { Props } from './props.js?v=taps1';
-import { Shopping } from './shopping.js?v=taps1';
-import { Audio } from './audio.js?v=taps1';
-import { Game, LEVELS } from './game.js?v=taps1';
-import { Input } from './input.js?v=taps1';
-import { Cam } from './camera.js?v=taps1';
-import { HUD } from './hud.js?v=taps1';
-import { UI } from './ui.js?v=taps1';
-import { makeContactShadow } from './shadows.js?v=taps1';
-import { stepDoors } from './stores.js?v=taps1';
+import { C } from './core.js?v=cars2';
+import { buildTextures, TX } from './textures.js?v=cars2';
+import { flushStatics, mats } from './terrain.js?v=cars2';
+import { FX } from './fx.js?v=cars2';
+import { Props } from './props.js?v=cars2';
+import { Shopping } from './shopping.js?v=cars2';
+import { Audio } from './audio.js?v=cars2';
+import { Game, LEVELS } from './game.js?v=cars2';
+import { Input } from './input.js?v=cars2';
+import { Cam } from './camera.js?v=cars2';
+import { HUD } from './hud.js?v=cars2';
+import { UI } from './ui.js?v=cars2';
+import { makeContactShadow } from './shadows.js?v=cars2';
+import { stepDoors } from './stores.js?v=cars2';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
