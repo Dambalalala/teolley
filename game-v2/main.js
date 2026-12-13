@@ -1,19 +1,19 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=ra2';
-import { buildTextures, TX } from './textures.js?v=ra2';
-import { flushStatics, mats } from './terrain.js?v=ra2';
-import { FX } from './fx.js?v=ra2';
-import { Props } from './props.js?v=ra2';
-import { Shopping } from './shopping.js?v=ra2';
-import { Audio } from './audio.js?v=ra2';
-import { Game, LEVELS } from './game.js?v=ra2';
-import { Input } from './input.js?v=ra2';
-import { Cam } from './camera.js?v=ra2';
-import { HUD } from './hud.js?v=ra2';
-import { UI } from './ui.js?v=ra2';
-import { Select } from './select.js?v=ra2';
-import { makeContactShadow } from './shadows.js?v=ra2';
-import { stepDoors } from './stores.js?v=ra2';
+import { C } from './core.js?v=ui2';
+import { buildTextures, TX } from './textures.js?v=ui2';
+import { flushStatics, mats } from './terrain.js?v=ui2';
+import { FX } from './fx.js?v=ui2';
+import { Props } from './props.js?v=ui2';
+import { Shopping } from './shopping.js?v=ui2';
+import { Audio } from './audio.js?v=ui2';
+import { Game, LEVELS } from './game.js?v=ui2';
+import { Input } from './input.js?v=ui2';
+import { Cam } from './camera.js?v=ui2';
+import { HUD } from './hud.js?v=ui2';
+import { UI } from './ui.js?v=ui2';
+import { Select } from './select.js?v=ui2';
+import { makeContactShadow } from './shadows.js?v=ui2';
+import { stepDoors } from './stores.js?v=ui2';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -142,10 +142,10 @@ async function boot() {
     }
   }
 
-  C.loadLevel = async (id, go = false) => {
+  C.loadLevel = async id => {
     const game = C.game, level = LEVELS.find(option => option.id === id);
     if (!level || game.state === 'loading') return;
-    if (scene && level === game.level) { game.toMenu('select'); return; }
+    if (scene && level === game.level) { C.ui.menu(); return; }
     game.state = 'loading'; C.ui.show('loading'); $('loading').classList.remove('hidden');
     try {
       const builder = await level.load();
@@ -155,7 +155,7 @@ async function boot() {
       // (any pictures the level is fetching, within reason: it is not worth holding the game for a slow one)
       if (C.world.loads?.length) await Promise.race([Promise.allSettled(C.world.loads), new Promise(resolve => setTimeout(resolve, 8000))]);
       acc = gameAcc = 0;
-      if (go) game.startRun(); else game.toMenu('select'); // (go: straight into a run, with the trolley waiting in the car park)
+      game.startRun(); // (the trolley waiting in the car park: behind the start, the first time)
       if (location.search.includes('fresh=')) { const q = new URLSearchParams(location.search); q.delete('fresh'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
       // (getting the shaders ready now saves a stutter later, but it is not worth failing the load over)
       try { if (!contextLost) { renderer.compile(scene, camera); warm(); } } catch (e) { console.warn('Shader warm-up skipped', e); }
@@ -322,7 +322,7 @@ async function boot() {
   let spare = false;
   const bookSpare = () => {
     const s = C.game.state;
-    if (!C.gate && !spare && (s === 'select' || s === 'push' || s === 'run')) { try { history.pushState({ trolley: 1 }, ''); spare = true; } catch (e) {} }
+    if (!C.gate && !spare && (s === 'push' || s === 'run')) { try { history.pushState({ trolley: 1 }, ''); spare = true; } catch (e) {} }
   };
   for (const event of ['pointerup', 'click', 'keyup']) addEventListener(event, bookSpare, true);
   addEventListener('popstate', () => {
@@ -333,10 +333,6 @@ async function boot() {
   function step(dtR) {
     const game = C.game;
     if (!scene || game.paused || game.state === 'loading') return;
-    if (game.state === 'select') {
-      C.props.update(dtR, C.time, false);
-      return;
-    }
 
     game.slowmo = Math.max(0, game.slowmo - dtR);
     acc = Math.min(MAX_STEPS * DT, acc + dtR * (game.slowmo > 0 ? 0.35 : 1));
@@ -448,12 +444,12 @@ async function boot() {
   // sound can only start once the page has been touched or a key pressed: the first touch or key starts it
   // (sound may only start on a user's gesture; on a phone a touch counts only as it lifts, so those are listened for too)
   for (const type of ['pointerdown', 'pointerup', 'keydown', 'touchstart', 'touchend']) addEventListener(type, () => C.audio.init(), { capture: true, passive: true });
-  C.booting = C.loadLevel('grumbleton', true);
+  C.booting = C.loadLevel('grumbleton');
   // Expose automation tools only when explicitly enabled.
   if (!new URLSearchParams(window.location.search).has('debug')) return;
   window.__trolley = {
     get: () => { const tr = C.trolley; if (!tr) return { state: C.game.state }; const p = tr.pos(), v = tr.vel(), L = C.world.locate(p.x, p.z, {}); return { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, speed: tr.speed(), mph: tr.speed() * 2.237, s: L.s, d: L.d, up: tr.up, wheels: tr.nWheels, touching: tr.touching, state: C.game.state, score: C.game.run.score + C.game.run.taskPts, combo: C.game.combo.list.map(e => e.name), mult: C.game.combo.mult, basket: C.shopping.inBasket().length, end: C.game.run.end, msgs: C.game.msgs.map(m => m.text), air: tr.airT, time: C.game.run.time }; },
-    keys: k => { if (C.gate) { C.gate = false; C.armed = true; $('tap').classList.add('hidden'); C.ui.refreshTouch(); } for (const n of ['push', 'brake', 'left', 'right']) C.input.k[n] = !!(k && k[n]); if (k && k.hop) C.input.hopQ = true; if (k && k.tap) C.input.pushQ = true; }, // (the tools are through the gate)
+    keys: k => { if (C.gate) { C.select.close(); C.gate = false; C.armed = true; C.ui.show('hud'); } for (const n of ['push', 'brake', 'left', 'right']) C.input.k[n] = !!(k && k[n]); if (k && k.hop) C.input.hopQ = true; if (k && k.tap) C.input.pushQ = true; }, // (the tools are through the gate)
     start: () => C.game.startRun(),
     load: async id => { await C.booting; return C.loadLevel(id); }, // (after the first load, which the page does by itself)
     place: (s, d, yawOff = 0, h = 0.6) => { const tr = C.trolley, R = C.world.roadAt(s, {}), P = C.world.P(s, d); tr.reset({ x: P.x, y: P.y + h, z: P.z, yaw: -R.th + yawOff }); C.camera.userData.snap = true; },

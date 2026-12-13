@@ -1,5 +1,5 @@
-import { C } from './core.js?v=ra2';
-import { clamp } from './util.js?v=ra2';
+import { C } from './core.js?v=ui2';
+import { clamp } from './util.js?v=ui2';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -118,8 +118,6 @@ export class Audio {
     const lv = this.tune.levels(this.int); return lv.map(v => { const g = this.ctx.createGain(); g.gain.value = v; g.connect(this.musBus); return g; });
   }
   menuMusic() { if (this.tuneName !== MENU_TUNE) this.play(MENU_TUNE); }
-  // the run's song from its first bar (for when the run begins, from a menu)
-  fromTheTop() { if (this.runName) this.play(this.runName); }
   startMusic() {
     const A = this.ctx; this.step = 0; this.next = A.currentTime + 0.1;
     this.tuneName = TUNES[this.tuneName] ? this.tuneName : MENU_TUNE; this.tune = TUNES[this.tuneName]; this.layers = this.band();

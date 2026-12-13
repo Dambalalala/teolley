@@ -1,5 +1,5 @@
-import { C } from './core.js?v=ra2';
-import { clamp, fmt, TURN, TAU } from './util.js?v=ra2';
+import { C } from './core.js?v=ui2';
+import { clamp, fmt, TURN, TAU } from './util.js?v=ui2';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -60,12 +60,11 @@ export class HUD {
     const g = this.g, G = C.game, W = this.w, H = this.h, st = G.state;
     // (gone the moment a run ends without the trolley going back: none of it counts, and a card says so)
     const visible = !G.paused && !C.gate && (st === 'push' || st === 'run' || (st === 'over' && G.run.end === 'returned'));
-    const logo = visible ? null : C.ui.logoRect(), live = visible || !!logo; // (logo: on the menu, the game's name in gold)
+    const live = visible;
     this.elapsed += dt; this.spin += dt;
     if (live === this.live && (!live || (dt > 0 && this.elapsed < 1 / 30))) return;
     this.live = live; this.visible = visible; this.elapsed %= 1 / 30;
     g.clearRect(0, 0, W, H);
-    if (logo) return this.menuLogo(logo);
     if (!visible) return;
     const [top, right, bottom, left] = this.insets;
     const R = G.run, tr = C.trolley, small = W < 640, narrow = W < 520, pad = small ? 12 : 16;
@@ -143,13 +142,6 @@ export class HUD {
     this.turning(this.badge, W - right - 8 - this.badge.w / 2, top + 8 + 44 + 12 + this.badge.h / 2);
   }
   // TROLLEY, in gold, as big as fits the place the menu leaves for it (in whole steps of 8, as all the lettering is)
-  menuLogo(r) {
-    const g = this.g; let size = Math.max(8, Math.floor(r.height / 1.5 / 8) * 8);
-    g.font = `${size}px ${FACE.d}`; while (size > 8 && this.measure('TROLLEY') + 3 * size / 8 > r.width) { size -= 8; g.font = `${size}px ${FACE.d}`; }
-    const key = `TROLLEY|${size}|${this.dpr}`;
-    if (this.logo?.key !== key) this.logo = { key, ...this.metalImage('TROLLEY', size, GOLD) };
-    this.turning(this.logo, r.left + r.width / 2, r.top + r.height / 2);
-  }
   // Lettering turning about its upright, as a sign on a post does: a turn every TURN seconds, like a trolley on its
   // stand. It is drawn in strips, each where it is now and as tall as it looks from there.
   turning(badge, cx, cy) {

@@ -1,9 +1,9 @@
-import { C } from './core.js?v=ra2';
-import { clamp, lerp, angDiff } from './util.js?v=ra2';
-import { ITEMS, VARIANTS } from './models.js?v=ra2';
-import { Trolley } from './trolley.js?v=ra2';
+import { C } from './core.js?v=ui2';
+import { clamp, lerp, angDiff } from './util.js?v=ui2';
+import { ITEMS, VARIANTS } from './models.js?v=ui2';
+import { Trolley } from './trolley.js?v=ui2';
 
-import { grumbleton } from './levels/grumbleton.js?v=ra2';
+import { grumbleton } from './levels/grumbleton.js?v=ui2';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -354,16 +354,6 @@ export class Game {
     const key = this.selectedTrolley;
     if (!C.trolley || C.trolley.key !== key) { if (C.trolley) C.trolley.dispose(); C.trolley = new Trolley(key); }
   }
-  toMenu(screen) {
-    C.select.close(false);
-    this.state = screen; this.paused = false; this.slowmo = 0;
-    if (C.world && screen === 'select') { this.ensureTrolley(); this.resetWorld(); }
-    else C.input.release();
-    this.resetRun();
-    this.msgs = []; this.pops = [];
-    C.audio.alarm(false);
-    C.ui.show(screen);
-  }
   resetWorld() {
     C.input.release(); C.props.reset(); C.shopping.reset(); C.fx.clear(); C.world.reset?.();
     this.shake = 0; this.flash = 0;
@@ -428,7 +418,7 @@ export class Game {
     const total = R.score + (R.basketPts ?? 0) * 2 + this.level.goals.reduce((sum, task) => sum + (R.done[task.id] ? task.pts : 0), 0);
     const progress = this.progress, newBest = total > progress.best;
     if (newBest) progress.best = total;
-    const unlocked = this.refreshUnlocks().map(key => VARIANTS[key].name);
+    const unlocked = this.refreshUnlocks(); // (the trolleys just earned)
     this.persist();
     C.ui.home({ end: 'returned', wrongShop: !!R.wrongShop, time: R.time, total, newBest, best: progress.best, unlocked });
   }
