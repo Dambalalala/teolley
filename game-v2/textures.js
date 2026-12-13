@@ -1,5 +1,5 @@
-import { C } from './core.js?v=dave16';
-import { rng } from './util.js?v=dave16';
+import { C } from './core.js?v=dave17';
+import { rng } from './util.js?v=dave17';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -75,6 +75,7 @@ export function buildTextures() {
     fill(g, w, h, '#4f7f86'); const r = rng(10);
     for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(220,240,240,${0.08 + r() * 0.15})`; g.lineWidth = 1; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.quadraticCurveTo(x + 8, y - 3, x + 16, y); g.stroke(); }
   });
+  TX.gauge = ctex(16, 128, (g, w, h) => { fill(g, w, h, '#f2f2ee'); g.fillStyle = '#16161a'; for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 16); g.fillStyle = '#c4161c'; g.fillRect(0, 0, w, 6); });
   TX.wire = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e8e8ea'; for (let i = 0; i < 64; i += 8) { g.fillRect(i, 0, 2, h); g.fillRect(0, i, w, 2); } }, { nearest: false });
   TX.mesh = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#d8dcd6'; for (let i = 0; i < 64; i += 16) { g.fillRect(i, 0, 2, h); g.fillRect(0, i, w, 2); } });
   TX.glass = ctex(32, 32, (g, w, h) => { fill(g, w, h, '#9fb9c4'); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(4, 30); g.lineTo(14, 2); g.lineTo(20, 2); g.lineTo(10, 30); g.fill(); });

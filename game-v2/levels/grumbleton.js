@@ -8,7 +8,7 @@ function stops(W) {
   const top = (x, z, h = 0) => ({ x, y: W.groundY(x, z) + h, z });
   return [
     { key: 'dave', area: 'top', amb: 'muzak', light: LIGHT.neutral, at: top(-8.4, 27.2), yaw: 2.35, cam: top(-5.5, 24.3, 1.25), look: top(-9.2, 28.2, 0.42) },
-    { key: 'pensioner', area: 'bot', amb: 'pond', light: LIGHT.damp, at: B(-12.6, 33.0), yaw: 1.2, cam: B(-16.7, 29.7, 1.2), look: B(-11.7, 34.0, 0.32) },
+    { key: 'pensioner', area: 'bot', amb: 'pond', light: LIGHT.damp, at: B(-12.6, 28.4), yaw: 1.2, cam: B(-16.7, 25.1, 1.2), look: B(-11.7, 29.4, 0.32) },
     { key: 'gold', area: 'bot', amb: 'carpark', light: LIGHT.bright, at: B(4, 103), yaw: 2.7, cam: B(7.4, 99.9, 1.2), look: B(3.2, 104, 0.4) },
   ];
 }
@@ -32,7 +32,7 @@ export const grumbleton = {
   previewStops: stops,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=dave16'), import('../scenery.js?v=dave16'), import('../extras.js?v=dave16'),
+      import('../world.js?v=dave17'), import('../scenery.js?v=dave17'), import('../extras.js?v=dave17'),
     ]);
     return {
       build(scene) {

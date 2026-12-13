@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=dave16';
-import { buildTextures, TX } from './textures.js?v=dave16';
-import { flushStatics, mats } from './terrain.js?v=dave16';
-import { FX } from './fx.js?v=dave16';
-import { Props } from './props.js?v=dave16';
-import { Shopping } from './shopping.js?v=dave16';
-import { Audio } from './audio.js?v=dave16';
-import { Game, LEVELS } from './game.js?v=dave16';
-import { Input } from './input.js?v=dave16';
-import { Cam } from './camera.js?v=dave16';
-import { HUD } from './hud.js?v=dave16';
-import { UI } from './ui.js?v=dave16';
-import { Select } from './select.js?v=dave16';
-import { makeContactShadow } from './shadows.js?v=dave16';
+import { C } from './core.js?v=dave17';
+import { buildTextures, TX } from './textures.js?v=dave17';
+import { flushStatics, mats } from './terrain.js?v=dave17';
+import { FX } from './fx.js?v=dave17';
+import { Props } from './props.js?v=dave17';
+import { Shopping } from './shopping.js?v=dave17';
+import { Audio } from './audio.js?v=dave17';
+import { Game, LEVELS } from './game.js?v=dave17';
+import { Input } from './input.js?v=dave17';
+import { Cam } from './camera.js?v=dave17';
+import { HUD } from './hud.js?v=dave17';
+import { UI } from './ui.js?v=dave17';
+import { Select } from './select.js?v=dave17';
+import { makeContactShadow } from './shadows.js?v=dave17';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -87,7 +87,7 @@ async function boot() {
     releaseWorld = builder.release; C.time = 0;
     builder.build(scene);
     flushStatics(scene);
-    const animated = new Set([C.world.sky, C.world.clouds, ...C.world.turbines, ...C.world.wobblers.map(w => w.obj)]);
+    const animated = new Set([C.world.sky, C.world.clouds, C.world.balloon, ...C.world.turbines, ...C.world.wobblers.map(w => w.obj)]);
     for (const object of scene.children) {
       if (object.isLight || object === sun.target || object.userData.animated) continue;
       if (!animated.has(object)) { object.updateMatrix(); object.matrixAutoUpdate = false; }
@@ -370,6 +370,7 @@ async function boot() {
     W.clouds.rotation.y += drawDt * 0.002;
     if (W.water?.material.map) W.water.material.map.offset.x += drawDt * 0.01;
     for (const t of W.turbines) t.rotation.z += drawDt * 0.9;
+    if (W.balloon) { const t = C.time; W.balloon.position.set(150 + 30 * Math.sin(t * 0.02), 115 + 6 * Math.sin(t * 0.09), -330 + 25 * Math.cos(t * 0.013)); W.balloon.rotation.y = t * 0.05; }
     renderer.render(scene, camera);
     C.hud.draw(dtR);
     { const tr = C.trolley, g = C.game, on = !!tr && (g.state === 'run' || g.state === 'push') && !g.paused; C.ui.flipPads(on && g.state === 'run' && tr.flipOpen);

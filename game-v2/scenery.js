@@ -1,10 +1,10 @@
-import { C } from './core.js?v=dave16';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave16';
+import { C } from './core.js?v=dave17';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave17';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=dave16';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave16';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, botToWorld, botH, BOT } from './world.js?v=dave16';
-import { makeTrolley, makeCar } from './models.js?v=dave16';
+import { addRamp, rampPower, signPost } from './course.js?v=dave17';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark } from './textures.js?v=dave17';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=dave17';
+import { makeTrolley, makeCar } from './models.js?v=dave17';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -737,23 +737,88 @@ function bottomScenery(scene) {
     const p = BW(lx, lf), car = makeCar(pick(r, ['hatch', 'estate', 'van']), null, Math.floor(r() * 1e6));
     placeParkedCar(scene, car, p.x, p.z, yaw, () => 0.03);
   }
-  // car park lamps (none on the centre line: that is where the pond ramp lands you)
+  // car park lamps (none on the centre line: that is where the bridge lands you)
   for (const [lx, lf] of [[-14, 62], [14, 62], [-14, 88], [14, 88]]) { const p = BW(lx, lf); cy(L, null, 0.1, 7, p.x, 3.5, p.z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, p.x, 7, p.z, 0x6a6e74); staticCyl(p.x, 3.5, p.z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); W.nearTargets.push({ x: p.x, z: p.z, r: 0.25, kind: 'LAMP POST' }); }
   // bus stop on Station Road
   { const p = BW(-24, 16.3); busShelter(scene, { x: p.x, y: 0.05, z: p.z }, Math.PI, 'bot'); W.busStop = { lx: -24 }; }
-  // the pond: ramp, railings, reeds, a sign about bread
-  { const lf = 24.4, length = 6.5, height = 2.2, lipDeg = 30;
-    const at = BW(0, lf); addRamp(scene, { x: at.x, y: 0, z: at.z }, 0, 5.2, length, height, 'wood', 'POND RAMP', lipDeg);
-    const pickupProgress = 0.74;
-    const milk = BW(0, lf + length * (pickupProgress - 0.5));
-    const rampY = height * pickupProgress ** rampPower(length, height, lipDeg);
-    W.pickups.push({ k: 'milk', x: milk.x, y: rampY + 0.85, z: milk.z, reach: 1.5, list: 'plain' });
+  // the river: a humpback bridge over it on the way to the car park, a ford beside it, reeds, ducks, a sign about bread
+  {
+    const { lf: RL, half: RH, bank: RB, water: WATER } = RIVER;
+    const stone = new T.MeshLambertMaterial({ color: 0x8e8779 }), coping = new T.MeshLambertMaterial({ color: 0xa39c8e });
+    const toWorld = geo => { // (local x along the way to the car park, y up, z across, centred on the way)
+      const a = geo.attributes.position; const v = new T.Vector3();
+      for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const w = BW(v.z, v.x); a.setXYZ(i, w.x, v.y, w.z); }
+      geo.computeVertexNormals(); return geo;
+    };
+    // the hump: a ridge over the middle of the river, 2.3 m up, with slopes that ease in at the bottom; a
+    // trolley going fast leaves the ridge at that angle and flies to the car park, a slow one rolls over and down
+    const F0 = RL - 7, F1 = RL + 7, RISE = 2.3, PW = 1.5, deck = lf => { const t = Math.abs(lf - RL) / 7; return t >= 1 ? 0 : RISE * Math.pow(1 - t, PW); }; // (26 degrees at the ridge)
+    const HW = 2.6, PT = 0.35; // half the width of the way over, and the parapets' thickness
+    // the body of the bridge, seen from the side: deck on top, abutments at the banks, a segmental arch between
+    const body = new T.Shape(); body.moveTo(F0, -1.75);
+    for (let lf = F0; lf <= F1 + 1e-6; lf += 0.5) body.lineTo(lf, deck(lf));
+    body.lineTo(F1, -1.75); body.lineTo(RL + 4.4, -1.75); body.lineTo(RL + 4.4, -0.9);
+    for (let k = 1; k < 16; k++) { const a = Math.PI * k / 16; body.lineTo(RL + 4.4 * Math.cos(a), -0.9 + 1.8 * Math.sin(a)); } // (the arch, 1.8 m of rise)
+    body.lineTo(RL - 4.4, -0.9); body.lineTo(RL - 4.4, -1.75); body.closePath();
+    const bodyGeo = new T.ExtrudeGeometry(body, { depth: 2 * (HW + PT), bevelEnabled: false }); bodyGeo.translate(0, 0, -(HW + PT));
+    const bodyMesh = new T.Mesh(toWorld(bodyGeo), stone); bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; bodyMesh.name = 'HUMPBACK BRIDGE'; scene.add(bodyMesh);
+    // the parapets: a band following the hump, each side
+    const band = new T.Shape(); band.moveTo(F0 - 0.4, 0.95);
+    for (let lf = F0; lf <= F1 + 1e-6; lf += 0.5) band.lineTo(lf, deck(lf) + 0.95);
+    band.lineTo(F1 + 0.4, 0.95); band.lineTo(F1 + 0.4, -0.3);
+    for (let lf = F1; lf >= F0 - 1e-6; lf -= 0.5) band.lineTo(lf, deck(lf) - 0.3);
+    band.lineTo(F0 - 0.4, -0.3); band.closePath();
+    for (const side of [-1, 1]) {
+      const g = new T.ExtrudeGeometry(band, { depth: PT, bevelEnabled: false }); g.translate(0, 0, side > 0 ? HW : -HW - PT);
+      const m = new T.Mesh(toWorld(g), coping); m.castShadow = true; m.name = 'BRIDGE PARAPET'; scene.add(m);
+      // (solid, in pieces that follow the slope, so the trolley cannot go over the side)
+      for (let lf = F0 - 0.4; lf < F1 + 0.4 - 1e-6; lf += 1.8) {
+        const l1 = Math.min(lf + 1.8, F1 + 0.4), pts = [];
+        for (const [f, y] of [[lf, deck(lf) - 0.3], [lf, deck(lf) + 0.95], [l1, deck(l1) - 0.3], [l1, deck(l1) + 0.95]]) for (const c of [side * HW, side * (HW + PT)]) { const w = BW(c, f); pts.push(w.x, y, w.z); }
+        staticHull(pts, { kind: 'wall', name: 'BRIDGE PARAPET' }, { friction: 0.3, rest: 0.1 });
+      }
+    }
+    // wing walls at the four corners, splayed out, so a trolley arriving a little off the lane is steered on to it
+    for (const [f, dir] of [[F0 - 0.4, -1], [F1 + 0.4, 1]]) for (const side of [-1, 1]) {
+      const c0 = side * (HW + PT / 2), c1 = side * (HW + PT / 2 + 1.5), f1 = f + dir * 2.5, mid = BW((c0 + c1) / 2, (f + f1) / 2);
+      const yaw = Math.atan2(c1 - c0, -(f1 - f)), WF = frame(mid.x, 0, mid.z, yaw);
+      bx(L, WF, PT, 1.3, Math.hypot(c1 - c0, f1 - f), 0, 0.3, 0, 0xa39c8e);
+      staticBox(mid.x, 0.3, mid.z, PT / 2, 0.65, Math.hypot(c1 - c0, f1 - f) / 2, yaw, { kind: 'wall', name: 'BRIDGE PARAPET' }, 0, 0, { friction: 0.2, rest: 0.1 });
+    }
+    // the way over: tarmac, laid on the hump
+    { const B = sb('bot', 'tarmac'); let last = null;
+      for (let lf = F0; lf <= F1 + 1e-6; lf += 0.5) { const y = deck(lf) + 0.03, a = BW(-HW, lf), b = BW(HW, lf); if (last) B.quad([last[0].x, last[2], last[0].z], [last[1].x, last[2], last[1].z], [b.x, y, b.z], [a.x, y, a.z], 0xffffff, [-HW / 4, last[3] / 4, HW / 4, lf / 4]); last = [a, b, y, lf]; }
+      // and a lane to it from Station Road, and on from it to the car park
+      const lane = (f0, f1) => { const a = BW(-HW, f0), b = BW(HW, f0), c = BW(HW, f1), d = BW(-HW, f1); B.quad([a.x, 0.03, a.z], [b.x, 0.03, b.z], [c.x, 0.03, c.z], [d.x, 0.03, d.z], 0xffffff, [-HW / 4, f0 / 4, HW / 4, f1 / 4]); };
+      lane(17.5, F0); lane(F1, 54.5);
+    }
+    // what the wheels ride on: the hump as one smooth strip
+    { const pos = [], idx = []; let n = 0;
+      for (let lf = F0 - 0.4; lf <= F1 + 0.4 + 1e-6; lf += 0.5) { const y = deck(lf), a = BW(-HW, lf), b = BW(HW, lf); pos.push(a.x, y, a.z, b.x, y, b.z); if (n) idx.push(2 * n - 2, 2 * n, 2 * n - 1, 2 * n - 1, 2 * n, 2 * n + 1); n++; }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      staticMeshCol(g, { kind: 'ground', name: 'HUMPBACK BRIDGE' }, { friction: 0.8, rest: 0.05 });
+      // and the abutments' outer faces, for anyone riding along the bank into them
+      for (const f of [[F0, RL - 4.4], [RL + 4.4, F1]]) { const c = BW(0, (f[0] + f[1]) / 2); staticBox(c.x, -0.95, c.z, HW + PT, 0.8, (f[1] - f[0]) / 2, 0, { kind: 'wall', name: 'BRIDGE' }); } // (below the deck)
+    }
+    // the milk, on the ridge
+    { const m = BW(0, RL); W.pickups.push({ k: 'milk', x: m.x, y: RISE + 0.95, z: m.z, reach: 1.5, list: 'plain' }); }
+    // the ford: a depth gauge in the water and a sign on the bank
+    { const g = BW(RIVER.fordX + RIVER.fordHalf + 0.6, RL - 1.2);
+      const post = new T.Mesh(GEO.box, new T.MeshLambertMaterial({ map: TX.gauge })); post.scale.set(0.16, 1.6, 0.16); post.position.set(g.x, WATER + 0.55, g.z); post.castShadow = true; scene.add(post);
+      const sp = BW(RIVER.fordX - 3.6, RL - RH - RB - 1.2); signPost(scene, sp.x, 0, sp.z, Math.PI, plainSign(['FORD'], { w: 160, h: 90, bg: '#f2f2ee', fg: '#16161a', border: '#16161a' }), 0.8, 0.45, 1.3, { name: 'FORD SIGN' });
+    }
+    // reeds along both banks, at the water's edge, keeping clear of the bridge and the ford
+    for (let k = 0; k < 90; k++) {
+      const lx = BOT.lx0 + 4 + r() * (BOT.lx1 - BOT.lx0 - 8), lf = RL + (k % 2 ? 1 : -1) * (RH + 0.3 + r() * 1.2);
+      if (Math.abs(lx) < HW + PT + 0.6 || Math.abs(lx - RIVER.fordX) < RIVER.fordHalf + RIVER.fordBank) continue;
+      const p = BW(lx, lf), h = botH(lx, lf);
+      for (let j = 0; j < 3; j++) L.add(GEO.cone8, M(p.x + (r() - 0.5) * 0.5, h + 0.5, p.z + (r() - 0.5) * 0.5, 0, 0, 0, 0.08, 1.0 + r() * 0.4, 0.08), 0x6f8a3a);
+    }
+    for (let k = 0; k < 16; k++) { const lx = -40 + r() * 80, lf = RL + (r() - 0.5) * 5; if (Math.abs(lx) < HW + 1) continue; const p = BW(lx, lf); L.add(GEO.cyl12, M(p.x, WATER + 0.02, p.z, 0, 0, 0, 0.45, 0.02, 0.45), 0x4c8a3a); }
+    const sp = BW(-12, RL - RH - RB - 2.4); signPost(scene, sp.x, 0, sp.z, Math.PI, plainSign(['PLEASE DO NOT', 'FEED THE DUCKS', 'BREAD'], { w: 192, h: 150, bg: '#f2f2ee', fg: '#1f5a36', border: '#1f5a36' }), 0.9, 0.7, 1.2, { name: 'DUCK SIGN' });
     const pc = BW(POND.lx, POND.lf);
-    for (let k = 0; k < 70; k++) { const a = r() * TAU, rr = 1.0 + r() * 0.12, lx = POND.lx + Math.cos(a) * POND.rx * rr, lf = POND.lf + Math.sin(a) * POND.rz * rr; if (Math.abs(lx) < 4 && lf < POND.lf) continue; const p = BW(lx, lf); for (let j = 0; j < 3; j++) L.add(GEO.cone8, M(p.x + (r() - 0.5) * 0.5, botH(lx, lf) + 0.5, p.z + (r() - 0.5) * 0.5, (r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3, 0.05, 1.1 + r() * 0.5, 0.05), pick(r, [0x5a7a35, 0x6a8a3e, 0x4c6a2e])); }
-    for (let k = 0; k < 12; k++) { const a = r() * TAU, rr = 0.3 + r() * 0.5; const p = BW(POND.lx + Math.cos(a) * POND.rx * rr, POND.lf + Math.sin(a) * POND.rz * rr); L.add(GEO.cyl12, M(p.x, POND.water + 0.02, p.z, 0, 0, 0, 0.45, 0.02, 0.45), 0x4c8a3a); }
-    const sp = BW(-12, 22); signPost(scene, sp.x, 0, sp.z, Math.PI, plainSign(['PLEASE DO NOT', 'FEED THE DUCKS', 'BREAD'], { w: 192, h: 150, bg: '#f2f2ee', fg: '#1f5a36', border: '#1f5a36' }), 0.9, 0.7, 1.2, { name: 'DUCK SIGN' });
-    W.pond = { x: pc.x, z: pc.z, rx: POND.rx, rz: POND.rz, water: POND.water };
-    W.ducks = []; for (let k = 0; k < 9; k++) { const a = r() * TAU, rr = r() * 0.7; W.ducks.push({ lx: POND.lx + Math.cos(a) * POND.rx * rr, lf: POND.lf + Math.sin(a) * POND.rz * rr, drake: k % 3 !== 0 }); }
+    W.pond = { x: pc.x, z: pc.z, rx: POND.rx, rz: POND.rz, water: WATER, band: true };
+    W.ducks = []; for (let k = 0; k < 9; k++) { const lx = -40 + r() * 80, lf = RL + (r() - 0.5) * 4; if (Math.abs(lx) < HW + 2) continue; W.ducks.push({ lx, lf, drake: k % 3 !== 0 }); }
   }
   // Tuck Station Road behind brick bridges where the bus enters and leaves.
   const brick = sb('bot', 'brick');
@@ -820,10 +885,10 @@ function billboard(scene, s, side, draw, name) {
   m.name = name; m.applyMatrix4(FM(F, wall + sx * 0.15, cy0, cz, 0, sx * Math.PI / 2, 0)); scene.add(m);
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave16', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave16', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave17', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave17', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave16', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave17', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

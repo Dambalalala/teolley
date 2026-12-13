@@ -1,9 +1,9 @@
-import { C } from './core.js?v=dave16';
-import { clamp, lerp, angDiff } from './util.js?v=dave16';
-import { ITEMS, VARIANTS } from './models.js?v=dave16';
-import { Trolley } from './trolley.js?v=dave16';
+import { C } from './core.js?v=dave17';
+import { clamp, lerp, angDiff } from './util.js?v=dave17';
+import { ITEMS, VARIANTS } from './models.js?v=dave17';
+import { Trolley } from './trolley.js?v=dave17';
 
-import { grumbleton } from './levels/grumbleton.js?v=dave16';
+import { grumbleton } from './levels/grumbleton.js?v=dave17';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -17,12 +17,10 @@ for (const k of ['pineapple', 'sausage', 'scotchegg', 'trifle', 'porkpie', 'quic
 const PLAIN = ['milk', 'loo', 'tampons', 'beans', 'bread', 'teabags', 'eggs', 'cucumber', 'biscuits', 'fishfingers', 'peas', 'bananas', 'crumpets', 'squash'];
 const BARGAIN = ['pineapple', 'sausage', 'scotchegg', 'trifle', 'porkpie', 'quiche'];
 // What a spin, a flip, or both in one jump are called: the degrees, and how many flips which way.
-//   180. 360. 900. BACKFLIP. DOUBLE FRONTFLIP. 360 DOUBLE BACKFLIP.
-//   Out of fakie a half turn is a HALF CAB and a whole one a FULL CAB; anything else out of fakie says FAKIE in front.
+//   180. 360. 900. BACKFLIP. DOUBLE FRONTFLIP. 360 DOUBLE BACKFLIP. Anything done going backwards says FAKIE in front.
 // (Forwards and backwards are as the trolley is going, so a flip from fakie is named the way it looks.)
 function trickName(halfSpins, flips, back, fakie) {
   const many = flips > 4 ? `${flips}X ` : ['', '', 'DOUBLE ', 'TRIPLE ', 'QUAD '][flips], deg = halfSpins ? `${halfSpins * 180}` : '';
-  if (!flips && fakie && halfSpins && halfSpins < 3) return ['', 'HALF CAB', 'FULL CAB'][halfSpins];
   const name = flips ? (deg ? deg + ' ' : '') + many + (back ? 'BACKFLIP' : 'FRONTFLIP') : deg;
   return (fakie ? 'FAKIE ' : '') + name;
 }

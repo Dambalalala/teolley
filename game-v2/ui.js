@@ -1,6 +1,6 @@
-import { C } from './core.js?v=dave16';
-import { fmt } from './util.js?v=dave16';
-import { LIST_NAMES } from './game.js?v=dave16';
+import { C } from './core.js?v=dave17';
+import { fmt } from './util.js?v=dave17';
+import { LIST_NAMES } from './game.js?v=dave17';
 const ITEM_NAMES = { gnome: 'Garden gnome' }; // things that can turn up in the basket without being on the list
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
@@ -89,7 +89,7 @@ export class UI {
   setMuteBtn() { const m = C.game && C.game.save.muted; $('bMute').setAttribute('aria-pressed', String(!!m)); $('bMute').innerHTML = m ? '×' : NOTE; }
   receipt(d) {
     const R = d.R, clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-    const head = { returned: 'TROLLEY RETURNED', pond: 'TROLLEY FOUND IN POND', crash: 'TROLLEY ABANDONED', stopped: 'TROLLEY GAVE UP', void: 'TROLLEY LOST TO THE VOID' }[R.end] || 'RUN OVER';
+    const head = { returned: 'TROLLEY RETURNED', pond: 'TROLLEY FOUND IN RIVER', crash: 'TROLLEY ABANDONED', stopped: 'TROLLEY GAVE UP', void: 'TROLLEY LOST TO THE VOID' }[R.end] || 'RUN OVER';
     // A till receipt: what was on the list (what was missed, faded), the time, the score. Nothing else.
     const { shopping: list, shop } = C.game.level;
     const items = list.map(k => `<div${R.got[k] ? '' : ' class="miss"'}><dt>${esc(LIST_NAMES[k])}</dt><dd>${R.got[k] ? '✓' : '–'}</dd></div>`);

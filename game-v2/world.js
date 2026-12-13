@@ -1,8 +1,8 @@
-import { C } from './core.js?v=dave16';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave16';
-import { TX, ctex } from './textures.js?v=dave16';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave16';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave16';
+import { C } from './core.js?v=dave17';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=dave17';
+import { TX, ctex } from './textures.js?v=dave17';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=dave17';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=dave17';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -327,11 +327,15 @@ export const BOT = { lf0: 2, lf1: 136, lx0: -48, lx1: 48 };
 let BE = null;
 export function botToWorld(lx, lf, out = {}) { if (!BE) BE = roadAt(780, {}); out.x = BE.x + lx; out.z = BE.z - lf; return out; }
 export function worldToBot(x, z, out = {}) { if (!BE) BE = roadAt(780, {}); out.lx = x - BE.x; out.lf = BE.z - z; return out; }
-export const POND = { lx: 0, lf: 38, rx: 13.5, rz: 9.5, water: -0.38 };
+// The river: across the whole plaza, between Station Road and the car park, 1.5 m deep in the middle with sloping
+// banks. A ford to the right of the bridge, where it is only ankle deep.
+export const RIVER = { lf: 38, half: 4.5, bank: 2, depth: 1.5, water: -0.35, fordX: 19, fordHalf: 2.5, fordBank: 2, fordDepth: 0.45 };
+export const POND = { lx: 0, lf: RIVER.lf, rx: 48, rz: RIVER.half + RIVER.bank, water: RIVER.water, band: true }; // (the water, for the ducks and for falling in)
+export const riverK = lf => 1 - sstep(RIVER.half, RIVER.half + RIVER.bank, Math.abs(lf - RIVER.lf)); // 1 in the river, 0 on the banks
+export const fordK = lx => 1 - sstep(RIVER.fordHalf, RIVER.fordHalf + RIVER.fordBank, Math.abs(lx - RIVER.fordX)); // 1 in the ford
 export function botH(lx, lf) {
   let h = 0;
-  const pu = (lx - POND.lx) / POND.rx, pv = (lf - POND.lf) / POND.rz, pr = Math.sqrt(pu * pu + pv * pv);
-  if (pr < 1.25) h -= 1.5 * (1 - sstep(0.55, 1.12, pr));
+  const k = riverK(lf); if (k > 0) h -= k * (RIVER.depth - (RIVER.depth - RIVER.fordDepth) * fordK(lx));
   // gentle banks at the edges
   const edge = Math.min(lx - BOT.lx0, BOT.lx1 - lx, BOT.lf1 - lf);
   h += 2.5 * (1 - sstep(0, 6, edge)) * sstep(17.5, 24, lf);
@@ -344,8 +348,9 @@ function buildBottom(scene) {
   const pos = [], uv = [], colr = [], idx = [];
   for (let i = 0; i <= gf; i++) for (let j = 0; j <= gx; j++) {
     const lx = BOT.lx0 + j * step, lf = BOT.lf0 + i * step, w = botToWorld(lx, lf), h = botH(lx, lf); pos.push(w.x, h, w.z); uv.push(lx / 5, lf / 5);
-    const pu = (lx - POND.lx) / POND.rx, pv = (lf - POND.lf) / POND.rz, pr = Math.sqrt(pu * pu + pv * pv);
-    let c = [1, 1, 1]; if (pr < 1.05) c = [0.55, 0.5, 0.36]; else if (pr < 1.2) c = [0.75, 0.68, 0.5];
+    // (the river bed is mud, the ford's a concrete slab, and the banks go muddy at the water's edge)
+    const k = riverK(lf);
+    let c = [1, 1, 1]; if (k > 0.6) c = fordK(lx) > 0.5 ? [0.72, 0.72, 0.7] : [0.55, 0.5, 0.36]; else if (k > 0.2) c = [0.75, 0.68, 0.5];
     colr.push(...c);
   }
   // (forward along the grid is south in the world, which turns it over: these triangles are wound so that they face
@@ -374,11 +379,12 @@ function buildBottom(scene) {
     const x = -34 + b * 2.6;
     if (Math.abs(x) >= 4) mq(x - 0.05, x + 0.05, f, f + 5.5, WHITE);
   }
-  // pond water
-  const wg = new T.CircleGeometry(1, 40); wg.rotateX(-Math.PI / 2);
-  const wtex = TX.water; wtex.repeat.set(4, 3);
+  // the river's water: one long strip, flowing from left to right (its texture is slid along in the frame loop)
+  const span = BOT.lx1 - BOT.lx0, wide = 2 * (RIVER.half + RIVER.bank) - 0.8;
+  const wg = new T.PlaneGeometry(span, wide); wg.rotateX(-Math.PI / 2);
+  const wtex = TX.water; wtex.repeat.set(span / 4, wide / 4);
   const water = new T.Mesh(wg, new T.MeshLambertMaterial({ map: wtex, transparent: true, opacity: 0.86, color: 0xbfe0dc }));
-  const pc = botToWorld(POND.lx, POND.lf); water.position.set(pc.x, POND.water, pc.z); water.scale.set(POND.rx * 1.02, 1, POND.rz * 1.02); scene.add(water);
+  const pc = botToWorld(POND.lx, POND.lf); water.position.set(pc.x, POND.water, pc.z); scene.add(water);
   W.water = water; W.pondCentre = { x: pc.x, z: pc.z };
 }
 
@@ -442,6 +448,22 @@ function buildBackdrop(scene) {
     const hub = new T.Group(); hub.position.set(x, y0 + 60, z + 1.2); hub.userData.background = true; scene.add(hub);
     const bb = new Batch(); for (let b = 0; b < 3; b++) bb.add(GEO.box, M(0, 0, 0, 0, 0, b * TAU / 3, 1.2, 0.5, 0.3), 0xf2f2f2).add(GEO.box, FM(new T.Matrix4().makeRotationZ(b * TAU / 3), 0, 12, 0, 0, 0, 0, 1.4, 24, 0.3), 0xf2f2f2);
     hub.add(new T.Mesh(bb.geometry(), mats().lam)); hub.rotation.z = r() * 3; W.turbines.push(hub);
+  }
+  // a hot air balloon out over the hills to the right, drifting about slowly (moved along in the frame loop)
+  {
+    const g = new T.SphereGeometry(1, 16, 12).toNonIndexed(), pos = g.attributes.position, col = [], cols = [[0.86, 0.12, 0.14], [0.96, 0.93, 0.86], [0.1, 0.3, 0.62], [0.98, 0.78, 0.1]];
+    for (let i = 0; i < pos.count; i += 3) { // (each gore its own colour, by where round the balloon the face sits)
+      const x = pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2), z = pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2), c = cols[Math.floor((Math.atan2(z, x) / TAU + 1) * 16) % cols.length];
+      for (let k = 0; k < 3; k++) col.push(...c);
+    }
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    const balloon = new T.Group(), env = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true })); env.scale.set(9, 11, 9); env.position.y = 13; balloon.add(env);
+    const bb = new Batch();
+    bb.add(GEO.cone8, M(0, 2.8, 0, Math.PI, 0, 0, 4.6, 6, 4.6), 0xb8261e); // the skirt, narrowing to the burner
+    bb.add(GEO.box, M(0, 0.2, 0, 0, 0, 0, 2.2, 1.6, 2.2), 0x8a6a3c); // the basket
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bb.add(GEO.box, M(x * 0.9, 1.8, z * 0.9, 0, 0, 0, 0.12, 2.4, 0.12), 0x3a3a3e); // ropes
+    balloon.add(new T.Mesh(bb.geometry(), mats().lam));
+    balloon.userData.background = true; balloon.position.set(150, 115, -330); scene.add(balloon); W.balloon = balloon;
   }
 }
 

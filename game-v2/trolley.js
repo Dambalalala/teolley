@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=dave16';
-import { clamp, TAU } from './util.js?v=dave16';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=dave16';
+import { C, G, ig, ALL } from './core.js?v=dave17';
+import { clamp, TAU } from './util.js?v=dave17';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=dave17';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -503,7 +503,7 @@ export class Trolley {
     this.touching = false; this.hullGround = false; this.hullCollider = this.wreck ? this.full : this.hull;
     C.phys.contactPairsWith(this.hullCollider, this.scanHullPair);
     const pond = C.world.pond; this.submerged = false;
-    if (pond) { const u = (p.x - pond.x) / pond.rx, v2 = (p.z - pond.z) / pond.rz; if (u * u + v2 * v2 < 1.05 && p.y < pond.water + 0.25 * this.s) this.submerged = true; }
+    if (pond) { const u = (p.x - pond.x) / pond.rx, v2 = (p.z - pond.z) / pond.rz, inside = pond.band ? Math.abs(u) < 1 && Math.abs(v2) < 1 : u * u + v2 * v2 < 1.05; if (inside && p.y < pond.water + 0.25 * this.s) this.submerged = true; }
     this.up = R[4];
     // how hard it has just been knocked: the speed that something solid took off it, over the last few steps
     const va = this.body.linvel(); this.knock = this.knock * 0.85 + Math.hypot(va.x - this.sx, va.z - this.sz);
