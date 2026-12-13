@@ -1,6 +1,6 @@
-import { C } from './core.js?v=coin3';
-import { fmt } from './util.js?v=coin3';
-import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=coin3';
+import { C } from './core.js?v=coin4';
+import { fmt } from './util.js?v=coin4';
+import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=coin4';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -22,7 +22,7 @@ export class UI {
   constructor() {
     this.cur = null;
     this.saved = readPlayer(); // (the name and key kept in this browser, or null)
-    this.player = this.saved?.name ? this.saved : null; // the name the last score went up under (and on the trolley in a run)
+    this.player = this.saved?.name ? this.saved : null; // the name the last score went up under
     this.ranked = !/[?&](debug|all)\b/.test(location.search);
     this.last = null; // the run just played, for the receipt: { end, time, total, newBest, best, run, posting, posted }
     this.seen = null; // the high scores as last fetched, kept for a minute (so a busy board isn't asked every time)

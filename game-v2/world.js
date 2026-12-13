@@ -1,8 +1,8 @@
-import { C } from './core.js?v=coin3';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=coin3';
-import { TX, ctex } from './textures.js?v=coin3';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=coin3';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=coin3';
+import { C } from './core.js?v=coin4';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=coin4';
+import { TX, ctex } from './textures.js?v=coin4';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=coin4';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=coin4';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============

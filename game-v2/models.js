@@ -1,6 +1,6 @@
-import { C } from './core.js?v=coin3';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=coin3';
-import { TX, labelTex, signTex } from './textures.js?v=coin3';
+import { C } from './core.js?v=coin4';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=coin4';
+import { TX, labelTex, signTex } from './textures.js?v=coin4';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
