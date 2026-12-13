@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=board1';
-import { buildTextures, TX } from './textures.js?v=board1';
-import { flushStatics, mats } from './terrain.js?v=board1';
-import { FX } from './fx.js?v=board1';
-import { Props } from './props.js?v=board1';
-import { Shopping } from './shopping.js?v=board1';
-import { Audio } from './audio.js?v=board1';
-import { Game, LEVELS } from './game.js?v=board1';
-import { Input } from './input.js?v=board1';
-import { Cam } from './camera.js?v=board1';
-import { HUD } from './hud.js?v=board1';
-import { UI } from './ui.js?v=board1';
-import { Select } from './select.js?v=board1';
-import { makeContactShadow } from './shadows.js?v=board1';
+import { C } from './core.js?v=fix1';
+import { buildTextures, TX } from './textures.js?v=fix1';
+import { flushStatics, mats } from './terrain.js?v=fix1';
+import { FX } from './fx.js?v=fix1';
+import { Props } from './props.js?v=fix1';
+import { Shopping } from './shopping.js?v=fix1';
+import { Audio } from './audio.js?v=fix1';
+import { Game, LEVELS } from './game.js?v=fix1';
+import { Input } from './input.js?v=fix1';
+import { Cam } from './camera.js?v=fix1';
+import { HUD } from './hud.js?v=fix1';
+import { UI } from './ui.js?v=fix1';
+import { Select } from './select.js?v=fix1';
+import { makeContactShadow } from './shadows.js?v=fix1';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }

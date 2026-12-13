@@ -1,14 +1,16 @@
-import { C } from './core.js?v=board1';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=board1';
-import { TX, ctex } from './textures.js?v=board1';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=board1';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=board1';
+import { C } from './core.js?v=fix1';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=fix1';
+import { TX, ctex } from './textures.js?v=fix1';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=fix1';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=fix1';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
 export const RA_S = 420;            // roundabout centre (arc length)
 export const RA_ENTRY = 15.5;
 export const ZEBRA_S = 180;
+// drain gullies at the kerb, both sides, every 27 m (not on the roundabout or the crossing); the yellow lines stop either side of each
+export const DRAINS = []; for (let s = 26; s < 770; s += 27) if (Math.abs(s - RA_S) >= 24 && Math.abs(s - ZEBRA_S) >= 6) DRAINS.push(s);
 const HUMP_HALF_LENGTH = 0.9;
 export const S_END = 782;           // where the hill road meets the bottom junction
 export const KERB = 0.13, PAVE = 2.2, CROWN = 0.07;
@@ -238,13 +240,16 @@ function buildMarkings(scene) {
     }
     centre(s, to);
   }
-  // Double yellows track the kerb and stop clear of the crossing controls.
-  for (const [a, b] of [[2, 40], [148, crossingFrom - 1], [crossingTo + 1, 206], [380, 402], [438, 460], [736, 772]]) {
-    for (const side of [-1, 1]) for (const off of [0.15, 0.35]) {
-      for (let s = a; s < b; s++) {
-        const end = Math.min(b, s + 1);
-        markStrip(s, end, side * (roadW(s) - off), 0.1, YEL, { end: side * (roadW(end) - off) });
-      }
+  // Double yellows track the kerb and stop clear of the crossing controls, and either side of a drain's grating.
+  const runs = [];
+  for (let [a, b] of [[2, 40], [148, crossingFrom - 1], [crossingTo + 1, 206], [380, 402], [438, 460], [736, 772]]) {
+    for (const g of DRAINS) if (g > a && g < b) { runs.push([a, g - 0.32]); a = g + 0.32; }
+    runs.push([a, b]);
+  }
+  for (const [a, b] of runs) for (const side of [-1, 1]) for (const off of [0.15, 0.35]) {
+    for (let s = a; s < b; s++) {
+      const end = Math.min(b, s + 1);
+      markStrip(s, end, side * (roadW(s) - off), 0.1, YEL, { end: side * (roadW(end) - off) });
     }
   }
   // Two Diagram 1062 triangles on the approaching half of each lane.

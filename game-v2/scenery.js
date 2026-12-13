@@ -1,10 +1,10 @@
-import { C } from './core.js?v=board1';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=board1';
+import { C } from './core.js?v=fix1';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=fix1';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=board1';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=board1';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=board1';
-import { makeTrolley, makeCar } from './models.js?v=board1';
+import { addRamp, rampPower, signPost } from './course.js?v=fix1';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=fix1';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=fix1';
+import { makeTrolley, makeCar } from './models.js?v=fix1';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -54,7 +54,7 @@ function house(F, yaw, r, chunk, kind, front = null) {
   bx(L, F, wd + 0.03, 0.12, 0.14, 0, ht - 0.02, 0.38, 0x2a2a2e); // gutter
   tbox(WB, F, 0.8, 1.6, 0.7, wd / 2 - 0.44, ht + 1.85, -dp / 2, tint, 1.2);
   for (const dx of [0.28, 0.6]) cy(L, F, 0.085, 0.32, wd / 2 - dx, ht + 2.76, -dp / 2, 0xb5603a, 6);
-  if (r() < 0.5) { // a TV aerial strapped to the stack: a mast and its rungs (stout enough not to shimmer from down the road)
+  if (r() < 0.3) { // a TV aerial strapped to the stack on some: a mast and its rungs (stout enough not to shimmer from down the road)
     const ax = wd / 2 - 0.44 + 0.42, ay = ht + 2.6, az = -dp / 2 + 0.1, G2 = 0x3e3e42;
     cy(L, F, 0.035, 1.5, ax, ay + 0.75, az, G2, 4); bx(L, F, 0.05, 0.05, 1.0, ax, ay + 1.45, az, G2);
     for (const dz of [-0.4, -0.15, 0.1, 0.35]) bx(L, F, 0.5 - Math.abs(dz) * 0.3, 0.045, 0.045, ax, ay + 1.45, az + dz, G2);
@@ -64,9 +64,10 @@ function house(F, yaw, r, chunk, kind, front = null) {
     for (let k = 0; k < n; k++) { const px = -wd / 2 + 0.5 + r() * (wd - 1), py = ht + 2.4, pz = -dp / 2, flip = r() < 0.5 ? 1 : -1, PG = 0x8e9098, DG = 0x6a6c74;
       bx(L, F, 0.13, 0.12, 0.27, px, py + 0.07, pz, PG); bx(L, F, 0.08, 0.08, 0.08, px, py + 0.16, pz + flip * 0.15, DG); bx(L, F, 0.09, 0.025, 0.1, px, py + 0.08, pz - flip * 0.17, DG); }
   }
-  if (r() < 0.3) { // a satellite dish under the eaves
-    const sx2 = r() < 0.5 ? -wd / 2 + 0.55 : wd / 2 - 0.55;
-    bx(L, F, 0.05, 0.05, 0.4, sx2, ht - 0.9, 0.2, 0x8a8d92); L.add(GEO.cyl12, FM(F, sx2, ht - 0.75, 0.42, -0.9, 0, 0, 0.6, 0.04, 0.6), 0xb8bcc2);
+  const dish = r(); // a satellite dish under the eaves of a few
+  if (dish < 0.3) {
+    const sx2 = r() < 0.5 ? -wd / 2 + 0.55 : wd / 2 - 0.55; // (drawn or not, the same numbers are used, so the rest of the street stays as it is)
+    if (dish < 0.15) { bx(L, F, 0.05, 0.05, 0.4, sx2, ht - 0.9, 0.2, 0x8a8d92); L.add(GEO.cyl12, FM(F, sx2, ht - 0.75, 0.42, -0.9, 0, 0, 0.6, 0.04, 0.6), 0xb8bcc2); }
   }
   // bay window (a shop or a pub has its own front instead, with nothing sticking out over the sign)
   if (!front) {
@@ -326,7 +327,7 @@ function street(scene) {
   S(52, -1, warnSign('humps'), 0.8, 0.72, 2.0, { name: 'HUMPS SIGN' }); S(146, -1, warnSign('children'), 0.85, 0.77, 2.0, { name: 'SCHOOL SIGN' });
   S(202, -1, warnSign('works'), 0.85, 0.77, 1.6, { name: 'ROADWORKS SIGN' });
   // drain gullies at the kerb edge, every so often, both sides
-  for (let s = 26; s < 770; s += 27) for (const side of [-1, 1]) { if (Math.abs(s - RA_S) < 24 || Math.abs(s - ZEBRA_S) < 6) continue; const R = roadAt(s, {}), d = side * (R.w - 0.32); roadQuad(sb(chunkOf(s), 'mark'), s - 0.22, s + 0.22, d - 0.2, d + 0.2, 0x26272a); }
+  for (const s of DRAINS) for (const side of [-1, 1]) { const R = roadAt(s, {}), d = side * (R.w - 0.32); roadQuad(sb(chunkOf(s), 'mark'), s - 0.22, s + 0.22, d - 0.2, d + 0.2, 0x26272a); }
   // telegraph poles down the right-hand pavement, at its back edge, as a terraced street has
   for (let s = 40; s < 760; s += 46) { if (Math.abs(s - RA_S) < 50 || Math.abs(s - ZEBRA_S) < 10) continue; const R = roadAt(s, {}), d = R.w + PAVE - 0.3, p = P(s, d), L = sb(chunkOf(s), 'lam'), F = frame(p.x, p.y, p.z, yawTo(-R.rx, -R.rz));
     cy(L, F, 0.14, 7.5, 0, 3.75, 0, 0x5a4634, 8); for (const yy of [6.6, 7.1]) { bx(L, F, 1.1, 0.07, 0.07, 0, yy, 0, 0x4a3a2c); for (const xx of [-0.45, -0.15, 0.15, 0.45]) cy(L, F, 0.035, 0.1, xx, yy + 0.08, 0, 0xf2f2ee, 6); }
@@ -1078,10 +1079,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=board1', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=board1', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=fix1', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=fix1', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=board1', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=fix1', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

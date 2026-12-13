@@ -1,5 +1,5 @@
 // The game's side of the scoreboard. (The server is in /leaderboard, and so are the rules for names, shared by both.)
-import { cleanName, nameProblem } from '../leaderboard/names.js?v=board1';
+import { cleanName, nameProblem } from '../leaderboard/names.js?v=fix1';
 export { cleanName, nameProblem };
 
 // Where the scoreboard lives: Dan's own Cloudflare account, deployed from /leaderboard in this repository.

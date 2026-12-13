@@ -1,5 +1,5 @@
-import { C } from './core.js?v=board1';
-import { clamp } from './util.js?v=board1';
+import { C } from './core.js?v=fix1';
+import { clamp } from './util.js?v=fix1';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -135,13 +135,17 @@ export class Audio {
   // plays twice running. A run that was over in moments keeps its song, so that trying again and again doesn't turn
   // into flicking through the wireless. (last: how many seconds the run before lasted.)
   newRun(last) {
-    if (this.picked && last < 10) return; this.picked = true;
+    if (this.picked && last < 10) return;
     if (!this.hat || !this.hat.length) {
       const h = this.hat = Object.keys(TUNES); for (let i = h.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; }
-      const z = h.length - 1; if (z > 0 && h[z] === this.tuneName) [h[0], h[z]] = [h[z], h[0]]; // (not the one that has just been on)
+      // (not the one that has just been on: in the first run of a visit, the one the last visit ended on)
+      let before = this.picked ? this.tuneName : null;
+      if (!this.picked) try { before = localStorage.getItem(TUNE_KEY); } catch (e) {}
+      const z = h.length - 1; if (z > 0 && h[z] === before) [h[0], h[z]] = [h[z], h[0]];
     }
-    if (!this.heard) { this.heard = true; const i = this.hat.indexOf('popstar'); if (i >= 0) { this.hat.splice(i, 1); this.hat.push('popstar'); } } // (the first song of a visit is this one)
+    this.picked = true;
     this.tuneName = this.hat.pop(); this.tune = TUNES[this.tuneName]; this.step = 0;
+    try { localStorage.setItem(TUNE_KEY, this.tuneName); } catch (e) {}
     if (this.ok) this.next = this.ctx.currentTime + 0.25; // and a breath before it starts
   }
   schedule() {
@@ -257,6 +261,7 @@ function popLead(a, f, t, dur, bus, vol) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.setValueAtTime(vol * 0.8, t + Math.max(0.02, dur - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(lp); lp.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
 }
+const TUNE_KEY = 'trolley-tune'; // (the song last put on, so the next visit doesn't open with it)
 export const TUNES = {
   // the chords on their own, then the bass, the drums, the tune, and at full tilt the arpeggios and the beeps
   popstar: {
