@@ -1,10 +1,10 @@
-import { C } from './core.js?v=dave20';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave20';
+import { C } from './core.js?v=dave21';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=dave21';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=dave20';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=dave20';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=dave20';
-import { makeTrolley, makeCar } from './models.js?v=dave20';
+import { addRamp, rampPower, signPost } from './course.js?v=dave21';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=dave21';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=dave21';
+import { makeTrolley, makeCar } from './models.js?v=dave21';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -58,6 +58,11 @@ function house(F, yaw, r, chunk, kind, front = null) {
     const ax = wd / 2 - 0.44 + 0.42, ay = ht + 2.6, az = -dp / 2 + 0.1, G2 = 0x3e3e42;
     cy(L, F, 0.035, 1.5, ax, ay + 0.75, az, G2, 4); bx(L, F, 0.05, 0.05, 1.0, ax, ay + 1.45, az, G2);
     for (const dz of [-0.4, -0.15, 0.1, 0.35]) bx(L, F, 0.5 - Math.abs(dz) * 0.3, 0.045, 0.045, ax, ay + 1.45, az + dz, G2);
+  }
+  if (r() < 0.32) { // pigeons on the ridge, facing whichever way they please
+    const n = 1 + Math.floor(r() * 3);
+    for (let k = 0; k < n; k++) { const px = -wd / 2 + 0.5 + r() * (wd - 1), py = ht + 2.4, pz = -dp / 2, flip = r() < 0.5 ? 1 : -1, PG = 0x8e9098, DG = 0x6a6c74;
+      bx(L, F, 0.13, 0.12, 0.27, px, py + 0.07, pz, PG); bx(L, F, 0.08, 0.08, 0.08, px, py + 0.16, pz + flip * 0.15, DG); bx(L, F, 0.09, 0.025, 0.1, px, py + 0.08, pz - flip * 0.17, DG); }
   }
   if (r() < 0.3) { // a satellite dish under the eaves
     const sx2 = r() < 0.5 ? -wd / 2 + 0.55 : wd / 2 - 0.55;
@@ -133,14 +138,19 @@ function chadArt(on, block) {
   const l1 = 'WOT, NO', l2 = 'TROLLEYS?';
   pixText(on, l1, Math.round(cx - pixWidth(l1, 2) / 2), wy + 15, 2); pixText(on, l2, Math.round(cx - pixWidth(l2, 2) / 2), wy + 27, 2);
 }
-function frontGarden(F, yaw, chunk, style) {
-  const wd = 5.2, gz = 4.0, L = sb(chunk, 'lam');
+// A terrace's front garden: a low wall, a hedge or a picket fence along the pavement, with a gate between two piers
+// where the path meets it (about half the gates stand open, as they do), and a low brick wall between neighbours.
+function frontGarden(F, yaw, chunk, style, r, first) {
+  const wd = 5.2, gz = 4.0, L = sb(chunk, 'lam'), BR = sb(chunk, 'brick'), G0 = 0.9, G1 = 2.0, CAP = 0xc8c4b8;
   // path to the front door
   const PV = sb(chunk, 'pave'); PV.quad(tp(F, 0.95, 0.02, gz), tp(F, 1.95, 0.02, gz), tp(F, 1.95, 0.02, 0.45), tp(F, 0.95, 0.02, 0.45), 0xffffff, [0, 0, 0.6, 2]);
+  const pier = (x, z, h = 1.2) => { tbox(BR, F, 0.34, h, 0.34, x, h / 2 - 0.4, z, 0xffffff, 1.2); bx(L, F, 0.42, 0.06, 0.42, x, h - 0.4, z, CAP); };
   const seg2 = (x0, x1) => {
     const w = x1 - x0, cx = (x0 + x1) / 2;
-    if (style === 'wall') { tbox(sb(chunk, 'brick'), F, w, 0.96, 0.24, cx, 0.08, gz - 0.12, 0xffffff, 1.2); bx(L, F, w + 0.02, 0.07, 0.3, cx, 0.6, gz - 0.12, 0xc8c4b8); colBox(F, yaw, w, 1.04, 0.24, cx, 0.115, gz - 0.12, { kind: 'wall', name: 'GARDEN WALL' }); }
-    else if (style === 'hedge') { tbox(sb(chunk, 'hedge'), F, w, 1.36, 0.7, cx, 0.315, gz - 0.38, 0xffffff, 1.0); colBox(F, yaw, w, 1.36, 0.7, cx, 0.315, gz - 0.38, { kind: 'hedge', name: 'HEDGE' }); }
+    if (style === 'wall') { tbox(BR, F, w, 0.96, 0.24, cx, 0.08, gz - 0.12, 0xffffff, 1.2); bx(L, F, w + 0.02, 0.07, 0.3, cx, 0.6, gz - 0.12, CAP); colBox(F, yaw, w, 1.04, 0.24, cx, 0.115, gz - 0.12, { kind: 'wall', name: 'GARDEN WALL' }); }
+    else if (style === 'hedge') { // (clipped: a lower, narrower block with a rounded top, kept off the pavement)
+      tbox(sb(chunk, 'hedge'), F, w, 1.1, 0.5, cx, 0.2, gz - 0.38, 0xffffff, 1.0); tbox(sb(chunk, 'hedge'), F, w - 0.1, 0.16, 0.3, cx, 0.82, gz - 0.38, 0xffffff, 1.0);
+      colBox(F, yaw, w, 1.3, 0.5, cx, 0.3, gz - 0.38, { kind: 'hedge', name: 'HEDGE' }); }
     else {
       const a = wp(F, x0, 0, gz - 0.12), b = wp(F, x1, 0, gz - 0.12);
       const ya = W.groundY(a.x, a.z), yb = W.groundY(b.x, b.z);
@@ -148,7 +158,23 @@ function frontGarden(F, yaw, chunk, style) {
         z: (a.z + b.z) / 2, yaw, roll: Math.atan2(yb - ya, w), w });
     }
   };
-  seg2(-wd / 2, 0.9); seg2(2.0, wd / 2);
+  seg2(-wd / 2, G0); seg2(G1, wd / 2);
+  // the gate: between two brick piers for a wall, two posts for a hedge; the picket fence has a gap and that is that
+  if (style === 'wall') { pier(G0 - 0.1, gz - 0.12); pier(G1 + 0.1, gz - 0.12); }
+  else if (style === 'hedge') for (const x of [G0 - 0.06, G1 + 0.06]) bx(L, F, 0.12, 1.1, 0.12, x, 0.15, gz - 0.2, 0x5a4634);
+  if (style !== 'picket') {
+    const open = r() < 0.45, metal = style === 'wall', col = metal ? 0x1c1c1e : 0x6a5238, gw = G1 - G0 - 0.24, gh = metal ? 0.82 : 0.9;
+    // (hinged on the far pier; open, it lies back along the inside of the wall)
+    const hp = wp(F, G1 - 0.02, 0, gz - 0.12), GF = open ? frame(hp.x, hp.y, hp.z, yaw + Math.PI / 2) : F, gx = open ? -gw / 2 - 0.1 : (G0 + G1) / 2, gzz = open ? 0.12 : gz - 0.12;
+    const GL = L, y0 = 0.12;
+    bx(GL, GF, gw, 0.04, 0.03, gx, y0 + gh, gzz, col); bx(GL, GF, gw, 0.04, 0.03, gx, y0 + 0.12, gzz, col); // rails
+    if (metal) for (let k = 0; k <= 6; k++) bx(GL, GF, 0.025, gh, 0.025, gx - gw / 2 + k * gw / 6, y0 + gh / 2, gzz, col); // bars
+    else { for (let k = 0; k < 5; k++) bx(GL, GF, 0.11, gh - 0.06, 0.025, gx - gw / 2 + 0.08 + k * (gw - 0.16) / 4, y0 + gh / 2, gzz, col); bx(GL, GF, gw, 0.07, 0.02, gx, y0 + gh / 2, gzz + 0.02, col); } // slats and a brace
+    if (!open) colBox(F, yaw, gw, gh, 0.08, gx, y0 + gh / 2, gzz, { kind: 'wall', name: 'GARDEN GATE' });
+  }
+  // the wall between this garden and next door's (and at the open end of a row)
+  const side = x => { tbox(BR, F, 0.2, 0.96, gz - 0.55, x, 0.08, gz / 2 - 0.1, 0xffffff, 1.2); bx(L, F, 0.26, 0.06, gz - 0.55, x, 0.6, gz / 2 - 0.1, CAP); colBox(F, yaw, 0.2, 1.04, gz - 0.55, x, 0.115, gz / 2 - 0.1, { kind: 'wall', name: 'GARDEN WALL' }); };
+  side(wd / 2); if (first) side(-wd / 2);
 }
 function terraces(scene) {
   const r = rng(42);
@@ -158,7 +184,7 @@ function terraces(scene) {
       if (side > 0 && s > 492 && s < 503) { pubFront(scene, s, side); continue; }
       const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01;
       const yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw), chunk = chunkOf(s);
-      house(F, yaw, r, chunk); frontGarden(F, yaw, chunk, GARDEN_FRONT[n % GARDEN_FRONT.length]);
+      house(F, yaw, r, chunk); frontGarden(F, yaw, chunk, GARDEN_FRONT[n % GARDEN_FRONT.length], r, s === a + 2.6);
       if (side > 0 && Math.abs(s - 211.4) < 2.6) christmasHouse(F, chunk); // (it is December)
       if (side < 0 && Math.abs(s - 252.6) < 2.6) forSaleBoard(F, chunk);
       if (side < 0 && Math.abs(s - 322.6) < 2.6 && GARDEN_FRONT[n % GARDEN_FRONT.length] === 'wall') catOnWall(F, chunk);
@@ -1008,11 +1034,29 @@ function billboard(scene, s, side, draw, name) {
   const m = new T.Mesh(new T.PlaneGeometry(bw, bh), new T.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 }));
   m.name = name; m.applyMatrix4(FM(F, wall + sx * 0.15, cy0, cz, 0, sx * Math.PI / 2, 0)); scene.add(m);
 }
+// A flock of pigeons going round and round over the terraces near the zebra crossing. One mesh for the lot: each
+// bird is a few triangles whose corners are moved every frame, so the flapping costs one draw call.
+function pigeons(scene) {
+  const N = 6, R = roadAt(176, {}), base = { x: R.x, y: prof(176, 0) + 15, z: R.z };
+  // (a bit bigger than life, so they read as birds from the road)
+  const BODY = [[0, 0, 0.27], [0, 0.03, -0.3], [0, 0.1, 0], [0, -0.09, 0], [-0.1, 0, 0], [0.1, 0, 0]]; // nose, tail, top, bottom, left, right
+  const BTRI = [[0, 2, 5], [0, 4, 2], [0, 3, 4], [0, 5, 3], [1, 5, 2], [1, 2, 4], [1, 4, 3], [1, 3, 5]];
+  const V = 12, pos = new Float32Array(N * V * 3), col = [], idx = [];
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k < 6; k++) col.push(0.48, 0.5, 0.56); for (let k = 0; k < 6; k++) col.push(0.6, 0.62, 0.68);
+    for (const t of BTRI) idx.push(i * V + t[0], i * V + t[1], i * V + t[2]);
+    idx.push(i * V + 6, i * V + 7, i * V + 8, i * V + 9, i * V + 11, i * V + 10); // the two wings
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  g.boundingSphere = new T.Sphere(new T.Vector3(base.x, base.y, base.z), 60);
+  const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); m.frustumCulled = false; m.userData.animated = true; m.name = 'PIGEONS'; scene.add(m);
+  W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
+}
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave20', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave20', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=dave21', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=dave21', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave20', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=dave21', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {
@@ -1020,6 +1064,7 @@ export function buildScenery(scene) {
   topScenery(scene);
   terraces(scene);
   billboards(scene);
+  pigeons(scene);
   street(scene);
   parkedCars(scene);
   roadworks(scene);

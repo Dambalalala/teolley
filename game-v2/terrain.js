@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=dave20';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=dave20';
-import { TX } from './textures.js?v=dave20';
+import { C, G, ig, ALL } from './core.js?v=dave21';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=dave21';
+import { TX } from './textures.js?v=dave21';
 
 const T = C.T;
 

@@ -1,7 +1,7 @@
-import { C } from './core.js?v=dave20';
-import { clamp, fmt } from './util.js?v=dave20';
-import { LIST_NAMES } from './game.js?v=dave20';
-import { ITEMS } from './models.js?v=dave20';
+import { C } from './core.js?v=dave21';
+import { clamp, fmt } from './util.js?v=dave21';
+import { LIST_NAMES } from './game.js?v=dave21';
+import { ITEMS } from './models.js?v=dave21';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.

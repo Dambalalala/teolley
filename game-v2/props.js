@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=dave20';
-import { clamp, TAU, angDiff } from './util.js?v=dave20';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=dave20';
+import { C, G, ig, ALL } from './core.js?v=dave21';
+import { clamp, TAU, angDiff } from './util.js?v=dave21';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=dave21';
 const T = C.T;
 
 const SPEC = {
@@ -212,10 +212,30 @@ export class Props {
   }
   // ---------------- cars, signs ----------------
   alarm(idx) { const c = C.world.cars[idx]; if (!c) return false; const first = c.alarm <= 0; c.alarm = 7; return first; }
+  // the flock: each bird on its own slow round of the terraces, flapping for a while, then gliding for a while
+  updatePigeons(t) {
+    const P = C.world.pigeons; if (!P) return;
+    const a = P.mesh.geometry.attributes.position, arr = a.array, B = P.body;
+    for (let i = 0; i < P.n; i++) {
+      const ph = P.phase[i], ang = t * 0.16 + ph, rad = 22 + 5 * Math.sin(t * 0.21 + ph), h = P.base.y + 2.5 * Math.sin(t * 0.37 + ph * 2);
+      const x = P.base.x + rad * Math.cos(ang), z = P.base.z + rad * 0.7 * Math.sin(ang);
+      const fx = -rad * Math.sin(ang) * 0.16, fz = rad * 0.7 * Math.cos(ang) * 0.16, fl = Math.hypot(fx, fz) || 1, ffx = fx / fl, ffz = fz / fl; // heading: along the round
+      const flapping = Math.sin(t * 0.45 + ph) > -0.3, wing = flapping ? Math.sin(t * 13 + ph * 7) * 0.32 : 0.1, bank = -0.18;
+      const put = (k, lx, ly, lz) => { // local: x across (right), y up, z forward
+        const yy = ly * Math.cos(bank) - lx * Math.sin(bank), xx = lx * Math.cos(bank) + ly * Math.sin(bank);
+        arr[(i * 12 + k) * 3] = x + xx * ffz + lz * ffx; arr[(i * 12 + k) * 3 + 1] = h + yy; arr[(i * 12 + k) * 3 + 2] = z - xx * ffx + lz * ffz;
+      };
+      for (let k = 0; k < 6; k++) put(k, B[k][0], B[k][1], B[k][2]);
+      put(6, -0.07, 0.03, 0.1); put(7, -0.07, 0.03, -0.09); put(8, -0.62, 0.03 + wing * 1.4, -0.03);
+      put(9, 0.07, 0.03, 0.1); put(10, 0.07, 0.03, -0.09); put(11, 0.62, 0.03 + wing * 1.4, -0.03);
+    }
+    a.needsUpdate = true;
+  }
   wobble(i, dir) { const w = C.world.wobblers[i]; if (!w) return; w.v += clamp(dir, -6, 6); }
   update(dt, t, active) {
     if (active) this.updatePeds(dt, t);
     this.updateDucks(dt, t, active);
+    this.updatePigeons(t);
     if (!active) return;
     for (const c of C.world.cars) { if (c.alarm > 0) { c.alarm -= dt; c.car.ind.material.opacity = Math.sin(t * 12) > 0 ? 0.85 : 0; if (c.alarm <= 0) c.car.ind.material.opacity = 0; c.car.ind.visible = c.car.ind.material.opacity > 0; } }
     this.refreshAlarm();

@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=dave20';
-import { buildTextures, TX } from './textures.js?v=dave20';
-import { flushStatics, mats } from './terrain.js?v=dave20';
-import { FX } from './fx.js?v=dave20';
-import { Props } from './props.js?v=dave20';
-import { Shopping } from './shopping.js?v=dave20';
-import { Audio } from './audio.js?v=dave20';
-import { Game, LEVELS } from './game.js?v=dave20';
-import { Input } from './input.js?v=dave20';
-import { Cam } from './camera.js?v=dave20';
-import { HUD } from './hud.js?v=dave20';
-import { UI } from './ui.js?v=dave20';
-import { Select } from './select.js?v=dave20';
-import { makeContactShadow } from './shadows.js?v=dave20';
+import { C } from './core.js?v=dave21';
+import { buildTextures, TX } from './textures.js?v=dave21';
+import { flushStatics, mats } from './terrain.js?v=dave21';
+import { FX } from './fx.js?v=dave21';
+import { Props } from './props.js?v=dave21';
+import { Shopping } from './shopping.js?v=dave21';
+import { Audio } from './audio.js?v=dave21';
+import { Game, LEVELS } from './game.js?v=dave21';
+import { Input } from './input.js?v=dave21';
+import { Cam } from './camera.js?v=dave21';
+import { HUD } from './hud.js?v=dave21';
+import { UI } from './ui.js?v=dave21';
+import { Select } from './select.js?v=dave21';
+import { makeContactShadow } from './shadows.js?v=dave21';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -87,7 +87,7 @@ async function boot() {
     releaseWorld = builder.release; C.time = 0;
     builder.build(scene);
     flushStatics(scene);
-    const animated = new Set([C.world.sky, C.world.clouds, C.world.balloon, ...C.world.turbines, ...C.world.wobblers.map(w => w.obj)]);
+    const animated = new Set([C.world.sky, C.world.clouds, C.world.balloon, C.world.pigeons?.mesh, ...C.world.turbines, ...C.world.wobblers.map(w => w.obj)]);
     for (const object of scene.children) {
       if (object.isLight || object === sun.target || object.userData.animated) continue;
       if (!animated.has(object)) { object.updateMatrix(); object.matrixAutoUpdate = false; }
