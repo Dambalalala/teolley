@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=tips2';
-import { buildTextures, TX } from './textures.js?v=tips2';
-import { flushStatics, mats } from './terrain.js?v=tips2';
-import { FX } from './fx.js?v=tips2';
-import { Props } from './props.js?v=tips2';
-import { Shopping } from './shopping.js?v=tips2';
-import { Audio } from './audio.js?v=tips2';
-import { Game, LEVELS } from './game.js?v=tips2';
-import { Input } from './input.js?v=tips2';
-import { Cam } from './camera.js?v=tips2';
-import { HUD } from './hud.js?v=tips2';
-import { UI } from './ui.js?v=tips2';
-import { makeContactShadow } from './shadows.js?v=tips2';
-import { stepDoors } from './stores.js?v=tips2';
+import { C } from './core.js?v=glass3';
+import { buildTextures, TX } from './textures.js?v=glass3';
+import { flushStatics, mats } from './terrain.js?v=glass3';
+import { FX } from './fx.js?v=glass3';
+import { Props } from './props.js?v=glass3';
+import { Shopping } from './shopping.js?v=glass3';
+import { Audio } from './audio.js?v=glass3';
+import { Game, LEVELS } from './game.js?v=glass3';
+import { Input } from './input.js?v=glass3';
+import { Cam } from './camera.js?v=glass3';
+import { HUD } from './hud.js?v=glass3';
+import { UI } from './ui.js?v=glass3';
+import { makeContactShadow } from './shadows.js?v=glass3';
+import { stepDoors } from './stores.js?v=glass3';
 
 window.trolleyArrived = true; // (for the page: everything the game needs has come; see index.html)
 const T = C.T, $ = id => document.getElementById(id);

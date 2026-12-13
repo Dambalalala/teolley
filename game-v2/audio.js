@@ -1,5 +1,5 @@
-import { C } from './core.js?v=tips2';
-import { clamp } from './util.js?v=tips2';
+import { C } from './core.js?v=glass3';
+import { clamp } from './util.js?v=glass3';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -292,6 +292,26 @@ function popLead(a, f, t, dur, bus, vol) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.setValueAtTime(vol * 0.8, t + Math.max(0.02, dur - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(lp); lp.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
 }
+// an electric organ, the kind Philip Glass's ensemble played: no attack to speak of, held for as long as the key is down
+// and gone the moment it's let go. A square wave and the octave over it, a little filtered.
+function organ(a, f, t, dur, bus, vol, att = 0.006) {
+  const A = a.ctx, o = A.createOscillator(), o2 = A.createOscillator(), up = A.createGain(), lp = A.createBiquadFilter(), g = A.createGain();
+  o.type = 'square'; o.frequency.value = f; o2.type = 'square'; o2.frequency.value = f * 2; up.gain.value = 0.3;
+  lp.type = 'lowpass'; lp.frequency.value = Math.min(5000, 1200 + f * 3); lp.Q.value = 0.5;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att);
+  g.gain.setValueAtTime(vol, t + Math.max(2 * att, dur - 0.025)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(lp); o2.connect(up); up.connect(lp); lp.connect(g); g.connect(bus); o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+}
+// Minimalism: four chords round and round (A minor, F, D minor, E), two bars each, the organ going up and down each in
+// eighths; and every time round, the shape it goes in changes (four and four; three, three and two; up to the octave;
+// up to the top and back), which is how Philip Glass made a few notes go a long way. (MIDI note numbers)
+const GLASS = {
+  chords: [[57, 60, 64, 69, 72, 76], [57, 60, 64, 65, 69, 72], [57, 60, 62, 65, 69, 72], [56, 59, 64, 68, 71, 76]],
+  bass: [45, 41, 38, 40],
+  shapes: [[0, 1, 2, 1, 0, 1, 2, 1], [0, 1, 2, 0, 1, 2, 0, 1], [0, 1, 2, 3, 0, 1, 2, 3], [0, 1, 2, 3, 4, 3, 2, 1]],
+  groups: [[0, 4], [0, 3, 6], [0, 4], [0, 5]], // (where each shape's groups start: played a touch harder)
+  tune: [76, 72, 77, 76, 74, 77, 80, 83], // the fiddle's: one long note a bar
+};
 const TUNE_KEY = 'trolley-tune'; // (the song last put on, so the next visit doesn't open with it)
 const MUSIC = 0.5; // the music's level, all told
 const BIRDS = 0.25; // the birdsong's: under the music, heard best at the top of the hill, before the trolley gets going
@@ -350,6 +370,21 @@ export const TUNES = {
       if (q % 3 === 0 || q % 3 === 2) a.drum('brush', t, L[2], q % 6 === 3 ? 1.5 : 0.8); if (q === 0 || q === 6) a.drum('kick', t, L[2], 0.45);
       if (q === 5 || q === 11) for (const c of ch) a.note(mtof(c + 12), t, spb * 0.8, 'stab', L[4], 0.03);
       if (q % 3 === 0) a.drum('hat', t, L[4], 0.7);
+    },
+  },
+  // Minimalism, after Philip Glass's operas: the organ going round the chords in eighths, its pattern changing shape each
+  // time round, and its pedal under it; then a reed in threes against the organ's twos; a fiddle holding long notes over
+  // the top; and flat out, the organ doubled an octave up, twice as fast.
+  glass: {
+    bpm: I => 138 + 30 * I, div: 2, len: 256,
+    levels: I => [0.95 - I * 0.25, 0.45 + clamp(I * 3, 0, 1) * 0.5, clamp((I - 0.2) * 3, 0, 1) * 0.9, clamp((I - 0.45) * 3, 0, 1) * 0.85, clamp((I - 0.72) * 4, 0, 1) * 0.7].map(v => v * 0.8), // (an organ never lets up, so a little down, to sit as loud as the others)
+    play(a, st, t, I, spb, L) {
+      const pass = st >> 6, bar = (st >> 3) & 7, s = st & 7, c = bar >> 1, ch = GLASS.chords[c], shape = GLASS.shapes[pass];
+      organ(a, mtof(ch[shape[s]]), t, spb * 0.92, L[0], GLASS.groups[pass].includes(s) ? 0.03 : 0.022);
+      if (s === 0 && bar % 2 === 0) organ(a, mtof(GLASS.bass[c]), t, spb * 16 + 0.04, L[1], 0.05, 0.03); // (the pedal: held through both bars of its chord, into the next)
+      if (s % 2 === 0) for (let k = 0; k < 3; k++) a.voice('clarinet', mtof(ch[(s / 2 + k) % 4] + 12), t + k * spb * 2 / 3, spb * 0.6, L[2], 0.02);
+      if (s === 0) a.voice('fiddle', mtof(GLASS.tune[bar]), t, spb * 7.6, L[3], 0.026);
+      if (I > 0.6) for (const h of [0, 1]) organ(a, mtof(ch[shape[(2 * s + h) % 8]] + 12), t + h * spb / 2, spb * 0.45, L[4], 0.012);
     },
   },
   // 6/8, two eight-bar parts each played twice; it speeds up as you do
