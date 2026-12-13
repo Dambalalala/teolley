@@ -1,6 +1,6 @@
-import { C } from './core.js?v=veil3';
-import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=veil3';
-import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=veil3';
+import { C } from './core.js?v=ra2';
+import { clamp, sstep, Batch, frame, bx, cy } from './util.js?v=ra2';
+import { W, roadAt, prof, sb, chunkOf, staticBox, staticMeshCol, TOP, botToWorld, botH } from './world.js?v=ra2';
 const T = C.T;
 
 // ---------------- speed bump in the Harrisons car park ----------------

@@ -1,5 +1,5 @@
-import { C } from './core.js?v=veil3';
-import { rng } from './util.js?v=veil3';
+import { C } from './core.js?v=ra2';
+import { rng } from './util.js?v=ra2';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.

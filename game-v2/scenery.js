@@ -1,11 +1,11 @@
-import { C } from './core.js?v=veil3';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=veil3';
+import { C } from './core.js?v=ra2';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=ra2';
 const DECOR = new Baker();
-import { addRamp, signPost } from './course.js?v=veil3';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=veil3';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=veil3';
-import { makeTrolley, makeCar } from './models.js?v=veil3';
-import { harrisons, spendwells } from './stores.js?v=veil3';
+import { addRamp, signPost } from './course.js?v=ra2';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=ra2';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=ra2';
+import { makeTrolley, makeCar } from './models.js?v=ra2';
+import { harrisons, spendwells } from './stores.js?v=ra2';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -701,13 +701,9 @@ function roundabout(scene) {
   const dcol = new Float32Array(domeG.attributes.position.count * 3).fill(1); domeG.setAttribute('color', new T.BufferAttribute(dcol, 3));
   const dome = new T.Mesh(domeG, mats().grass); dome.receiveShadow = true; scene.add(dome);
   staticMeshCol(domeG, { kind: 'ground', name: 'ROUNDABOUT' }, { friction: 0.7, rest: 0.05 });
-  // Bedding, as the council plants it: a ring of red, one of yellow inside it, in blocks, and white round the top.
+  // flower bed and chevrons
   const L = sb('ra', 'lam'), r = rng(3);
-  const ring = (rr, step, colours, block = 1) => {
-    const n = Math.round(TAU * rr / step);
-    for (let k = 0; k < n; k++) { const a = k / n * TAU, x = c.x + Math.cos(a) * rr, z = c.z + Math.sin(a) * rr, h = W.groundY(x, z) + domeH(rr); L.add(GEO.ico, M(x, h + 0.05, z, r(), r(), 0, 0.17, 0.12, 0.17), colours[Math.floor(k / block) % colours.length]); }
-  };
-  ring(5.25, 0.38, [0xc8262a, 0xd8302a]); ring(4.75, 0.4, [0xf2c21a, 0xf2a81a], 3); ring(1.35, 0.4, [0xf2f2ee]);
+  for (let k = 0; k < 40; k++) { const a = r() * TAU, rr = 1.2 + r() * 2.2, x = c.x + Math.cos(a) * rr, z = c.z + Math.sin(a) * rr, h = W.groundY(x, z) + domeH(rr) - 0.04; L.add(GEO.ico, M(x, h + 0.08, z, 0, 0, 0, 0.18, 0.14, 0.18), pick(r, [0xd2486a, 0xf2c94a, 0x8a5ad2, 0xf2f2f2, 0xe8602a])); }
   // chevrons stand either side of the straight-over line, so the mound works as a kicker
   const chev = chevron(), fx = Math.sin(c.th), fz = -Math.cos(c.th), rx = Math.cos(c.th), rz = Math.sin(c.th), rr2 = R0 - 1.1, ca = Math.cos(0.75), sa = Math.sin(0.75);
   for (const [side, back, yaw] of [[1, -1, Math.PI - c.th], [-1, 1, -c.th]]) {
@@ -1147,10 +1143,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=veil3', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=veil3', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=ra2', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=ra2', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=veil3', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=ra2', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

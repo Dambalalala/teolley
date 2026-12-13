@@ -1,4 +1,4 @@
-import { C } from './core.js?v=veil3';
+import { C } from './core.js?v=ra2';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

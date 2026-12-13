@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=veil3';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=veil3';
-import { TX } from './textures.js?v=veil3';
+import { C, G, ig, ALL } from './core.js?v=ra2';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=ra2';
+import { TX } from './textures.js?v=ra2';
 
 const T = C.T;
 

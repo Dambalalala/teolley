@@ -1,19 +1,19 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=veil3';
-import { buildTextures, TX } from './textures.js?v=veil3';
-import { flushStatics, mats } from './terrain.js?v=veil3';
-import { FX } from './fx.js?v=veil3';
-import { Props } from './props.js?v=veil3';
-import { Shopping } from './shopping.js?v=veil3';
-import { Audio } from './audio.js?v=veil3';
-import { Game, LEVELS } from './game.js?v=veil3';
-import { Input } from './input.js?v=veil3';
-import { Cam } from './camera.js?v=veil3';
-import { HUD } from './hud.js?v=veil3';
-import { UI } from './ui.js?v=veil3';
-import { Select } from './select.js?v=veil3';
-import { makeContactShadow } from './shadows.js?v=veil3';
-import { stepDoors } from './stores.js?v=veil3';
+import { C } from './core.js?v=ra2';
+import { buildTextures, TX } from './textures.js?v=ra2';
+import { flushStatics, mats } from './terrain.js?v=ra2';
+import { FX } from './fx.js?v=ra2';
+import { Props } from './props.js?v=ra2';
+import { Shopping } from './shopping.js?v=ra2';
+import { Audio } from './audio.js?v=ra2';
+import { Game, LEVELS } from './game.js?v=ra2';
+import { Input } from './input.js?v=ra2';
+import { Cam } from './camera.js?v=ra2';
+import { HUD } from './hud.js?v=ra2';
+import { UI } from './ui.js?v=ra2';
+import { Select } from './select.js?v=ra2';
+import { makeContactShadow } from './shadows.js?v=ra2';
+import { stepDoors } from './stores.js?v=ra2';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
