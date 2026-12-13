@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=menus3';
-import { buildTextures, TX } from './textures.js?v=menus3';
-import { flushStatics, mats } from './terrain.js?v=menus3';
-import { FX } from './fx.js?v=menus3';
-import { Props } from './props.js?v=menus3';
-import { Shopping } from './shopping.js?v=menus3';
-import { Audio } from './audio.js?v=menus3';
-import { Game, LEVELS } from './game.js?v=menus3';
-import { Input } from './input.js?v=menus3';
-import { Cam } from './camera.js?v=menus3';
-import { HUD } from './hud.js?v=menus3';
-import { UI } from './ui.js?v=menus3';
-import { Select } from './select.js?v=menus3';
-import { makeContactShadow } from './shadows.js?v=menus3';
+import { C } from './core.js?v=walls1';
+import { buildTextures, TX } from './textures.js?v=walls1';
+import { flushStatics, mats } from './terrain.js?v=walls1';
+import { FX } from './fx.js?v=walls1';
+import { Props } from './props.js?v=walls1';
+import { Shopping } from './shopping.js?v=walls1';
+import { Audio } from './audio.js?v=walls1';
+import { Game, LEVELS } from './game.js?v=walls1';
+import { Input } from './input.js?v=walls1';
+import { Cam } from './camera.js?v=walls1';
+import { HUD } from './hud.js?v=walls1';
+import { UI } from './ui.js?v=walls1';
+import { Select } from './select.js?v=walls1';
+import { makeContactShadow } from './shadows.js?v=walls1';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -25,11 +25,12 @@ async function boot() {
   try { await RAPIER.init(); } catch (e) { return fail('The physics engine could not start in this browser. Reload to try again.'); }
   await fonts;
   C.RAPIER = RAPIER;
-  // renderer: low-res, no AA, vertex-lit materials: a lost PS2 game
+  // renderer: low-res, vertex-lit materials: a lost PS2 game. (Edges are smoothed, multisampled: without it every thin
+  // thing, a gate bar or a window frame, sparkles and flickers as it goes by.)
   const canvas = $('gl');
   const touchy = matchMedia('(pointer: coarse)').matches;
   C.touch = touchy; document.body.classList.toggle('touch', touchy);
-  const options = { alpha: false, antialias: false, depth: true, stencil: true, powerPreference: touchy ? 'default' : 'high-performance' };
+  const options = { alpha: false, antialias: true, depth: true, stencil: true, powerPreference: touchy ? 'default' : 'high-performance' };
   const context = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
   if (!context) return fail('Trolley needs WebGL. Try opening it in an up-to-date browser with hardware acceleration enabled.');
   const renderer = C.renderer = new T.WebGLRenderer({ canvas, context, ...options });
@@ -162,7 +163,9 @@ async function boot() {
     // light; from the roundabout on, everything to the bottom is drawn at once, rather than arriving bit by bit on
     // the way down to Spendwells.
     const W = C.world, pastRoundabout = W && W.raZ !== undefined && camera.position.z < W.raZ - 30; // (from its far side, where the view swings round to the hill below)
-    const range = C.viewRange || (touchy ? (pastRoundabout ? 520 : 290) : 700);
+    // (a phone that is keeping up draws 520 m everywhere, so nothing arrives late on the way down; one that has had to
+    // drop its resolution keeps the top half of the hill lighter, as before)
+    const range = C.viewRange || (touchy ? (pastRoundabout || quality >= 0.94 ? 520 : 290) : 700);
     for (const { object, bounds } of staticBounds) {
       offset.subVectors(bounds.center, camera.position);
       object.visible = offset.lengthSq() < (55 + bounds.radius) ** 2 ||

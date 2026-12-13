@@ -1,5 +1,5 @@
 // The game's side of the scoreboard. (The server is in /leaderboard, and so are the rules for names, shared by both.)
-import { cleanName, nameProblem } from '../leaderboard/names.js?v=menus3';
+import { cleanName, nameProblem } from '../leaderboard/names.js?v=walls1';
 export { cleanName, nameProblem };
 
 // Where the scoreboard lives.

@@ -1,6 +1,6 @@
-import { C } from './core.js?v=menus3';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=menus3';
-import { TX, labelTex, signTex } from './textures.js?v=menus3';
+import { C } from './core.js?v=walls1';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=walls1';
+import { TX, labelTex, signTex } from './textures.js?v=walls1';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -219,7 +219,8 @@ export function makeBarrier() {
 }
 export function makePicket(w = 2.4, h = 0.9) {
   const B = new Batch();
-  for (let x = -w / 2 + 0.06; x < w / 2; x += 0.14) { B.add(GEO.box, M(x, 0, 0, 0, 0, 0, 0.08, h, 0.02), 0xf4f2ea); B.add(GEO.box, M(x, h / 2 + 0.03, 0, 0, Math.PI / 4, 0, 0.056, 0.056, 0.02), 0xf4f2ea); }
+  // (wide pickets with narrow gaps: thin ones with wide gaps shimmer badly at a distance)
+  for (let x = -w / 2 + 0.06; x < w / 2; x += 0.135) { B.add(GEO.box, M(x, 0, 0, 0, 0, 0, 0.1, h, 0.025), 0xf4f2ea); B.add(GEO.box, M(x, h / 2 + 0.03, 0, 0, Math.PI / 4, 0, 0.07, 0.07, 0.025), 0xf4f2ea); }
   B.add(GEO.box, M(0, h * 0.25, 0.02, 0, 0, 0, w, 0.06, 0.02), 0xe8e6de); B.add(GEO.box, M(0, -h * 0.25, 0.02, 0, 0, 0, w, 0.06, 0.02), 0xe8e6de);
   const m = new T.Mesh(B.geometry(), lam()); m.castShadow = true; return m;
 }
