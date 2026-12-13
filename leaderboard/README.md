@@ -11,12 +11,14 @@ To start a fresh board, change `BOARD` in `worker.mjs`. The old scores stay in t
 
 ## Putting it on Cloudflare (once)
 
-1. Sign up at dash.cloudflare.com (free).
-2. Workers & Pages → Create → Import a repository → connect GitHub → pick `Dambalalala/teolley`.
-3. Project name `trolley-scoreboard`. Under Advanced settings, set the path (root directory) to `leaderboard`. Deploy.
+1. Sign up at dash.cloudflare.com (the free plan).
+2. Workers & Pages → Create application → GitHub. Let Cloudflare see the `teolley` repository.
+3. Pick `Dambalalala/teolley`. Project name: `trolley-scoreboard` (it has to match `wrangler.jsonc`).
+   Under Advanced settings, set the path to `leaderboard`. Leave the commands as they are. Save and Deploy.
 
-The first deploy makes the database. After that, every push to `main` deploys it again. Then set `ENDPOINT` in
-`game-v2/leaderboard.js` to the new `https://trolley-scoreboard.<your-subdomain>.workers.dev/v1/scores` address.
+The first deploy makes the database (if it doesn't, make a D1 database called `trolley-scoreboard` in the dashboard
+and deploy again). After that every push to `main` deploys it. Then point `ENDPOINT` in `game-v2/leaderboard.js` at
+`https://trolley-scoreboard.<your-subdomain>.workers.dev/v1/scores`.
 
 ## Trying it locally
 
