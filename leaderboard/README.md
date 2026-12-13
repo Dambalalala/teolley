@@ -1,6 +1,7 @@
 # TROLLEY scoreboard
 
-A Cloudflare Worker with one D1 database. The game (on GitHub Pages) asks it for the top five and sends it returned runs.
+A Cloudflare Worker with one D1 database. The game (on GitHub Pages) asks it for the top five (ten on a big screen),
+and sends it a run when the player presses POST on the receipt.
 
 - `worker.mjs` – the server. Its tables are made the first time it runs, so a new database needs nothing doing to it.
 - `names.js` – the rules for a name (length, letters, rude words). The game uses the same file.

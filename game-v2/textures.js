@@ -1,5 +1,5 @@
-import { C } from './core.js?v=coin4';
-import { rng } from './util.js?v=coin4';
+import { C } from './core.js?v=sb2';
+import { rng } from './util.js?v=sb2';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.

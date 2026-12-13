@@ -1,6 +1,6 @@
 // The game's side of the high scores. (The server is in /leaderboard, and so are the rules for names, shared by both.)
-import { NAME_MAX, cleanName, nameProblem } from '../leaderboard/names.js?v=coin4';
-export { NAME_MAX, cleanName, nameProblem };
+import { NAME_MAX, cleanName, nameKey, nameProblem } from '../leaderboard/names.js?v=sb2';
+export { NAME_MAX, cleanName, nameKey, nameProblem };
 
 // Where the high scores live: Dan's own Cloudflare account, deployed from /leaderboard in this repository.
 const ENDPOINT = 'https://trolley-scoreboard.tide8edit.workers.dev/v1/scores';
@@ -33,12 +33,12 @@ export function runId() {
 }
 
 const SAYS = { invalid_name: 'Pick another name.', invalid_score: "This score can't go up.", slow_down: 'Too many at once. Try again in a minute.' };
-// The high scores (the top few, and the player's own place if further down), after posting a run if one is given.
+// The high scores: the top few, or, after posting a run (if one is given), the top few and the player's own place if
+// further down.
 // If that fails the error's message is what to tell the player, and its code says which kind of failure it was.
 export async function getBoard(player, run, top = 5) {
   const url = new URL(ENDPOINT), headers = {};
   if (player?.key) headers.Authorization = 'Bearer ' + player.key;
-  if (player?.name && !run) url.searchParams.set('username', player.name);
   if (top !== 5) url.searchParams.set('top', top);
   if (run) headers['Content-Type'] = 'application/json';
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);

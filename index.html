@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#7ea8d9">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=coin4">
+<link rel="modulepreload" href="game-v2/main.js?v=sb2">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -192,6 +192,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <canvas id="gl" tabindex="-1" aria-label="Trolley 3D view"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 
+<!-- the start: a pound coin for the trolley's lock, and nothing else -->
+<div id="start" class="menu hidden" role="dialog" aria-modal="true" aria-label="Trolley">
+  <div class="mOpts"><button id="bStart" class="opt coin" aria-label="Start"><span class="turn" aria-hidden="true"><span class="face">START</span><span class="face back">START</span></span></button></div>
+</div>
+
 <!-- the end of a run: its receipt, the high scores on it and a place for a name to put the score up under, and START -->
 <div id="end" class="menu hidden" role="dialog" aria-modal="true" aria-label="High scores">
   <div class="mBoard"><div class="receipt" id="receipt" aria-live="polite"></div></div>
@@ -221,6 +226,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=coin4"></script>
+<script type="module" src="game-v2/main.js?v=sb2"></script>
 </body>
 </html>

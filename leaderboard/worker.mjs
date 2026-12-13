@@ -1,8 +1,9 @@
 // The TROLLEY scoreboard: a Cloudflare Worker with one D1 database (the DB binding).
 //
-//   GET  /v1/scores?username=Dan   the top five (or ?top=10: up to ten), and Dan's place if he is further down
-//   POST /v1/scores                one returned run: { username, score, seconds, runId }, with the player's own key as
-//                                  "Authorization: Bearer <64 hex>" (made up by the game, kept in the browser)
+//   GET  /v1/scores          the top five (or ?top=10: up to ten). The same for everyone, so it costs next to nothing.
+//   POST /v1/scores          one returned run: { username, score, seconds, runId }, with the player's own key as
+//                            "Authorization: Bearer <64 hex>" (made up by the game, kept in the browser). The answer is
+//                            the top few again (?top= as for GET), and the name's place if it is further down.
 //
 // Names are shared, like the initials on an arcade machine: the board shows the best score for each name, whoever
 // played it. A run is only taken from the game's own page, at most every few seconds from one player or one
@@ -51,7 +52,8 @@ function json(data, status = 200) {
   return Response.json(data, { status, headers: { ...CORS, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
 
-// The top few, and the given name's place if it isn't among them. (Hidden names are left out of both.)
+// The top few, and the given name's place if it isn't among them. (Hidden names are left out of both.) Counting the
+// names ahead stops at ten thousand: past that a place is "10,000", and the database is never asked to read more.
 async function rankings(db, key, top = TOP) {
   const skip = hiddenKeys.length ? ` AND name_key NOT IN (${hiddenKeys.map(() => '?').join(', ')})` : '';
   const { results } = await db.prepare(`SELECT name, name_key, score FROM bests WHERE board = ?${skip} ORDER BY score DESC, at LIMIT ${top}`)
@@ -60,7 +62,7 @@ async function rankings(db, key, top = TOP) {
   if (key && !hiddenKeys.includes(key) && !entries.some(row => row.yours)) {
     const mine = await db.prepare('SELECT name, score, at FROM bests WHERE board = ? AND name_key = ?').bind(BOARD, key).first();
     if (mine) {
-      const ahead = await db.prepare(`SELECT COUNT(*) AS n FROM bests WHERE board = ? AND (score > ? OR (score = ? AND at < ?))${skip}`)
+      const ahead = await db.prepare(`SELECT COUNT(*) AS n FROM (SELECT 1 FROM bests WHERE board = ? AND (score > ? OR (score = ? AND at < ?))${skip} LIMIT 9999)`)
         .bind(BOARD, mine.score, mine.score, mine.at, ...hiddenKeys).first();
       entries.push({ rank: ahead.n + 1, username: mine.name, score: mine.score, yours: true });
     }
@@ -75,7 +77,7 @@ async function readBody(request) {
   try { return JSON.parse(text); } catch { return null; }
 }
 
-async function post(request, env, salt) {
+async function post(request, env, salt, top) {
   if (request.headers.get('Origin') !== ORIGIN) return json({ error: 'origin' }, 403);
   const key = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
   if (!key || !KEY.test(key)) return json({ error: 'profile_required' }, 401);
@@ -107,7 +109,7 @@ async function post(request, env, salt) {
     // (now and then, forget runs more than a month old: they are only kept to stop repeats and floods)
     if (Math.random() < 0.02) await db.prepare('DELETE FROM runs WHERE at < ?').bind(now - 30 * 86_400_000).run();
   }
-  return json({ entries: await rankings(db, nameKey(name)) });
+  return json({ entries: await rankings(db, nameKey(name), top) });
 }
 
 export default {
@@ -121,11 +123,9 @@ export default {
     }
     try {
       const salt = await setup(env.DB);
-      if (request.method === 'GET') {
-        const name = cleanName(searchParams.get('username')), top = Math.min(MOST, Math.max(1, parseInt(searchParams.get('top'), 10) || TOP));
-        return json({ entries: await rankings(env.DB, nameProblem(name) ? null : nameKey(name), top) });
-      }
-      if (request.method === 'POST') return await post(request, env, salt);
+      const top = Math.min(MOST, Math.max(1, parseInt(searchParams.get('top'), 10) || TOP));
+      if (request.method === 'GET') return json({ entries: await rankings(env.DB, null, top) });
+      if (request.method === 'POST') return await post(request, env, salt, top);
       return json({ error: 'method' }, 405);
     } catch (error) {
       console.error(error);

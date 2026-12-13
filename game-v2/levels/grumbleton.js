@@ -13,7 +13,7 @@ export const grumbleton = {
   light: LIGHT,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=coin4'), import('../scenery.js?v=coin4'), import('../extras.js?v=coin4'),
+      import('../world.js?v=sb2'), import('../scenery.js?v=sb2'), import('../extras.js?v=sb2'),
     ]);
     return {
       build(scene) {

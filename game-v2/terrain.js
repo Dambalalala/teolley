@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=coin4';
-import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=coin4';
-import { TX } from './textures.js?v=coin4';
+import { C, G, ig, ALL } from './core.js?v=sb2';
+import { Batch, clamp, rng, M, GEO, TAU } from './util.js?v=sb2';
+import { TX } from './textures.js?v=sb2';
 
 const T = C.T;
 

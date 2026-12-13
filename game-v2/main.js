@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=coin4';
-import { buildTextures, TX } from './textures.js?v=coin4';
-import { flushStatics, mats } from './terrain.js?v=coin4';
-import { FX } from './fx.js?v=coin4';
-import { Props } from './props.js?v=coin4';
-import { Shopping } from './shopping.js?v=coin4';
-import { Audio } from './audio.js?v=coin4';
-import { Game, LEVELS } from './game.js?v=coin4';
-import { Input } from './input.js?v=coin4';
-import { Cam } from './camera.js?v=coin4';
-import { HUD } from './hud.js?v=coin4';
-import { UI } from './ui.js?v=coin4';
-import { makeContactShadow } from './shadows.js?v=coin4';
-import { stepDoors } from './stores.js?v=coin4';
+import { C } from './core.js?v=sb2';
+import { buildTextures, TX } from './textures.js?v=sb2';
+import { flushStatics, mats } from './terrain.js?v=sb2';
+import { FX } from './fx.js?v=sb2';
+import { Props } from './props.js?v=sb2';
+import { Shopping } from './shopping.js?v=sb2';
+import { Audio } from './audio.js?v=sb2';
+import { Game, LEVELS } from './game.js?v=sb2';
+import { Input } from './input.js?v=sb2';
+import { Cam } from './camera.js?v=sb2';
+import { HUD } from './hud.js?v=sb2';
+import { UI } from './ui.js?v=sb2';
+import { makeContactShadow } from './shadows.js?v=sb2';
+import { stepDoors } from './stores.js?v=sb2';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -221,22 +221,18 @@ async function boot() {
     if (pace(now)) return;
     try { frame(now); troubles = 0; } catch (e) { trouble(e); }
   }
-  // A steady pace. Screens that refresh 120 times a second ask for a frame every 8 ms, and a phone that can only
-  // sometimes manage that gives an uneven picture, which looks worse than a steady 60. So the time between the
-  // screen's calls is watched, and if too many frames in a run are arriving late, every other call is passed up
-  // for the rest of the visit. (true: pass this one up)
-  const tempo = { last: 0, period: 16.7, n: 0, late: 0, bad: 0, half: false, ran: 0 };
+  // A steady pace. A screen that refreshes 120 times a second asks for a frame every 8 ms, and a phone that can only
+  // sometimes manage that gives an uneven, juddery picture, which looks worse than a steady 60. So on any screen much
+  // faster than 60, every other call is passed up (by the clock, not by counting, as a slow frame has already cost a
+  // call), and the game goes at an even 60. (true: pass this one up)
+  const tempo = { last: 0, period: 16.7, ran: 0 };
   function pace(now) {
     const gap = tempo.last ? now - tempo.last : 0; tempo.last = now;
-    if (tempo.half) { if (now - tempo.ran < tempo.period * 1.5) return true; tempo.ran = now; return false; } // (by the clock, not by counting: a slow frame has already cost a call)
-    const game = C.game;
-    if (!gap || gap > 250 || !game || game.state !== 'run' || game.paused || document.hidden) { tempo.n = tempo.late = 0; return false; }
-    // the screen's own beat is the shortest gap that keeps turning up
-    if (gap < tempo.period) tempo.period += (gap - tempo.period) * 0.2; else if (gap < tempo.period * 1.25) tempo.period += (gap - tempo.period) * 0.02;
-    if (tempo.period > 10.5) { tempo.n = tempo.late = 0; return false; } // an ordinary screen: nothing to decide
-    tempo.n++; if (gap > tempo.period * 1.6) tempo.late++;
-    if (tempo.n >= 240) { tempo.bad = tempo.late > 14 ? tempo.bad + 1 : 0; tempo.n = tempo.late = 0; if (tempo.bad >= 2) tempo.half = true; }
-    return false;
+    // (the screen's own rate: quick to come down to a shorter gap, slow to go back up after a long one)
+    if (gap > 0 && gap < 250) tempo.period += (gap - tempo.period) * (gap < tempo.period ? 0.2 : gap < tempo.period * 1.25 ? 0.02 : 0);
+    if (tempo.period > 10.5) return false;
+    if (now - tempo.ran < tempo.period * 1.5) return true;
+    tempo.ran = now; return false;
   }
   function frame(now) {
     const elapsed = last ? (now - last) / 1000 : 0; last = now;
@@ -249,12 +245,9 @@ async function boot() {
       C.pace.frames++; C.pace.time += elapsed; if (elapsed > 0.034) C.pace.slow++; // (shown on the pause screen: frames a second this run)
       frameTime += (Math.min(70, elapsed * 1000) - frameTime) * Math.min(1, dt * 3);
       qualityTime += dt;
-      if (qualityTime >= 4) {
-        let next = quality;
-        if (frameTime > 24) next = Math.max(0.68, quality - 0.12);
-        else if (frameTime < 17.5 && qualityTime >= 10) next = Math.min(1, quality + 0.06);
-        if (next !== quality) { quality = next; qualityTime = 0; scheduleResize(); }
-      }
+      // (fewer pixels a step at a time, if frames come slower than a steady 60 for some seconds; never more again,
+      // as going back up and down by turns is a jolt each time on a phone close to the line)
+      if (qualityTime >= 4 && frameTime > 20 && quality > 0.68) { quality = Math.max(0.68, quality - 0.12); qualityTime = 0; scheduleResize(); }
     } else { qualityTime = 0; frameTime = 16.7; }
     if (!skipRender && scene && game.state !== 'loading') {
       if (C.ui.backdrop()) { menuDt += dt; if ((odd = !odd) || dirty) { renderMenu(menuDt); menuDt = 0; dirty = false; } }
@@ -391,7 +384,7 @@ async function boot() {
   // sound can only start once the page has been touched or a key pressed: the first touch or key starts it
   // (sound may only start on a user's gesture; on a phone a touch counts only as it lifts, so those are listened for too)
   for (const type of ['pointerdown', 'pointerup', 'keydown', 'touchstart', 'touchend']) addEventListener(type, () => C.audio.init(), { capture: true, passive: true });
-  C.booting = C.loadLevel('grumbleton');
+  C.booting = C.loadLevel('grumbleton').then(() => C.ui.begin());
   // Expose automation tools only when explicitly enabled.
   if (!new URLSearchParams(window.location.search).has('debug')) return;
   window.__trolley = {
