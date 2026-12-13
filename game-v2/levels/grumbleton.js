@@ -11,13 +11,13 @@ export const grumbleton = {
     { id: 'lollipop', label: 'Hit the lollipop lady', short: 'LOLLIPOP LADY', pts: 700, quiet: true },
     { id: 'combo', label: 'Score 15,000 in one combo', short: 'BIG COMBO', pts: 1000 },
     { id: 'aisle', label: 'Find something from the middle aisle', short: 'MIDDLE AISLE', pts: 2000 },
-    { id: 'express', label: 'Express checkout: return it in under 65 seconds', short: 'EXPRESS CHECKOUT', pts: 2000 },
+    { id: 'express', label: 'Express checkout: under 65 seconds', short: 'EXPRESS CHECKOUT', pts: 2000 },
     { id: 'return', label: 'Return the trolley to Spendwells', short: 'TROLLEY RETURNED', pts: 5000 },
   ],
   light: LIGHT,
   async load() {
     const [world, scenery, extras] = await Promise.all([
-      import('../world.js?v=snd3'), import('../scenery.js?v=snd3'), import('../extras.js?v=snd3'),
+      import('../world.js?v=snd4'), import('../scenery.js?v=snd4'), import('../extras.js?v=snd4'),
     ]);
     return {
       build(scene) {
