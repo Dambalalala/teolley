@@ -1,23 +1,15 @@
-import { C } from './core.js?v=menus6';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, Baker } from './util.js?v=menus6';
+import { C } from './core.js?v=shops2';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=shops2';
 const DECOR = new Baker();
-import { addRamp, rampPower, signPost } from './course.js?v=menus6';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=menus6';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=menus6';
-import { makeTrolley, makeCar } from './models.js?v=menus6';
+import { addRamp, rampPower, signPost } from './course.js?v=shops2';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=shops2';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=shops2';
+import { makeTrolley, makeCar } from './models.js?v=shops2';
+import { harrisons, spendwells } from './stores.js?v=shops2';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
 const wp = (F, x, y, z) => { const v = new T.Vector3(x, y, z); if (F) v.applyMatrix4(F); return v; };
-// textured box with world-scaled UVs (tile metres per texture repeat)
-export function tbox(B, F, w, h, d, cx, cy, cz, color = 0xffffff, tile = 1.2, noBottom = true) {
-  const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2, t = tile;
-  B.quad(tp(F, x0, y0, z1), tp(F, x1, y0, z1), tp(F, x1, y1, z1), tp(F, x0, y1, z1), color, [x0 / t, y0 / t, x1 / t, y1 / t]);
-  B.quad(tp(F, x1, y0, z0), tp(F, x0, y0, z0), tp(F, x0, y1, z0), tp(F, x1, y1, z0), color, [x1 / t, y0 / t, x0 / t, y1 / t]);
-  B.quad(tp(F, x0, y0, z0), tp(F, x0, y0, z1), tp(F, x0, y1, z1), tp(F, x0, y1, z0), color, [z0 / t, y0 / t, z1 / t, y1 / t]);
-  B.quad(tp(F, x1, y0, z1), tp(F, x1, y0, z0), tp(F, x1, y1, z0), tp(F, x1, y1, z1), color, [z1 / t, y0 / t, z0 / t, y1 / t]);
-  B.quad(tp(F, x0, y1, z1), tp(F, x1, y1, z1), tp(F, x1, y1, z0), tp(F, x0, y1, z0), color, [x0 / t, z1 / t, x1 / t, z0 / t]);
-}
 // box collider in a frame
 function colBox(F, yaw, w, h, d, cx, cy, cz, info, opts) { const c = wp(F, cx, cy, cz); return staticBox(c.x, c.y, c.z, w / 2, h / 2, d / 2, yaw, info, 0, 0, opts); }
 // a patch of paint on the road, between two distances along it and two across it (its corners go round so that it faces up)
@@ -793,16 +785,8 @@ function busShelter(scene, at, yaw, chunk) {
 // ---------------- the top: Harrisons ----------------
 // (a Spendwells trolley has been left in its car park, as they are: you take it home, down the hill)
 function topScenery(scene) {
-  const y = TOP.y, L = sb('top', 'lam'), G = sb('top', 'glass');
-  // store
-  const sF = frame(0, y, 74, 0);
-  tbox(sb('top', 'render'), sF, 64, 9, 24, 0, 4.5, 0, 0xf2efe6, 1.5);
-  bx(L, sF, 64.4, 1.8, 0.4, 0, 8.0, -12.2, 0x0c5a37); bx(L, sF, 64.4, 0.5, 0.42, 0, 9.3, -12.2, 0xffd21f);
-  G.quad(tp(sF, 10, 0, -12.05), tp(sF, -10, 0, -12.05), tp(sF, -10, 4.2, -12.05), tp(sF, 10, 4.2, -12.05), 0xffffff, [0, 0, 8, 1.6]);
-  bx(L, sF, 22, 0.3, 4, 0, 4.6, -14, 0xd8d4c8); for (const sx of [-10.5, 10.5]) cy(L, sF, 0.12, 4.5, sx, 2.25, -15.8, 0xf2f2ee, 8);
-  const fm = new T.Mesh(new T.PlaneGeometry(26, 2.6), new T.MeshBasicMaterial({ map: fascia('HARRISONS', { bg: '#0c5a37', fg: '#ffd21f', w: 512, h: 64, size: 50 }) }));
-  fm.position.set(0, y + 8.0, 74 - 12.45); fm.rotation.y = Math.PI; scene.add(fm);
-  staticBox(0, y + 4.5, 74, 32, 4.5, 12, 0, { kind: 'house', name: 'HARRISONS' });
+  const y = TOP.y, L = sb('top', 'lam');
+  harrisons(scene, 0, y, 62); // (the shop: see stores.js)
   // trolley bay with a row of trolleys (one missing)
   const bayF = frame(-12, y, 30, Math.PI / 2);
   for (const sx of [-4, 4]) for (const sz of [-1.1, 1.1]) {
@@ -826,7 +810,7 @@ function topScenery(scene) {
   for (const [x, z] of [[-24, 10], [24, 10], [-24, 40], [24, 40], [0, 44]]) { cy(L, null, 0.1, 7, x, y + 3.5, z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, x, y + 7, z, 0x6a6e74); staticCyl(x, y + 3.5, z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); }
   // a crow on the lamp nearest the start, watching
   { const cr = new Batch(); cr.add(GEO.sph, M(0, 0, 0, 0, 0, 0, 0.12, 0.1, 0.2), 0x111114); cr.add(GEO.sph, M(0, 0.1, -0.15, 0, 0, 0, 0.07, 0.07, 0.07), 0x111114); cr.add(GEO.cone8, M(0, 0.09, -0.24, -Math.PI / 2, 0, 0, 0.025, 0.08, 0.025), 0x2a2a2a); cr.add(GEO.box, M(0, 0.02, 0.2, 0.3, 0, 0, 0.1, 0.02, 0.16), 0x111114); const crow = new T.Mesh(cr.geometry(), mats().lam); crow.position.set(0, y + 7.25, 44); crow.rotation.y = Math.PI; scene.add(crow); W.crow = crow; }
-  for (const [x, z, c] of [[16, 70, 0x2a6a3a], [18.5, 70, 0x2a4aa0], [21, 70, 0x8a8a8a]]) { L.add(GEO.sph, M(x, y + 1.1, z - 12, 0, 0, 0, 1.1, 1.2, 1.1), c); L.add(GEO.box, M(x, y + 0.4, z - 12, 0, 0, 0, 2.0, 0.8, 2.0), c); staticBox(x, y + 0.9, z - 12, 1.0, 0.9, 1.0, 0, { kind: 'wall', name: 'BOTTLE BANK' }); }
+  for (const [x, z, c] of [[16, 54.5, 0x2a6a3a], [18.5, 54.5, 0x2a4aa0], [21, 54.5, 0x8a8a8a]]) { L.add(GEO.sph, M(x, y + 1.1, z, 0, 0, 0, 1.1, 1.2, 1.1), c); L.add(GEO.box, M(x, y + 0.4, z, 0, 0, 0, 2.0, 0.8, 2.0), c); staticBox(x, y + 0.9, z, 1.0, 0.9, 1.0, 0, { kind: 'wall', name: 'BOTTLE BANK' }); }
   const r = rng(77);
   for (const [x, z, yaw] of [[-30.55, 16.5, 0], [-25.15, 16.5, 0], [28.85, 32.5, Math.PI], [18.05, 16.5, 0], [-35.95, 32.5, Math.PI], [26.15, 16.5, 0]]) {
     const car = makeCar(pick(r, ['hatch', 'estate', 'hatch']), null, Math.floor(r() * 1e6));
@@ -853,16 +837,11 @@ function topScenery(scene) {
 
 // ---------------- the bottom ----------------
 function bottomScenery(scene) {
-  const L = sb('bot', 'lam'), G = sb('bot', 'glass'), r = rng(55);
+  const L = sb('bot', 'lam'), r = rng(55);
   const BW = (lx, lf) => botToWorld(lx, lf);
   const bf = (lx, lf, yaw = 0) => { const p = BW(lx, lf); return frame(p.x, botH(lx, lf), p.z, yaw); };
-  // Spendwells, where the trolley lives
-  { const F = bf(0, 118, 0); tbox(sb("bot", "brickY"), F, 74, 10, 24, 0, 5, 0, 0xffffff, 1.2);
-    bx(L, F, 74.4, 2.2, 0.4, 0, 8.6, 12.2, 0xf26a1b); bx(L, F, 74.4, 0.4, 0.42, 0, 7.4, 12.2, 0x1d3d8f);
-    G.quad(tp(F, -12, 0, 12.06), tp(F, 12, 0, 12.06), tp(F, 12, 4.4, 12.06), tp(F, -12, 4.4, 12.06), 0xffffff, [0, 0, 10, 1.6]);
-    bx(L, F, 26, 0.35, 4.5, 0, 4.8, 14.2, 0xf26a1b); for (const sx of [-12.5, 12.5]) cy(L, F, 0.14, 4.8, sx, 2.4, 16.2, 0xf2f2ee, 8);
-    const p = BW(0, 118); staticBox(p.x, 5, p.z, 37, 5, 12, 0, { kind: 'house', name: 'SPENDWELLS' });
-    const fm = new T.Mesh(new T.PlaneGeometry(30, 2.4), new T.MeshBasicMaterial({ map: fascia('SPENDWELLS', { bg: '#f26a1b', fg: '#ffffff', w: 512, h: 64, size: 48 }) })); const fp = BW(0, 118 - 12.45); fm.position.set(fp.x, 8.6, fp.z); scene.add(fm); }
+  // Spendwells, where the trolley lives (see stores.js), and its sign at the road
+  { const p = BW(0, 109); spendwells(scene, p.x, p.z, BW(-6.5, 20.5)); }
   const tmpl = makeTrolley('dave').root;
   const returnSign = plainSign(['RETURN', 'TROLLEYS', 'HERE'], { w: 128, h: 128, bg: '#f26a1b', fg: '#fff', border: '#f26a1b' });
   W.finishes = [];
@@ -1008,7 +987,7 @@ function bottomScenery(scene) {
     bx(L, dock, 0.3, 5, 10, side * 2.8, 2.5, 0, 0x323238);
     colBox(dock, 0, 0.3, 7, 10, side * 2.8, 3.3, 0, { kind: 'wall', name: 'RAILWAY BRIDGE' });
   }
-  paint(scene, bf(19.5, 106 - 0.03), 'Mr Chad', 80, 60, 0.035, 0, 1.38, 0, 0, chadArt, '#ecebe2');
+  paint(scene, bf(20.5, 109 - 0.13), 'Mr Chad', 80, 60, 0.035, 0, 1.38, 0, 0, chadArt, '#ecebe2');
   const fence = (lx0, lf0, lx1, lf1) => { const a = BW(lx0, lf0), b = BW(lx1, lf1), len = Math.hypot(b.x - a.x, b.z - a.z), cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, yaw = Math.atan2(b.x - a.x, b.z - a.z), F = frame(cx, 0, cz, yaw); tbox(sb('bot', 'hedge'), F, 1.4, 4.35, len, 0, 2.17, 0, 0xffffff, 1.2); staticBox(cx, 2.17, cz, 0.7, 2.175, len / 2, yaw, { kind: 'hedge', name: 'HEDGE' }); };
   fence(BOT.lx0 + 1, 16, BOT.lx0 + 1, BOT.lf1 - 1); fence(BOT.lx1 - 1, 16, BOT.lx1 - 1, BOT.lf1 - 1); fence(BOT.lx0 + 1, BOT.lf1 - 1, BOT.lx1 - 1, BOT.lf1 - 1);
   const edge = (lx0, lx1) => { const a = BW(lx0, BOT.lf0 + 0.3), b = BW(lx1, BOT.lf0 + 0.3), len = Math.abs(b.x - a.x), cx = (a.x + b.x) / 2; tbox(brick, frame(cx, 0, a.z, Math.PI / 2), 0.3, 1.0, len, 0, 0.5, 0, 0xffffff); staticBox(cx, 0.5, a.z, len / 2, 0.5, 0.15, 0, { kind: 'wall', name: 'WALL' }); };
@@ -1023,7 +1002,7 @@ function placePickups() {
   { const S = SKIP, c = P(S.s + S.len / 2, S.d), g = (prof(S.s + S.len / 2 + 1, S.d) - prof(S.s + S.len / 2 - 1, S.d)) / 2, p = wp(frame(c.x, c.y, c.z, -c.th, Math.atan(g)), 0, S.h + 0.5, S.len / 2 - 0.3); add('tampons', p.x, p.y, p.z); } // over the top of the boards, at the rim of the skip
   // pineapple: on the roundabout island (placed with the island); sausage roll: off the car transporter (extras)
   // And something from the middle aisle, which is in the shop: by the doors at Harrisons, behind where you start.
-  W.pickups.push({ k: 'gnome', x: 0, y: TOP.y + 0.95, z: 59.2, reach: 1.25 });
+  W.pickups.push({ k: 'gnome', x: 0, y: TOP.y + 0.95, z: 57.1, reach: 1.25 });
 }
 
 // ---------------- pedestrians ----------------
@@ -1079,10 +1058,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=menus6', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=menus6', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=shops2', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=shops2', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=menus6', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=shops2', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

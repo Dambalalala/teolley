@@ -1,5 +1,5 @@
-import { C } from './core.js?v=menus6';
-import { rng } from './util.js?v=menus6';
+import { C } from './core.js?v=shops2';
+import { rng } from './util.js?v=shops2';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -58,6 +58,8 @@ export function buildTextures() {
   TX.brick = brick(['#8f4632', '#9c5039', '#a65b41', '#83402e', '#94503a', '#7c3a2a'], 11);
   TX.brickY = brick(['#c7a26c', '#b99563', '#d2b07a', '#bf9a66', '#a8885a'], 12);
   TX.brickB = brick(['#6b3a2e', '#7a4433', '#5c3228', '#8a5038'], 13);
+  // profiled steel cladding, as big sheds are clad: a rib every quarter of a metre (at a metre to the repeat)
+  TX.clad = ctex(64, 64, (g, w, h) => { fill(g, w, h, '#c3cad0'); for (let x = 0; x < w; x += 16) { g.fillStyle = '#dde2e6'; g.fillRect(x, 0, 4, h); g.fillStyle = '#a7afb6'; g.fillRect(x + 4, 0, 2, h); } });
   TX.render = ctex(64, 64, (g, w, h) => { fill(g, w, h, '#efe9dc'); speckle(g, w, h, 5, 700, ['#e4ddcf', '#f6f1e6', '#ddd5c6'], 1.5); });
   TX.roof = ctex(128, 128, (g, w, h) => {
     fill(g, w, h, '#3c4048'); const r = rng(21);

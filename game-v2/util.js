@@ -1,4 +1,4 @@
-import { C } from './core.js?v=menus6';
+import { C } from './core.js?v=shops2';
 const T = C.T;
 
 export const TAU = Math.PI * 2;
@@ -111,6 +111,18 @@ export class Batch {
 // helpers that add common shapes to a batch in a parent frame F (Matrix4 or null)
 export const bx = (B, F, w, h, d, x, y, z, color, rx = 0, ry = 0, rz = 0, uvs) => B.add(GEO.box, FM(F, x, y, z, rx, ry, rz, w, h, d), color, uvs);
 export const cy = (B, F, r, h, x, y, z, color, seg = 8, rx = 0, ry = 0, rz = 0, r2) => B.add(seg === 6 ? GEO.cyl6 : seg === 12 ? GEO.cyl12 : seg === 16 ? GEO.cyl16 : GEO.cyl8, FM(F, x, y, z, rx, ry, rz, r, h, r2 == null ? r : r2), color);
+// a point in a frame, as an array
+const _t = new T.Vector3();
+const tpt = (F, x, y, z) => { _t.set(x, y, z); if (F) _t.applyMatrix4(F); return [_t.x, _t.y, _t.z]; };
+// textured box with world-scaled UVs (tile: metres to one repeat of the texture)
+export function tbox(B, F, w, h, d, cx, cy, cz, color = 0xffffff, tile = 1.2) { // (no bottom: it stands on something)
+  const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2, t = tile;
+  B.quad(tpt(F, x0, y0, z1), tpt(F, x1, y0, z1), tpt(F, x1, y1, z1), tpt(F, x0, y1, z1), color, [x0 / t, y0 / t, x1 / t, y1 / t]);
+  B.quad(tpt(F, x1, y0, z0), tpt(F, x0, y0, z0), tpt(F, x0, y1, z0), tpt(F, x1, y1, z0), color, [x1 / t, y0 / t, x0 / t, y1 / t]);
+  B.quad(tpt(F, x0, y0, z0), tpt(F, x0, y0, z1), tpt(F, x0, y1, z1), tpt(F, x0, y1, z0), color, [z0 / t, y0 / t, z1 / t, y1 / t]);
+  B.quad(tpt(F, x1, y0, z1), tpt(F, x1, y0, z0), tpt(F, x1, y1, z0), tpt(F, x1, y1, z1), color, [z1 / t, y0 / t, z0 / t, y1 / t]);
+  B.quad(tpt(F, x0, y1, z1), tpt(F, x1, y1, z1), tpt(F, x1, y1, z0), tpt(F, x0, y1, z0), color, [x0 / t, z1 / t, x1 / t, z0 / t]);
+}
 // a tube between two points (radius r)
 const _a = new T.Vector3(), _b = new T.Vector3(), _d = new T.Vector3(), _up = new T.Vector3(0, 1, 0), _qq = new T.Quaternion(), _mm = new T.Matrix4();
 export function seg(B, F, a, b, r, color, sides = 6) {

@@ -1,19 +1,19 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=menus6';
-import { TAU, TURN } from './util.js?v=menus6';
-import { buildTextures, TX } from './textures.js?v=menus6';
-import { flushStatics, mats } from './terrain.js?v=menus6';
-import { FX } from './fx.js?v=menus6';
-import { Props } from './props.js?v=menus6';
-import { Shopping } from './shopping.js?v=menus6';
-import { Audio } from './audio.js?v=menus6';
-import { Game, LEVELS } from './game.js?v=menus6';
-import { Input } from './input.js?v=menus6';
-import { Cam } from './camera.js?v=menus6';
-import { HUD } from './hud.js?v=menus6';
-import { UI } from './ui.js?v=menus6';
-import { Select } from './select.js?v=menus6';
-import { makeContactShadow } from './shadows.js?v=menus6';
+import { C } from './core.js?v=shops2';
+import { TAU, TURN } from './util.js?v=shops2';
+import { buildTextures, TX } from './textures.js?v=shops2';
+import { flushStatics, mats } from './terrain.js?v=shops2';
+import { FX } from './fx.js?v=shops2';
+import { Props } from './props.js?v=shops2';
+import { Shopping } from './shopping.js?v=shops2';
+import { Audio } from './audio.js?v=shops2';
+import { Game, LEVELS } from './game.js?v=shops2';
+import { Input } from './input.js?v=shops2';
+import { Cam } from './camera.js?v=shops2';
+import { HUD } from './hud.js?v=shops2';
+import { UI } from './ui.js?v=shops2';
+import { Select } from './select.js?v=shops2';
+import { makeContactShadow } from './shadows.js?v=shops2';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -83,8 +83,8 @@ async function boot() {
     const group = new T.Group(), hemi = new T.HemisphereLight(light.sky, light.gnd, light.hemi), sun = new T.DirectionalLight(light.sunC, light.sun);
     sun.position.set(-2.5, 5, 3.5); group.add(hemi, sun, sun.target);
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    r.addColorStop(0, 'rgba(22,22,26,.34)'); r.addColorStop(0.62, 'rgba(22,22,26,.16)'); r.addColorStop(1, 'rgba(22,22,26,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-    const shadow = new T.Mesh(new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
+    r.addColorStop(0, 'rgba(22,22,26,.32)'); r.addColorStop(0.55, 'rgba(22,22,26,.14)'); r.addColorStop(1, 'rgba(22,22,26,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    const shadow = new T.Mesh(new T.PlaneGeometry(1.4, 1.4), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.004; group.add(shadow);
     group.traverse(o => o.layers.set(2)); scene.add(group);
     return { group };

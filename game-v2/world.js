@@ -1,8 +1,8 @@
-import { C } from './core.js?v=menus6';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=menus6';
-import { TX, ctex } from './textures.js?v=menus6';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=menus6';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=menus6';
+import { C } from './core.js?v=shops2';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=shops2';
+import { TX, ctex } from './textures.js?v=shops2';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=shops2';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=shops2';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -360,7 +360,7 @@ function buildBottom(scene) {
   };
   flat('road', BOT.lx0, BOT.lx1, 5, 15, 4, 0.03);
   flat('pave', BOT.lx0, BOT.lx1, 2, 5, 1.8, 0.05); flat('pave', BOT.lx0, BOT.lx1, 15, 17.5, 1.8, 0.05);
-  flat('tarmac', -36, 36, 54, 104, 4, 0.03); flat('pave', -36, 36, 104, 108, 1.8, 0.05);
+  flat('tarmac', -36, 36, 54, 104, 4, 0.03); flat('pave', -38, 38, 104, 110, 1.8, 0.05);
   // markings
   const MB = sb('bot', 'mark'), WHITE = 0xf2f2ee, YEL = 0xf2c81f;
   const mq = (lx0, lx1, lf0, lf1, c, lift = 0.05) => { const a = botToWorld(lx0, lf0), b = botToWorld(lx1, lf0), cc = botToWorld(lx1, lf1), d = botToWorld(lx0, lf1); MB.quad([a.x, lift, a.z], [b.x, lift, b.z], [cc.x, lift, cc.z], [d.x, lift, d.z], c); };
