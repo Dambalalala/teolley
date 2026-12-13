@@ -14,8 +14,8 @@ import { HIDDEN } from './hidden.js';
 
 const ORIGIN = 'https://trolley.dantarcti.ca';
 const BOARD = 'grumbleton'; // (a new value starts a fresh board; the old scores stay in the database)
-const TOP = 5, MOST = 10;
-const MAX_SCORE = 1_000_000, MAX_PER_SECOND = 20_000;
+const TOP = 5, MOST = 100; // (the receipt shows the top hundred names, so everyone playing can find themselves)
+const MAX_SCORE = 50_000_000, MAX_PER_SECOND = 250_000; // (far past anything done yet: the best, 1.35 million in 65 s, is about 21,000 a second)
 const MIN_SECONDS = 10, MAX_SECONDS = 600;
 const GAP = 8_000, HOUR = 3_600_000, PER_HOUR_PLAYER = 40, PER_HOUR_IP = 80;
 const KEY = /^[0-9a-f]{64}$/, RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
