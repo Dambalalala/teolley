@@ -814,12 +814,90 @@ function allotments(scene) {
   if (!GLASS.empty) { const m = new T.Mesh(GLASS.geometry(), new T.MeshLambertMaterial({ color: 0xdff0f2, transparent: true, opacity: 0.32, depthWrite: false, side: T.DoubleSide })); m.name = 'GREENHOUSE GLASS'; scene.add(m); }
 }
 
+function treeAtlas() {
+  const map = ctex(128, 64, g => {
+    const r = rng(1708);
+    g.fillStyle = '#a58b70'; g.fillRect(0, 0, 64, 64);
+    g.save();
+    g.beginPath(); g.rect(0, 0, 64, 64); g.clip();
+    // Broken vertical grain, with the relief already painted into the bark.
+    for (let i = 0; i < 77; i++) {
+      const x = r() * 64, y = r() * 80 - 16, length = 8 + r() * 32;
+      g.lineWidth = 0.8 + r() * 1.7;
+      g.strokeStyle = i % 3 ? 'rgba(73,56,42,.24)' : 'rgba(231,211,176,.25)';
+      g.beginPath(); g.moveTo(x, y);
+      g.lineTo(x + (r() - 0.5) * 4, y + length * 0.45);
+      g.lineTo(x + (r() - 0.5) * 5, y + length);
+      g.stroke();
+    }
+    g.restore();
+    g.fillStyle = '#c9d1b4'; g.fillRect(64, 0, 64, 64);
+    g.save();
+    g.beginPath(); g.rect(64, 0, 64, 64); g.clip();
+    const leaves = ['#b3c0a1', '#bdc8a9', '#d6dbc0', '#e0e2cb'];
+    // Low-contrast clusters keep the texture readable without a shimmer at a distance.
+    for (let i = 0; i < 30; i++) {
+      const x = 64 + r() * 64, y = r() * 64, size = 3 + r() * 5;
+      for (let k = 0; k < 6; k++) {
+        const a = x + (r() - 0.5) * size * 2, b = y + (r() - 0.5) * size * 2;
+        const w = 1.8 + r() * 3.8, h = 1.4 + r() * 2.6, direction = r() < 0.5 ? -1 : 1;
+        g.fillStyle = pick(r, leaves);
+        g.beginPath();
+        g.moveTo(a - w, b + direction * h * 0.5);
+        g.lineTo(a - w * 0.2, b - h);
+        g.lineTo(a + w, b - direction * h * 0.55);
+        g.lineTo(a + w * 0.2, b + h);
+        g.closePath();
+        g.fill();
+      }
+    }
+    g.restore();
+  }, { clamp: true });
+  map.name = 'Grumbleton tree atlas';
+  return map;
+}
+
+function treeUVs(geometry, offset) {
+  const uv = geometry.attributes.uv;
+  // Space around both halves keeps bark out of the foliage's filtered edges.
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, offset + 0.06 + uv.getX(i) * 0.38, 0.06 + uv.getY(i) * 0.88);
+  return geometry;
+}
+
 // green spaces around the roundabout and the allotments
 function greens(scene) {
   const r = rng(17);
-  // (skip: one that would stand in the way is left out, but takes its share of the random numbers, so the others don't move)
-  const tree = (x, z, s = 1, skip = false) => { if (skip) { for (let k = 0; k < 36; k++) r(); return; } const y = C.world.groundY(x, z), L = sb(chunkOf(locS(x, z)), 'lam'); cy(L, null, 0.18 * s, 3 * s, x, y + 1.5 * s, z, 0x6a5038, 6); for (let k = 0; k < 4; k++) L.add(GEO.ico, M(x + (r() - 0.5) * 1.6 * s, y + (3.2 + r() * 1.6) * s, z + (r() - 0.5) * 1.6 * s, r(), r(), 0, (1.4 + r() * 0.8) * s, (1.2 + r() * 0.6) * s, (1.4 + r() * 0.8) * s), pick(r, [0x4c7a35, 0x5a8a3e, 0x3f6a2e, 0x6a9a44])); staticCyl(x, y + 1.5 * s, z, 0.18 * s, 1.5 * s, { kind: 'pole', name: 'TREE' }); };
+  const bark = treeUVs(new T.CylinderGeometry(0.105, 0.18, 1, 6, 1, true), 0);
+  const crown = treeUVs(GEO.ico.clone(), 0.5), crownTop = treeUVs(GEO.ico1.clone(), 0.5);
+  const material = new T.MeshLambertMaterial({ map: treeAtlas(), vertexColors: true });
+  const treeBatches = new Map(), shades = [0x688450, 0x758e53, 0x587751, 0x80905c];
+  const tree = (x, z, s, skip) => {
+    // Keep the sequence that sets street positions, including omitted trees.
+    if (skip) { for (let k = 0; k < 36; k++) r(); return; }
+    const y = W.groundY(x, z), chunk = chunkOf(locS(x, z));
+    if (!treeBatches.has(chunk)) treeBatches.set(chunk, new Batch());
+    const B = treeBatches.get(chunk), turn = x * 0.33 + z * 0.16, F = frame(x, y, z, turn);
+    B.add(bark, FM(F, 0, 1.72 * s, 0, 0, 0, 0, s, 3.48 * s, s), 0xc8b799);
+    for (const [lean, join, length] of [[0.66, 1.95, 1.63], [-0.54, 2.18, 1.43]]) {
+      B.add(bark, FM(F, -Math.sin(lean) * length * s / 2, (join + Math.cos(lean) * length / 2) * s, 0,
+        0, 0, lean, s * 0.51, length * s, s * 0.51), 0xc8b799);
+    }
+    for (let k = 0; k < 4; k++) {
+      const dx = (r() - 0.5) * 2.3, h = 3.28 + r() * 1.3, dz = (r() - 0.5) * 2.3;
+      const pitch = r() * 0.62, yaw = r() * TAU;
+      const rx = 1.32 + r() * 0.57, ry = 1.04 + r() * 0.56, rz = 1.3 + r() * 0.59;
+      B.add(crown, FM(F, dx * s, h * s, dz * s, pitch, yaw, 0, rx * s, ry * s, rz * s), pick(r, shades));
+    }
+    B.add(crownTop, FM(F, 0.12 * s, 4.52 * s, -0.12 * s, 0.17, 0.25, 0.05, 1.36 * s, 1.4 * s, 1.45 * s), 0x758b55);
+    staticCyl(x, y + 1.5 * s, z, 0.18 * s, 1.5 * s, { kind: 'pole', name: 'TREE' });
+  };
   for (const side of [-1, 1]) for (let s = 378; s < 484; s += 9 + r() * 6) { const R = roadAt(s, {}); if (Math.abs(s - RA_S) < 8) continue; const d = side * (R.w + 6 + r() * 6); const p = P(s, d); tree(p.x, p.z, 0.9 + r() * 0.4, Math.abs(Math.abs(d) - BACK_D) < 2.9 && s < 440); }
+  for (const [chunk, batch] of treeBatches) {
+    const mesh = batch.mesh(material);
+    mesh.name = `${chunk}|trees`;
+    scene.add(mesh);
+  }
+  bark.dispose(); crown.dispose(); crownTop.dispose();
   // boundary hedges on the green
   // (it begins a little way on from the ends of the terraces, leaving the runs behind the houses a way out onto the green)
   // (each one a single clipped hedge following the line of the road round the bend, not a row of blocks; what you
