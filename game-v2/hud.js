@@ -1,5 +1,5 @@
-import { C } from './core.js?v=cars2';
-import { clamp, fmt } from './util.js?v=cars2';
+import { C } from './core.js?v=tips1';
+import { clamp, fmt } from './util.js?v=tips1';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.

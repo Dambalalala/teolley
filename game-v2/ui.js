@@ -1,6 +1,6 @@
-import { C } from './core.js?v=cars2';
-import { fmt } from './util.js?v=cars2';
-import { NAME_MAX, cleanName, getBoard, nameKey, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=cars2';
+import { C } from './core.js?v=tips1';
+import { fmt } from './util.js?v=tips1';
+import { NAME_MAX, cleanName, getBoard, nameKey, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=tips1';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -8,10 +8,29 @@ const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 // what the receipt says when a run ends without the trolley going back (a crash: one, then the other, by turns)
 const CRASH = ['Unexpected item in bagging area', 'Clean up in aisle four'];
 const OVER = { pond: 'Trolley found in river', stopped: 'Trolley gave up' };
+// A tip at the foot of each receipt, a different one each time, in this order (it carries on where it got to last
+// visit). The first time a run scores nothing, the tip is why.
+const NOTHING = 'Crash or end up in the river and you score nothing. Get it back to a shop.';
+const TIPS = [
+  'Keep doing tricks and your combo keeps multiplying. Stop for three seconds and it pays out.',
+  'Tap left then right quickly to go up on two wheels. Balance it to keep your combo going.',
+  'Hold STOP and a direction to skid. Landing sideways skids too. Both keep your combo going.',
+  'Grabbing shopping keeps your combo going.',
+  'In the air, left and right spin you, and PUSH and STOP flip you. Land it level.',
+  'The bridge, the skip, the car transporter and the roundabout all make good jumps.',
+  NOTHING,
+  'Shopping still in the trolley when you get back counts double.',
+  "Taking it back to Spendwells is worth 5,000. Harrisons isn't.",
+  'Back at Spendwells in under 65 seconds earns a bonus.',
+  'Flash the speed camera (over 30 mph) for a bonus.',
+  'Knock over ten cones for a bonus.',
+  'Get everything on the shopping list for a bonus.',
+  'There is a garden gnome by the door at Harrisons, behind where you start. Grab it.',
+  '15,000 in one combo earns a bonus.',
+];
+const TIP_KEY = 'trolley-tip';
 // the screens, each drawn over the game, veiled
 const MENUS = new Set(['start', 'end', 'pause']);
-// room for the top ten (or not much height: the top five)
-const ROOMY = matchMedia('(min-aspect-ratio: 5/4) and (min-height: 640px)');
 
 // Three screens, each over the game, veiled:
 //
@@ -112,9 +131,15 @@ export class UI {
         <p class="rbest${L.newBest ? ' new' : ''}">${L.newBest ? 'New best' : 'Your best: ' + fmt(L.best)}</p>`
       : `<div class="stamps"><p class="stamp">${esc(L.end === 'crash' || L.end === 'void' ? CRASH[this.crashes++ % 2] : OVER[L.end] || 'Run over')}</p></div><p class="status">No score this time.</p>`;
     const name = L.run && !L.posted ? `<form class="rName" novalidate><input id="playerName" type="text" maxlength="${NAME_MAX}" value="${esc(this.saved?.name ?? '')}" placeholder="Name for high scores" aria-label="Name for high scores" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Post</button></form><p class="rError hidden" id="playerError" role="alert"></p>` : '';
-    el.innerHTML = `<p class="rTitle">HIGH SCORES</p><hr>${run}${name}<div class="status" data-status role="status"></div><hr><div data-ranks></div>`;
+    el.innerHTML = `<p class="rTitle">HIGH SCORES</p><hr>${run}${name}<div class="status" data-status role="status"></div><hr><p class="tip"><b>TOP TIP</b>${esc(this.tip(L.end !== 'returned'))}</p><hr><div data-ranks></div>`;
     el.scrollTop = 0;
     this.loadBoard();
+  }
+  tip(scoredNothing) {
+    if (scoredNothing && !this.toldNothing) { this.toldNothing = true; return NOTHING; }
+    let n = 0; try { n = parseInt(localStorage.getItem(TIP_KEY), 10) || 0; } catch {}
+    try { localStorage.setItem(TIP_KEY, String(n + 1)); } catch {}
+    return TIPS[n % TIPS.length];
   }
   // POST: the run just played goes up under the name on the line (which is kept for next time)
   post() {
@@ -135,7 +160,7 @@ export class UI {
     const post = L?.run && L.posting && !L.posted ? L.run : null, say = html => { status.innerHTML = html; };
     say(post ? 'Posting…' : 'Getting the high scores…');
     try {
-      const top = ROOMY.matches ? 10 : 5, fresh = !post && this.seen?.top === top && performance.now() - this.seen.at < 300000;
+      const top = 100, fresh = !post && this.seen?.top === top && performance.now() - this.seen.at < 300000;
       const got = fresh ? this.seen.entries : await getBoard(this.player, post, top);
       if (!fresh) this.seen = { top, at: performance.now(), entries: got };
       // (the player's own rows, picked out by name: the board is the same for everyone until something is posted)
@@ -147,7 +172,8 @@ export class UI {
         const gap = e.rank > last + 1 ? '<tr class="gap"><td></td><td>…</td><td></td></tr>' : ''; last = e.rank;
         return `${gap}<tr${e.yours ? ' class="yours"' : ''}><td>${e.rank}</td><td>${esc(e.username)}</td><td>${fmt(e.score)}</td></tr>`;
       }).join('')}</table>` : '';
-      // (the player's own row is picked out in the table, so there is nothing to say about it)
+      // (just posted: the receipt rolls on to the player's own row, picked out in the table, so there is nothing to say about it)
+      if (post) { const row = ranks.querySelector('tr.yours'); if (row) el.scrollTo({ top: Math.max(0, row.offsetTop - el.clientHeight / 2), behavior: 'smooth' }); }
       if (!entries.length) say('No scores yet. Be the first.');
       else if (L?.end === 'returned' && !this.ranked) say('Practice run: not posted.');
       else say('');

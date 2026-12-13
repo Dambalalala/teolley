@@ -1,4 +1,4 @@
-import { C } from './core.js?v=cars2';
+import { C } from './core.js?v=tips1';
 const T = C.T;
 
 export const TAU = Math.PI * 2;

@@ -1,5 +1,5 @@
 // The game's side of the high scores. (The server is in /leaderboard, and so are the rules for names, shared by both.)
-import { NAME_MAX, cleanName, nameKey, nameProblem } from '../leaderboard/names.js?v=cars2';
+import { NAME_MAX, cleanName, nameKey, nameProblem } from '../leaderboard/names.js?v=tips1';
 export { NAME_MAX, cleanName, nameKey, nameProblem };
 
 // Where the high scores live: Dan's own Cloudflare account, deployed from /leaderboard in this repository.

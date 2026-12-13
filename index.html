@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#7ea8d9">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=cars2">
+<link rel="modulepreload" href="game-v2/main.js?v=tips1">
 <link rel="preload" as="image" href="game-v2/coin.webp"><link rel="preload" as="image" href="game-v2/coin-edge.webp">
 <link rel="preload" as="image" href="game-v2/receipt-top.webp"><link rel="preload" as="image" href="game-v2/receipt-mid.webp"><link rel="preload" as="image" href="game-v2/receipt-bottom.webp">
 <style>
@@ -95,8 +95,11 @@ input{touch-action:manipulation}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.opt::before{animation:none}}
 
-/* the end of a run: the receipt, START under it */
+/* the end of a run: the receipt, START under it. Upright, the receipt is as long as fits above START (the scores
+   scroll inside it, so START never goes off the screen), and the column sits in the middle rather than higher up. */
 #end .mBoard{width:100%;display:flex;justify-content:center}
+#end{padding-bottom:calc(24px + var(--safe-b))}
+#receipt{position:relative;max-height:calc(100dvh - 48px - 32px - 136px - var(--safe-t) - var(--safe-b))}
 /* START: a pound coin, the one for the trolley's lock: a real one (brass round a nickel middle, twelve sides, milled on
    every other one), turning once every 8 s with START struck on both faces; pressed, it goes in edge first. The faces
    sit either side of a 14 px edge of twelve flat sides, and each part is lit from above on the left as it turns
@@ -156,6 +159,8 @@ input{touch-action:manipulation}
 .receipt .rName button{height:40px;padding:0 12px;border:2px solid #2c2b31;font:600 16px/1 var(--till);text-transform:uppercase}
 .receipt .rName button:active{background:#2c2b31;color:#eceae4}
 .receipt .rError{margin-top:8px;text-align:center;color:#b3221b}
+.receipt .tip{text-align:center}
+.receipt .tip b{display:block;font-weight:600;letter-spacing:.12em}
 .linkBtn{font:600 16px/24px var(--till);text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;padding:8px 0;min-height:40px}
 
 /* ---- in a run: sound and pause in the top corner, and the thumb pads ---- */
@@ -253,6 +258,6 @@ input{touch-action:manipulation}
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=cars2"></script>
+<script type="module" src="game-v2/main.js?v=tips1"></script>
 </body>
 </html>

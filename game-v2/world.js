@@ -1,8 +1,8 @@
-import { C } from './core.js?v=cars2';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=cars2';
-import { TX, ctex } from './textures.js?v=cars2';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=cars2';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=cars2';
+import { C } from './core.js?v=tips1';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=tips1';
+import { TX, ctex } from './textures.js?v=tips1';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=tips1';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=tips1';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
