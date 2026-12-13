@@ -10,7 +10,7 @@ import { Game, LEVELS } from './game.js?v=lights1';
 import { Input } from './input.js?v=lights1';
 import { Cam } from './camera.js?v=lights1';
 import { HUD } from './hud.js?v=lights1';
-import { UI } from './ui.js?v=lights1';
+import { UI } from './ui.js?v=score-read';
 import { makeContactShadow } from './shadows.js?v=lights1';
 import { stepDoors } from './stores.js?v=lights1';
 

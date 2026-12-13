@@ -33,20 +33,12 @@ export function runId() {
 }
 
 const SAYS = { invalid_name: 'Pick another name.', invalid_score: "This score can't go up.", slow_down: 'Too many at once. Try again in a minute.' };
-// The high scores: the top few, or, after posting a run (if one is given), the top few and the player's own place if
-// further down.
-// If that fails the error's message is what to tell the player, and its code says which kind of failure it was.
-export async function getBoard(player, run, top = 5) {
-  const url = new URL(ENDPOINT), headers = {};
-  if (player?.key) headers.Authorization = 'Bearer ' + player.key;
-  if (top !== 5) url.searchParams.set('top', top);
-  if (run) headers['Content-Type'] = 'application/json';
-  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);
+async function requestBoard(url, options, timeout) {
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeout);
   try {
     let response, data = {};
     try {
-      response = await fetch(url, { method: run ? 'POST' : 'GET', headers, signal: controller.signal,
-        body: run ? JSON.stringify({ username: player.name, ...run }) : undefined });
+      response = await fetch(url, { ...options, signal: controller.signal });
       data = await response.json().catch(() => ({}));
     } catch (e) { response = null; }
     if (response?.ok && Array.isArray(data.entries)) return data.entries;
@@ -54,5 +46,27 @@ export async function getBoard(player, run, top = 5) {
     throw Object.assign(new Error(SAYS[code] || "Couldn't reach the high scores."), { code });
   } finally {
     clearTimeout(timer);
+  }
+}
+
+// Read the public rankings, or post a run and get the player's place as well.
+export async function getBoard(player, run, top = 5) {
+  const url = new URL(ENDPOINT);
+  if (top !== 5) url.searchParams.set('top', top);
+  if (run) {
+    return requestBoard(url, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + player.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: player.name, ...run }),
+    }, 8000);
+  }
+
+  // A plain GET lets the browser fetch the public scores without a CORS preflight.
+  try {
+    return await requestBoard(url, {}, 4000);
+  } catch (error) {
+    if (error.code !== 'offline' && error.code !== 'unavailable') throw error;
+    await new Promise(resolve => setTimeout(resolve, 300));
+    return requestBoard(url, {}, 8000);
   }
 }
