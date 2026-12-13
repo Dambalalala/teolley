@@ -1,7 +1,10 @@
-import { C } from './core.js?v=fix1';
+import { C } from './core.js?v=menus6';
 const T = C.T;
 
 export const TAU = Math.PI * 2;
+// One clock for everything that goes round slowly: a trolley on its stand in the menus turns once every TURN seconds,
+// and so does the player's name in a run; the menus' clouds go round once every 64 turns.
+export const TURN = 8;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

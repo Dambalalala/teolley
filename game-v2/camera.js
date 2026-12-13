@@ -1,5 +1,5 @@
-import { C, G, ig } from './core.js?v=fix1';
-import { angDiff, clamp } from './util.js?v=fix1';
+import { C, G, ig } from './core.js?v=menus6';
+import { angDiff, clamp } from './util.js?v=menus6';
 const T = C.T;
 
 // One chase camera.
@@ -10,8 +10,6 @@ export class Cam {
   update(dt) {
     const cam = this.c, tr = C.trolley, G2 = C.game; if (!tr) return;
     const snap = cam.userData.snap; cam.userData.snap = false;
-    if (G2.state === 'select' && C.select && C.select.open) { C.select.camera(cam); this.setFov(C.touch && cam.aspect < 0.85 ? 61 : 50, 1); this.lift(C.select.lift(), dt); this.pos.copy(cam.position); return; }
-    this.lift(null, 1);
     if (!dt && !snap) return;
     // A trolley being put away is watched from beside the bay, a little behind it and low enough to see under the roof,
     // so that it can be seen running in and nesting onto the end of the row.
@@ -49,14 +47,5 @@ export class Cam {
     if (dt > 0) this.applyShake();
   }
   applyShake() { const s = C.game.shake; if (s > 0.01 && !this.motion.matches) { const c = this.c; c.position.x += (Math.random() - 0.5) * s * 0.25; c.position.y += (Math.random() - 0.5) * s * 0.25; } }
-  // Moves the picture up by px (screen pixels, eased in), without turning the camera: on the trolley screen of a phone
-  // held upright, so the trolley stands in the space above the card instead of behind it.
-  lift(to, dt) {
-    const c = this.c, w = innerWidth, h = innerHeight, k = Math.min(1, (dt || 0) * 6), L = this.lifted ??= { x: 0, y: 0 };
-    const tx = to ? to.x : 0, ty = to ? to.y : 0, x = Math.abs(tx - L.x) < 0.5 ? tx : L.x + (tx - L.x) * k, y = Math.abs(ty - L.y) < 0.5 ? ty : L.y + (ty - L.y) * k;
-    if (x === L.x && y === L.y && (!(x || y) ? !c.view?.enabled : c.view?.fullWidth === w && c.view?.fullHeight === h)) return;
-    L.x = x; L.y = y;
-    if (x || y) c.setViewOffset(w, h, -x, y, w, h); else c.clearViewOffset();
-  }
   setFov(f, k) { const c = this.c; const nf = c.fov + (f - c.fov) * Math.min(1, k); if (Math.abs(nf - c.fov) > 0.01) { c.fov = nf; c.updateProjectionMatrix(); C.fx && C.fx.setScale(C.renderer.getDrawingBufferSize(this.bufferSize).y / (2 * Math.tan(c.fov * Math.PI / 360))); } }
 }

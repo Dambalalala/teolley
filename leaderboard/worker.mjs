@@ -1,6 +1,6 @@
 // The TROLLEY scoreboard: a Cloudflare Worker with one D1 database (the DB binding).
 //
-//   GET  /v1/scores?username=Dan   the top five, and Dan's place if he is further down
+//   GET  /v1/scores?username=Dan   the top five (or ?top=10: up to ten), and Dan's place if he is further down
 //   POST /v1/scores                one returned run: { username, score, seconds, runId }, with the player's own key as
 //                                  "Authorization: Bearer <64 hex>" (made up by the game, kept in the browser)
 //
@@ -13,7 +13,7 @@ import { HIDDEN } from './hidden.js';
 
 const ORIGIN = 'https://trolley.dantarcti.ca';
 const BOARD = 'grumbleton'; // (a new value starts a fresh board; the old scores stay in the database)
-const TOP = 5;
+const TOP = 5, MOST = 10;
 const MAX_SCORE = 1_000_000, MAX_PER_SECOND = 20_000;
 const MIN_SECONDS = 10, MAX_SECONDS = 600;
 const GAP = 8_000, HOUR = 3_600_000, PER_HOUR_PLAYER = 40, PER_HOUR_IP = 80;
@@ -51,10 +51,10 @@ function json(data, status = 200) {
   return Response.json(data, { status, headers: { ...CORS, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
 
-// The top five, and the given name's place if it isn't among them. (Hidden names are left out of both.)
-async function rankings(db, key) {
+// The top few, and the given name's place if it isn't among them. (Hidden names are left out of both.)
+async function rankings(db, key, top = TOP) {
   const skip = hiddenKeys.length ? ` AND name_key NOT IN (${hiddenKeys.map(() => '?').join(', ')})` : '';
-  const { results } = await db.prepare(`SELECT name, name_key, score FROM bests WHERE board = ?${skip} ORDER BY score DESC, at LIMIT ${TOP}`)
+  const { results } = await db.prepare(`SELECT name, name_key, score FROM bests WHERE board = ?${skip} ORDER BY score DESC, at LIMIT ${top}`)
     .bind(BOARD, ...hiddenKeys).all();
   const entries = results.map((row, i) => ({ rank: i + 1, username: row.name, score: row.score, yours: row.name_key === key }));
   if (key && !hiddenKeys.includes(key) && !entries.some(row => row.yours)) {
@@ -122,8 +122,8 @@ export default {
     try {
       const salt = await setup(env.DB);
       if (request.method === 'GET') {
-        const name = cleanName(searchParams.get('username'));
-        return json({ entries: await rankings(env.DB, nameProblem(name) ? null : nameKey(name)) });
+        const name = cleanName(searchParams.get('username')), top = Math.min(MOST, Math.max(1, parseInt(searchParams.get('top'), 10) || TOP));
+        return json({ entries: await rankings(env.DB, nameProblem(name) ? null : nameKey(name), top) });
       }
       if (request.method === 'POST') return await post(request, env, salt);
       return json({ error: 'method' }, 405);

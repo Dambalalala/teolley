@@ -1,5 +1,5 @@
 // The game's side of the scoreboard. (The server is in /leaderboard, and so are the rules for names, shared by both.)
-import { cleanName, nameProblem } from '../leaderboard/names.js?v=fix1';
+import { cleanName, nameProblem } from '../leaderboard/names.js?v=menus6';
 export { cleanName, nameProblem };
 
 // Where the scoreboard lives: Dan's own Cloudflare account, deployed from /leaderboard in this repository.
@@ -33,12 +33,13 @@ export function runId() {
 }
 
 const SAYS = { invalid_name: 'Pick another name.', invalid_score: "This run can't go on the board.", slow_down: 'Too many at once. Try again in a minute.' };
-// The board (the top five, and the player's own place), after posting a run to it if one is given. If that fails the
-// error's message is what to tell the player, and its code says which kind of failure it was.
-export async function getBoard(player, run) {
+// The board (the top few, and the player's own place if further down), after posting a run to it if one is given.
+// If that fails the error's message is what to tell the player, and its code says which kind of failure it was.
+export async function getBoard(player, run, top = 5) {
   const url = new URL(ENDPOINT), headers = {};
   if (player?.key) headers.Authorization = 'Bearer ' + player.key;
   if (player?.name && !run) url.searchParams.set('username', player.name);
+  if (top !== 5) url.searchParams.set('top', top);
   if (run) headers['Content-Type'] = 'application/json';
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);
   try {

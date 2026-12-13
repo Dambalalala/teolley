@@ -1,18 +1,19 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=fix1';
-import { buildTextures, TX } from './textures.js?v=fix1';
-import { flushStatics, mats } from './terrain.js?v=fix1';
-import { FX } from './fx.js?v=fix1';
-import { Props } from './props.js?v=fix1';
-import { Shopping } from './shopping.js?v=fix1';
-import { Audio } from './audio.js?v=fix1';
-import { Game, LEVELS } from './game.js?v=fix1';
-import { Input } from './input.js?v=fix1';
-import { Cam } from './camera.js?v=fix1';
-import { HUD } from './hud.js?v=fix1';
-import { UI } from './ui.js?v=fix1';
-import { Select } from './select.js?v=fix1';
-import { makeContactShadow } from './shadows.js?v=fix1';
+import { C } from './core.js?v=menus6';
+import { TAU, TURN } from './util.js?v=menus6';
+import { buildTextures, TX } from './textures.js?v=menus6';
+import { flushStatics, mats } from './terrain.js?v=menus6';
+import { FX } from './fx.js?v=menus6';
+import { Props } from './props.js?v=menus6';
+import { Shopping } from './shopping.js?v=menus6';
+import { Audio } from './audio.js?v=menus6';
+import { Game, LEVELS } from './game.js?v=menus6';
+import { Input } from './input.js?v=menus6';
+import { Cam } from './camera.js?v=menus6';
+import { HUD } from './hud.js?v=menus6';
+import { UI } from './ui.js?v=menus6';
+import { Select } from './select.js?v=menus6';
+import { makeContactShadow } from './shadows.js?v=menus6';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -37,6 +38,11 @@ async function boot() {
   renderer.shadowMap.enabled = !touchy;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const camera = C.camera = new T.PerspectiveCamera(62, 1, 0.3, 4000);
+  // The menus' sky is the level's own sky and clouds (layer 1), seen from a little below the clouds (skyCam), and on
+  // the trolleys screen a trolley turns on a stand in front of it (layer 2, stageCam, its own two lights).
+  const skyCam = new T.PerspectiveCamera(62, 1, 1, 4000); skyCam.layers.set(1); skyCam.rotation.set(20 * Math.PI / 180, 0, 0, 'YXZ');
+  const stageCam = new T.PerspectiveCamera(30, 1, 0.1, 60); stageCam.layers.set(2);
+  const UP = 18 * Math.PI / 180; // (the stand is looked down on from this far above level)
   const SUN = new T.Vector3(0.55, 0.78, 0.3).normalize(), snapP = new T.Vector3();
   const shadowRadius = 32, shadowSize = 2048, TEX = 2 * shadowRadius / shadowSize;
   const LR = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), SUN).normalize();
@@ -71,6 +77,18 @@ async function boot() {
     C.scene = C.world = C.props = C.shopping = C.fx = C.trolley = C.lights = C.events = C.phys = null;
   }
 
+  // The stand the trolleys turn on in the menus: two lights set like the level's daylight, and a soft shadow on the
+  // ground under the trolley. All of it on layer 2, so it is only ever seen by stageCam.
+  function makeStage(scene, light) {
+    const group = new T.Group(), hemi = new T.HemisphereLight(light.sky, light.gnd, light.hemi), sun = new T.DirectionalLight(light.sunC, light.sun);
+    sun.position.set(-2.5, 5, 3.5); group.add(hemi, sun, sun.target);
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(22,22,26,.34)'); r.addColorStop(0.62, 'rgba(22,22,26,.16)'); r.addColorStop(1, 'rgba(22,22,26,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    const shadow = new T.Mesh(new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.004; group.add(shadow);
+    group.traverse(o => o.layers.set(2)); scene.add(group);
+    return { group };
+  }
   function assemble(level, builder) {
     const { light } = level;
     scene = C.scene = new T.Scene();
@@ -82,12 +100,14 @@ async function boot() {
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.camera.updateProjectionMatrix();
     sun.position.set(55, 78, 30);
     scene.add(hemi, sun, sun.target); C.lights = { hemi, sun };
+    C.stage = makeStage(scene, light);
     C.phys = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     C.phys.timestep = DT; C.phys.numSolverIterations = 6;
     C.events = new RAPIER.EventQueue(true);
     releaseWorld = builder.release; C.time = 0;
     builder.build(scene);
     flushStatics(scene);
+    C.world.sky.layers.enable(1); C.world.clouds.layers.enable(1);
     const animated = new Set([C.world.sky, C.world.clouds, C.world.balloon, C.world.pigeons?.mesh, ...C.world.turbines, ...C.world.wobblers.map(w => w.obj)]);
     for (const object of scene.children) {
       if (object.isLight || object === sun.target || object.userData.animated) continue;
@@ -176,7 +196,7 @@ async function boot() {
   C.audio.muted = !!C.game.save.muted;
   C.input = new Input(); C.cam = new Cam(camera); C.hud = new HUD($('hud')); C.ui = new UI(); C.select = new Select();
   let width = 0, height = 0, pixelRatio = 0, quality = 1, frameTime = 16.7, qualityTime = 0, resizePending = false;
-  let last = 0, acc = 0, gameAcc = 0, audioAcc = 0, contextLost = false, dirty = true, previousScreen;
+  let last = 0, acc = 0, gameAcc = 0, audioAcc = 0, contextLost = false, dirty = true, menuDt = 0, odd = false;
   C.pace = { frames: 0, time: 0, slow: 0 };
   const bufferSize = new T.Vector2(), roadPosition = {}, road = {}, audioState = {}, sparkPoint = {};
   function resize() {
@@ -191,8 +211,8 @@ async function boot() {
     const ratio = maxRatio * quality;
     if (w === width && h === height && ratio === pixelRatio) return;
     if (w !== width || h !== height) {
-      C.hud.resize(w, h); if (C.select) C.select.cardLift = null;
-      camera.aspect = w / h; camera.updateProjectionMatrix();
+      C.hud.resize(w, h);
+      camera.aspect = skyCam.aspect = w / h; camera.updateProjectionMatrix(); skyCam.updateProjectionMatrix();
     }
     width = w; height = h; pixelRatio = ratio; dirty = true;
     renderer.setDrawingBufferSize(w, h, ratio);
@@ -252,12 +272,8 @@ async function boot() {
       }
     } else { qualityTime = 0; frameTime = 16.7; }
     if (!skipRender && scene && game.state !== 'loading') {
-      const screen = game.paused ? 'pause' : game.state;
-      const still = screen === 'pause' || screen === 'results';
-      if (dirty || previousScreen !== screen || !still) {
-        render(dt);
-        dirty = false; previousScreen = screen;
-      }
+      if (C.ui.backdrop()) { menuDt += dt; if ((odd = !odd) || dirty) { renderMenu(menuDt); menuDt = 0; dirty = false; } }
+      else { render(dt); dirty = false; }
     }
     if (C.trolley) updateAudio(dt);
     heartbeat(elapsed);
@@ -357,18 +373,14 @@ async function boot() {
     const snap = camera.userData.snap;
     const blend = snap ? 1 : acc / DT;
     tr.sync(drawDt * (game.slowmo > 0 ? 0.35 : 1), blend);
-    C.select.update(drawDt);
     C.cam.update(drawDt);
     updateVisibility(drawDt, snap || skipRender);
     C.props.sync(drawDt);
     C.shopping.sync();
-    const selecting = game.state === 'select';
-    if (contactShadow) {
-      const root = selecting ? (C.select.models[C.select.idx]?.root ?? tr.vis.root) : tr.vis.root;
-      contactShadow(root, selecting, !selecting && tr.submerged);
-    } else {
+    if (contactShadow) contactShadow(tr.vis.root, false, tr.submerged);
+    else {
       const { sun } = C.lights;
-      const p = selecting ? C.select.focus : tr.vis.root.position;
+      const p = tr.vis.root.position;
       const a = Math.round(p.dot(LR) / TEX) * TEX, b = Math.round(p.dot(LU) / TEX) * TEX, c = p.dot(SUN);
       snapP.copy(LR).multiplyScalar(a).addScaledVector(LU, b).addScaledVector(SUN, c);
       sun.position.copy(snapP).addScaledVector(SUN, 120); sun.target.position.copy(snapP);
@@ -386,6 +398,24 @@ async function boot() {
     C.hud.draw(dtR);
     { const tr = C.trolley, g = C.game, on = !!tr && (g.state === 'run' || g.state === 'push') && !g.paused; C.ui.flipPads(on && g.state === 'run' && tr.flipOpen);
       C.ui.pushPad(on && tr.mode === 'ride' && tr.pushDead); C.ui.awayPads(!!tr && !!tr.parking); }
+  }
+  // A menu's picture: the sky with its clouds going slowly round (once every 64 TURNs), and on the trolleys screen
+  // the trolley on its stand, placed in the space the page leaves for it (#selStage) and sized to fill it.
+  function renderMenu(dt) {
+    const W = C.world;
+    W.sky.position.copy(skyCam.position); W.clouds.position.set(0, 0, 0);
+    W.clouds.rotation.y += dt * TAU / (64 * TURN);
+    renderer.render(scene, skyCam);
+    if (C.select.open) {
+      C.select.update(dt);
+      const r = $('selStage').getBoundingClientRect(), w = innerWidth, h = innerHeight, size = Math.max(64, Math.min(r.width, r.height));
+      // (far enough back that a trolley, about 1.4 m across whichever way it faces, fills nine tenths of the space)
+      const d = h * 1.4 / (0.9 * size * 2 * Math.tan(stageCam.fov * Math.PI / 360));
+      stageCam.position.set(0, 0.5 + d * Math.sin(UP), d * Math.cos(UP)); stageCam.lookAt(0, 0.5, 0);
+      stageCam.aspect = w / h; stageCam.setViewOffset(w, h, w / 2 - (r.left + r.width / 2), h / 2 - (r.top + r.height / 2), w, h);
+      renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, stageCam); renderer.autoClear = true;
+    }
+    C.hud.draw(dt);
   }
   function updateAudio(dt) {
     if (!C.audio.ok || !C.trolley) return;

@@ -1,5 +1,5 @@
-import { C } from './core.js?v=fix1';
-import { clamp, fmt } from './util.js?v=fix1';
+import { C } from './core.js?v=menus6';
+import { clamp, fmt, TURN, TAU } from './util.js?v=menus6';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -144,7 +144,7 @@ export class HUD {
     if (this.badge?.key !== key) this.badge = { key, ...this.metalImage(name, size, GOLD) };
     const { img, w, h } = this.badge, d = this.dpr;
     const cx = W - right - 8 - w / 2, cy = top + 8 + 44 + 12 + h / 2;
-    const turn = this.motion.matches ? 0 : this.spin * Math.PI * 2 / 9; // (a turn every nine seconds)
+    const turn = this.motion.matches ? 0 : this.spin * TAU / TURN; // (a turn every TURN seconds, like a trolley on its stand)
     const c = Math.cos(turn), s = Math.sin(turn), back = c < 0, D = Math.max(220, w * 2.5), N = Math.max(12, Math.min(48, Math.round(w / 3)));
     if (Math.abs(c) > 0.999) { g.drawImage(img, this.snap(cx - w / 2), this.snap(cy - h / 2), w, h); return; }
     for (let i = 0; i < N; i++) {
