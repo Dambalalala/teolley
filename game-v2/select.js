@@ -2,7 +2,7 @@ import { C } from './core.js?v=dave21';
 import { clamp, lerp, sstep, fmt } from './util.js?v=dave21';
 import { makeTrolley, VARIANTS } from './models.js?v=dave21';
 import { trolleyStats } from './trolley.js?v=dave21';
-import { UNLOCKS } from './game.js?v=clean-run';
+import { UNLOCKS } from './game.js?v=score-unlocks';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.
@@ -31,9 +31,9 @@ export class Select {
     sel.addEventListener('pointercancel', () => { swipe = null; });
   }
   build() {
-    // every trolley has its place; the ones you haven't earned are there to look at, with what it takes to get them
     this.S = C.game.level.previewStops(C.world); for (const st of this.S) st.locked = !C.game.canUseTrolley(st.key);
     this.models = this.S.map(st => {
+      if (st.locked) return null;
       const preview = this.previews.get(st.key);
       if (preview) return preview;
       const m = makeTrolley(st.key), s = VARIANTS[st.key].scale; m.root.position.set(st.at.x, st.at.y + 0.5 * s + 0.01, st.at.z); m.root.rotation.y = st.yaw;
@@ -55,7 +55,7 @@ export class Select {
   close(apply) {
     if (!this.open) return;
     this.open = false; this.tw = null; this.setFade(0);
-    for (const m of this.models) m.root.visible = false;
+    for (const m of this.models) if (m) m.root.visible = false;
     C.shopping.hidden = false;
     Object.assign(this.light, C.game.level.light); this.applyLight();
     C.audio.setAmbience(null);
@@ -82,7 +82,7 @@ export class Select {
     } else this.tw = { mode: 'cut', t: 0, dur: 0.75, switched: false };
     this.panel(); C.audio.setAmbience(b.amb);
   }
-  showModels(...indices) { this.models.forEach((model, index) => { model.root.visible = indices.includes(index); }); }
+  showModels(...indices) { this.models.forEach((model, index) => { if (model) model.root.visible = indices.includes(index); }); }
   snapTo(i) { const st = this.S[i]; this.showModels(i); this.pos.copy(st.cam); this.look.copy(st.look); this.focus.copy(st.at); Object.assign(this.light, st.light); this.applyLight(); }
   // the view each stop settles into, with a slow drift round the trolley
   pose(i, outPos, outLook) {
@@ -94,7 +94,7 @@ export class Select {
     if (!this.open) return;
     if (!this.motion.matches) this.t += dt;
     const cur = this.S[this.idx], m = this.models[this.idx];
-    if (!this.motion.matches) m.root.rotation.y += dt * 0.32;
+    if (m && !this.motion.matches) m.root.rotation.y += dt * 0.32;
     const P = this.targetPos, L = this.targetLook;
     this.pose(this.idx, P, L);
     const tw = this.tw;
@@ -126,8 +126,18 @@ export class Select {
   }
   panel() {
     const st = this.S[this.idx], V = VARIANTS[st.key], S = trolleyStats(st.key);
-    $('selName').textContent = V.name; $('selBlurb').textContent = V.blurb;
-    $('selLock').textContent = st.locked ? `Locked: ${UNLOCKS[st.key].how.toLowerCase()}` : ''; $('selLock').classList.toggle('hidden', !st.locked);
+    $('selName').textContent = V.name;
+    $('selBlurb').textContent = V.blurb;
+    $('selBlurb').classList.toggle('hidden', st.locked);
+    $('selUnlock').classList.toggle('hidden', !st.locked);
+    $('selStats').classList.toggle('hidden', st.locked);
+    if (st.locked) {
+      const threshold = UNLOCKS[st.key], best = C.game.bestScore, meter = $('selProgress');
+      $('selLock').textContent = `Score over ${fmt(threshold)} in one run`;
+      $('selBest').textContent = `Your best ${fmt(best)}`;
+      meter.max = threshold + 1;
+      meter.value = best;
+    }
     $('bSelDone').textContent = st.locked ? 'Locked' : 'Start run'; $('bSelDone').classList.toggle('off', st.locked); $('bSelDone').setAttribute('aria-disabled', String(!!st.locked));
     $('selStats').innerHTML = [['Speed', S.speed], ['Stability', S.stability], ['Handling', S.handling]].map(([n, v]) =>
       `<div class="sst"><span>${n}</span><span class="segs" role="img" aria-label="${n} ${v} out of 10">${'<i class="on"></i>'.repeat(v)}${'<i></i>'.repeat(10 - v)}</span></div>`).join('');

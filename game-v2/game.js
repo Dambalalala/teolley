@@ -22,10 +22,9 @@ function trickName(halfSpins, flips, back, fakie) {
 const BIG_COMBO = 15000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for
 const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });
 // How each trolley is earned. Dave is yours from the start.
-const goalsDone = (save, id) => Object.keys(save.levels[id]?.goals || {}).length;
 export const UNLOCKS = {
-  pensioner: { how: 'Finish ten runs', when: S => LEVELS.reduce((n, level) => n + S.levels[level.id].runs, 0) >= 10 },
-  gold: { how: 'Tick every challenge', when: S => LEVELS.every(level => goalsDone(S, level.id) >= Math.min(10, level.goals.length)) },
+  pensioner: 200000,
+  gold: 400000,
 };
 
 export class Game {
@@ -61,6 +60,7 @@ export class Game {
     this.resetRun();
   }
   get progress() { return this.save.levels[this.level.id]; }
+  get bestScore() { return Math.max(...LEVELS.map(level => this.save.levels[level.id].best)); }
   get crashed() { return this.run.end === 'crash' || this.run.end === 'void'; }
   persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (e) {} }
   updateLevelUnlocks() {
@@ -71,7 +71,15 @@ export class Game {
   }
   canUseTrolley(key) { return this.open || this.save.unlocked[key] === true; }
   // anything newly earned (returns the keys)
-  refreshUnlocks() { const fresh = []; for (const [key, u] of Object.entries(UNLOCKS)) if (!this.save.unlocked[key] && u.when(this.save)) { this.save.unlocked[key] = true; fresh.push(key); } return fresh; }
+  refreshUnlocks() {
+    const fresh = [], best = this.bestScore;
+    for (const [key, threshold] of Object.entries(UNLOCKS)) {
+      if (this.save.unlocked[key] || best <= threshold) continue;
+      this.save.unlocked[key] = true;
+      fresh.push(key);
+    }
+    return fresh;
+  }
   get selectedTrolley() {
     const selected = this.progress.selected ?? this.save.sel;
     return this.canUseTrolley(selected) ? selected : 'dave';

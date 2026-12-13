@@ -1,11 +1,12 @@
 import { C } from './core.js?v=dave21';
 import { fmt } from './util.js?v=dave21';
-import { cleanName, getLeaderboard, readPlayer, savePlayer, validName } from './leaderboard.js?v=leaderboard1';
+import { cleanName, getLeaderboard, readPlayer, savePlayer, validName } from './leaderboard.js?v=score-unlocks';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const nameHint = 'Use 2–20 letters, numbers, spaces, hyphens or underscores. Start with a letter or number.';
+const runDate = new Intl.DateTimeFormat('en-GB', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export class UI {
   constructor() {
@@ -132,6 +133,8 @@ export class UI {
       <section class="rankBoard" aria-labelledby="boardTitle"><h2 id="boardTitle">Grumbleton leaderboard</h2>
         <p data-status role="status">Fetching scores…</p><div data-ranks></div><div data-action></div>
         <button type="button" class="rankAction" data-profile>${this.player ? 'Change username' : 'Choose a username'}</button></section>
+      <section class="runHistory hidden" data-history aria-labelledby="historyTitle">
+        <h2 id="historyTitle">Your recent scores</h2><dl></dl></section>
       ${R.end === 'returned' ? `<dl><div><dt>Time</dt><dd>${clock(R.time)}</dd></div></dl>` : ''}
       ${R.end === 'returned' ? '<p class="refund">£1 deposit refunded</p>' : ''}
       ${d.unlocked.map(name => `<p class="stamp">${esc(name)} unlocked</p>`).join('')}`;
@@ -142,7 +145,7 @@ export class UI {
       C.game.startRun();
     });
     const qualifier = this.ranked && C.trolley.key === 'dave' && R.end === 'returned' && d.total > 0;
-    const run = this.player && qualifier ? { score: d.total, seconds: R.time } : null;
+    const run = this.player && qualifier ? { score: d.total, seconds: R.time, runId: crypto.randomUUID() } : null;
     const note = !this.ranked ? 'Practice run.' : !this.player ? 'Guest run.' :
       qualifier ? '' : 'Return Standard Dave to Spendwells to post a score.';
     this.loadRanks(board, run, note);
@@ -153,7 +156,7 @@ export class UI {
     status.textContent = run ? 'Posting score…' : 'Fetching scores…';
     action.replaceChildren();
     try {
-      const entries = await getLeaderboard(this.player, run);
+      const { entries, recent } = await getLeaderboard(this.player, run);
       if (!board.isConnected) return;
       const mine = entries.find(row => row.yours);
       if (run && mine) status.textContent = `Your best is #${mine.rank} on the board.`;
@@ -162,6 +165,12 @@ export class UI {
       status.classList.toggle('hidden', !status.textContent);
       ranks.innerHTML = entries.length ? `<table aria-label="Leaderboard standings"><tbody>${entries.map(row =>
         `<tr${row.yours ? ' class="yours" aria-label="Your best score"' : ''}><td>${fmt(row.rank)}</td><td>${esc(row.username)}</td><td>${fmt(row.score)}</td></tr>`).join('')}</tbody></table>` : '';
+      const history = board.parentElement.querySelector('[data-history]');
+      history.classList.toggle('hidden', !recent.length);
+      history.querySelector('dl').innerHTML = recent.map(row => {
+        const label = row.current ? 'This run' : row.previous_best ? 'Previous best' : runDate.format(row.finished_at);
+        return `<div${row.current ? ' class="currentRun"' : ''}><dt>${esc(label)}</dt><dd>${fmt(row.score)}</dd></div>`;
+      }).join('');
     } catch (error) {
       if (!board.isConnected) return;
       status.classList.remove('hidden');

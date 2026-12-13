@@ -32,12 +32,12 @@ export async function getLeaderboard(player, run) {
       method: run ? 'POST' : 'GET',
       headers,
       signal: controller.signal,
-      body: run ? JSON.stringify({ username: player.name, score: run.score, seconds: run.seconds }) : undefined,
+      body: run ? JSON.stringify({ username: player.name, ...run }) : undefined,
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'unavailable');
     if (!Array.isArray(data.entries)) throw new Error('unavailable');
-    return data.entries;
+    return { entries: data.entries, recent: Array.isArray(data.recent) ? data.recent : [] };
   } finally {
     clearTimeout(timeout);
   }

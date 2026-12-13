@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=clean-run">
+<link rel="modulepreload" href="game-v2/main.js?v=score-unlocks">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -80,6 +80,12 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 #selBlurb{font-size:16px;line-height:1.5;color:var(--paper);text-shadow:2px 2px 0 rgba(0,0,0,.6)}
 .selStats{display:grid;gap:8px;margin:2px 0}
 .selLock{font:700 16px/1.25 var(--label);text-transform:uppercase;color:var(--yellow);text-shadow:2px 2px 0 rgba(0,0,0,.7)}
+.selUnlock{padding:10px 12px;border-left:3px solid var(--yellow);background:rgba(22,22,26,.76)}
+.selBest{margin-top:5px;font:400 16px/1.25 var(--body)}
+#selProgress{display:block;width:100%;height:12px;margin-top:7px;appearance:none}
+#selProgress::-webkit-meter-bar{background:#55555c;border:0;border-radius:0}
+#selProgress::-webkit-meter-optimum-value{background:var(--yellow)}
+#selProgress::-moz-meter-bar{background:var(--yellow)}
 .btn.off{background:#b9b5aa;color:#55555c}
 .sst{display:grid;grid-template-columns:minmax(104px, 136px) minmax(0, max-content);align-items:center;font-family:var(--label);font-size:16px;line-height:1;text-transform:uppercase;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
 .segs{display:grid;grid-template-columns:repeat(10,clamp(9px, 3.6vw, 16px));gap:3px}
@@ -137,6 +143,10 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .rankBoard .yours{background:var(--yellow);font-weight:700}
 .rankBoard .rankAction{border:0;background:transparent;color:inherit;padding:6px 0;min-height:36px;text-decoration:underline;font:700 15px/1.15 var(--label)}
 .rankBoard form{margin-top:7px}
+.runHistory{padding:2px 0 7px;border-bottom:2px dashed #6b6b6b}
+.runHistory h2{font:700 16px/1.25 var(--label)}
+.runHistory dd{font-variant-numeric:tabular-nums}
+.runHistory .currentRun{font-weight:700}
 .resbtns{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;justify-content:center}
 #crash{align-items:center;justify-content:center;background:rgba(22,22,26,.38)}
 .crashCard{width:min(360px,100%);padding:18px 20px 22px;background:var(--paper);color:var(--ink);border-top:8px solid var(--yellow);box-shadow:7px 7px 0 rgba(0,0,0,.7);text-align:center}
@@ -266,7 +276,11 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
   <div class="selPanel">
     <h2 id="selName" class="metal"></h2>
     <p id="selBlurb"></p>
-    <p id="selLock" class="selLock hidden"></p>
+    <div id="selUnlock" class="selUnlock hidden">
+      <p id="selLock" class="selLock"></p>
+      <p id="selBest" class="selBest"></p>
+      <meter id="selProgress" value="0" max="1" aria-label="Progress towards unlocking this trolley"></meter>
+    </div>
     <div class="selStats" id="selStats"></div>
     <div class="selNav">
       <button id="selPrev" class="hb" aria-label="Previous trolley"><svg class="px" viewBox="0 0 5 9" width="10" height="18"><path d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM1 3h4v1h-4zM0 4h5v1h-5zM1 5h4v1h-4zM2 6h3v1h-3zM3 7h2v1h-2zM4 8h1v1h-1z"/></svg></button>
@@ -313,6 +327,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=clean-run"></script>
+<script type="module" src="game-v2/main.js?v=score-unlocks"></script>
 </body>
 </html>
