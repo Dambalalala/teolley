@@ -1,6 +1,6 @@
-import { C } from './core.js?v=glass1';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=glass1';
-import { TX, labelTex, signTex } from './textures.js?v=glass1';
+import { C } from './core.js?v=snd3';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=snd3';
+import { TX, labelTex, signTex } from './textures.js?v=snd3';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================

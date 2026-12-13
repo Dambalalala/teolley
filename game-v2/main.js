@@ -1,20 +1,20 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=glass1';
-import { TAU, TURN } from './util.js?v=glass1';
-import { buildTextures, TX } from './textures.js?v=glass1';
-import { flushStatics, mats } from './terrain.js?v=glass1';
-import { FX } from './fx.js?v=glass1';
-import { Props } from './props.js?v=glass1';
-import { Shopping } from './shopping.js?v=glass1';
-import { Audio } from './audio.js?v=glass1';
-import { Game, LEVELS } from './game.js?v=glass1';
-import { Input } from './input.js?v=glass1';
-import { Cam } from './camera.js?v=glass1';
-import { HUD } from './hud.js?v=glass1';
-import { UI } from './ui.js?v=glass1';
-import { Select } from './select.js?v=glass1';
-import { makeContactShadow } from './shadows.js?v=glass1';
-import { stepDoors } from './stores.js?v=glass1';
+import { C } from './core.js?v=snd3';
+import { TAU, TURN } from './util.js?v=snd3';
+import { buildTextures, TX } from './textures.js?v=snd3';
+import { flushStatics, mats } from './terrain.js?v=snd3';
+import { FX } from './fx.js?v=snd3';
+import { Props } from './props.js?v=snd3';
+import { Shopping } from './shopping.js?v=snd3';
+import { Audio } from './audio.js?v=snd3';
+import { Game, LEVELS } from './game.js?v=snd3';
+import { Input } from './input.js?v=snd3';
+import { Cam } from './camera.js?v=snd3';
+import { HUD } from './hud.js?v=snd3';
+import { UI } from './ui.js?v=snd3';
+import { Select } from './select.js?v=snd3';
+import { makeContactShadow } from './shadows.js?v=snd3';
+import { stepDoors } from './stores.js?v=snd3';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -311,7 +311,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) calm(); });
   { const stopped = store.get(ALIVE), tripped = store.get(TRIPPED); store.set(ALIVE, null); store.set(TRIPPED, null);
     const words = [stopped && 'Last time it stopped without warning: ' + stopped, tripped && 'Last error: ' + tripped].filter(Boolean).join(' · ');
-    if (words) { const el = $('lastWords'); el.textContent = words; el.classList.remove('hidden'); } }
+    if (words && /[?&]debug\b/.test(location.search)) { const el = $('lastWords'); el.textContent = words; el.classList.remove('hidden'); } }
   // ---- the phone's back gesture ----
   // A thumb sliding in from the side of the screen is "back" to the phone, and that used to throw the player out of
   // the game in the middle of a run. While a run is on there is now a spare page of history for it to use up, and
@@ -439,6 +439,7 @@ async function boot() {
       audioState.surface = surface;
       audioState.squeak = tr.key === 'pensioner' ? 0.6 : 0;
       audioState.slide = active && tr.slide ? Math.min(1, tr.slide.side / 0.7) : 0;
+      audioState.paused = game.paused;
       C.audio.update(audioAcc, audioState);
       audioAcc = 0;
     }

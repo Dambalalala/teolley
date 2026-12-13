@@ -1,6 +1,6 @@
-import { C } from './core.js?v=glass1';
-import { Batch, cy } from './util.js?v=glass1';
-import { mats, staticCyl, staticMeshCol } from './terrain.js?v=glass1';
+import { C } from './core.js?v=snd3';
+import { Batch, cy } from './util.js?v=snd3';
+import { mats, staticCyl, staticMeshCol } from './terrain.js?v=snd3';
 
 const T = C.T;
 

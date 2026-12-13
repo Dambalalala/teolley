@@ -1,8 +1,8 @@
-import { C } from './core.js?v=glass1';
-import { fmt, TURN } from './util.js?v=glass1';
-import { makeTrolley, VARIANTS } from './models.js?v=glass1';
-import { trolleyStats } from './trolley.js?v=glass1';
-import { UNLOCKS } from './game.js?v=glass1';
+import { C } from './core.js?v=snd3';
+import { fmt, TURN } from './util.js?v=snd3';
+import { makeTrolley, VARIANTS } from './models.js?v=snd3';
+import { trolleyStats } from './trolley.js?v=snd3';
+import { UNLOCKS } from './game.js?v=snd3';
 const T = C.T, $ = id => document.getElementById(id);
 
 const ORDER = ['dave', 'pensioner', 'gold'];

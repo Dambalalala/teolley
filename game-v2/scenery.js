@@ -1,11 +1,11 @@
-import { C } from './core.js?v=glass1';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=glass1';
+import { C } from './core.js?v=snd3';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=snd3';
 const DECOR = new Baker();
-import { addRamp, signPost } from './course.js?v=glass1';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=glass1';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=glass1';
-import { makeTrolley, makeCar } from './models.js?v=glass1';
-import { harrisons, spendwells } from './stores.js?v=glass1';
+import { addRamp, signPost } from './course.js?v=snd3';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=snd3';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=snd3';
+import { makeTrolley, makeCar } from './models.js?v=snd3';
+import { harrisons, spendwells } from './stores.js?v=snd3';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -701,14 +701,29 @@ function roundabout(scene) {
   const dcol = new Float32Array(domeG.attributes.position.count * 3).fill(1); domeG.setAttribute('color', new T.BufferAttribute(dcol, 3));
   const dome = new T.Mesh(domeG, mats().grass); dome.receiveShadow = true; scene.add(dome);
   staticMeshCol(domeG, { kind: 'ground', name: 'ROUNDABOUT' }, { friction: 0.7, rest: 0.05 });
-  // flower bed and chevrons
+  // Bedding, as the council plants it: a ring of red, one of yellow inside it, in blocks, and white round the top.
   const L = sb('ra', 'lam'), r = rng(3);
-  for (let k = 0; k < 40; k++) { const a = r() * TAU, rr = 1.2 + r() * 2.2, x = c.x + Math.cos(a) * rr, z = c.z + Math.sin(a) * rr, h = W.groundY(x, z) + domeH(rr) - 0.04; L.add(GEO.ico, M(x, h + 0.08, z, 0, 0, 0, 0.18, 0.14, 0.18), pick(r, [0xd2486a, 0xf2c94a, 0x8a5ad2, 0xf2f2f2, 0xe8602a])); }
+  const ring = (rr, step, colours, block = 1) => {
+    const n = Math.round(TAU * rr / step);
+    for (let k = 0; k < n; k++) { const a = k / n * TAU, x = c.x + Math.cos(a) * rr, z = c.z + Math.sin(a) * rr, h = W.groundY(x, z) + domeH(rr); L.add(GEO.ico, M(x, h + 0.05, z, r(), r(), 0, 0.17, 0.12, 0.17), colours[Math.floor(k / block) % colours.length]); }
+  };
+  ring(5.25, 0.38, [0xc8262a, 0xd8302a]); ring(4.75, 0.4, [0xf2c21a, 0xf2a81a], 3); ring(1.35, 0.4, [0xf2f2ee]);
   // chevrons stand either side of the straight-over line, so the mound works as a kicker
   const chev = chevron(), fx = Math.sin(c.th), fz = -Math.cos(c.th), rx = Math.cos(c.th), rz = Math.sin(c.th), rr2 = R0 - 1.1, ca = Math.cos(0.75), sa = Math.sin(0.75);
   for (const [side, back, yaw] of [[1, -1, Math.PI - c.th], [-1, 1, -c.th]]) {
     const x = c.x + (fx * back * ca + rx * side * sa) * rr2, z = c.z + (fz * back * ca + rz * side * sa) * rr2;
     signPost(scene, x, W.groundY(x, z) + domeH(rr2) - 0.05, z, yaw, chev, 1.6, 0.66, 0.45, { name: 'CHEVRON SIGN', twin: true });
+  }
+  // and the board saying who pays for the flowers, facing each way in, to the left of the straight-over line
+  const sponsor = signTex(256, 112, (g, w, h) => {
+    g.fillStyle = '#2a6a3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.fillRect(5, 5, w - 10, h - 10);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a6a3a'; textFit(g, 'THIS ROUNDABOUT IS SPONSORED BY', w / 2, 27, w - 26, 20, SIGN_FONT, '700');
+    g.fillStyle = '#f26a1b'; textFit(g, 'SPENDWELLS', w / 2, 62, w - 30, 40, '"Bungee","Arial Black",Impact,sans-serif', '400');
+    g.fillStyle = '#2a6a3a'; textFit(g, 'Proud to help Grumbleton bloom', w / 2, 92, w - 30, 16, SIGN_FONT, '600');
+  });
+  for (const [side, back, yaw] of [[-1, -1, Math.PI - c.th], [1, 1, -c.th]]) {
+    const rr3 = 4.2, ang = 0.55, x = c.x + (fx * back * Math.cos(ang) + rx * side * Math.sin(ang)) * rr3, z = c.z + (fz * back * Math.cos(ang) + rz * side * Math.sin(ang)) * rr3;
+    signPost(scene, x, W.groundY(x, z) + domeH(rr3) - 0.05, z, yaw, sponsor, 1.3, 0.57, 0.35, { name: 'SPONSOR SIGN', twin: true });
   }
   W.roundabout = { x: c.x, z: c.z, r: R0, top: base + 0.16 + top };
   // pickups on the island
@@ -1133,10 +1148,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=glass1', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=glass1', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=snd3', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=snd3', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=glass1', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=snd3', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

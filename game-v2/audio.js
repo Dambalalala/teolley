@@ -1,5 +1,5 @@
-import { C } from './core.js?v=glass1';
-import { clamp } from './util.js?v=glass1';
+import { C } from './core.js?v=snd3';
+import { clamp } from './util.js?v=snd3';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -14,7 +14,7 @@ export class Audio {
       const comp = A.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.005; comp.release.value = 0.2;
       this.master.connect(comp); comp.connect(A.destination);
       this.sfxBus = A.createGain(); this.sfxBus.gain.value = 1; this.sfxBus.connect(this.master);
-      this.musBus = A.createGain(); this.musBus.gain.value = 0.42;
+      this.musBus = A.createGain(); this.musBus.gain.value = MUSIC;
       this.musLP = A.createBiquadFilter(); this.musLP.type = 'lowpass'; this.musLP.frequency.value = 20000; this.musBus.connect(this.musLP); this.musLP.connect(this.master);
       // a little room so things don't sound bone dry
       const dl = A.createDelay(0.5); dl.delayTime.value = 0.13; const fb = A.createGain(); fb.gain.value = 0.22; const wet = A.createGain(); wet.gain.value = 0.18; const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
@@ -27,28 +27,32 @@ export class Audio {
       const sq = A.createOscillator(); sq.type = 'sine'; sq.frequency.value = 2100; const sqg = A.createGain(); sqg.gain.value = 0; const vib = A.createOscillator(); vib.frequency.value = 17; const vg = A.createGain(); vg.gain.value = 160; vib.connect(vg); vg.connect(sq.frequency); sq.connect(sqg); sqg.connect(this.sfxBus); sq.start(); vib.start(); this.squeak = { o: sq, g: sqg };
       const al = A.createOscillator(); al.type = 'square'; al.frequency.value = 1200; const alf = A.createBiquadFilter(); alf.type = 'lowpass'; alf.frequency.value = 2400; const alg = A.createGain(); alg.gain.value = 0; al.connect(alf); alf.connect(alg); alg.connect(this.sfxBus); al.start(); this.alarmO = { o: al, g: alg };
       this.ok = true; this.startMusic();
+      // when the page is put away (another app, another tab) every sound stops where it is, and carries on when it's back
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { this.hush(); A.suspend().catch(() => {}); } else if (A.state === 'suspended') A.resume().catch(() => {});
+      });
     } catch (e) { this.ok = false; }
   }
+  // the trolley's own noises off at once (not faded: for when the page goes away)
+  hush() { const t = this.ctx.currentTime; for (const l of [this.wind, this.rumble, this.rattle, this.water, this.skid, this.squeak, this.alarmO]) { l.g.gain.cancelScheduledValues(t); l.g.gain.setValueAtTime(0, t); } }
   setMuted(m) { this.muted = m; if (this.ok) this.master.gain.setTargetAtTime(m ? 0 : 0.55, this.ctx.currentTime, 0.03); }
   // ---------- one-shots ----------
-  tone(f, dur, type = 'sine', vol = 0.1, f2 = 0, when = 0, bus) { const A = this.ctx, t = A.currentTime + when, o = A.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(bus || this.sfxBus); o.start(t); o.stop(t + dur + 0.05); }
+  tone(f, dur, type = 'sine', vol = 0.1, f2 = 0, when = 0, bus) { vol = Math.max(vol, 0.0002); const A = this.ctx, t = A.currentTime + when, o = A.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(bus || this.sfxBus); o.start(t); o.stop(t + dur + 0.05); }
   hiss(dur, vol, f, q = 0.8, type = 'bandpass', when = 0, f2 = 0) { const A = this.ctx, t = A.currentTime + when, s = A.createBufferSource(); s.buffer = this.noise; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q; const g = A.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(this.sfxBus); s.start(t, Math.random()); s.stop(t + dur + 0.05); }
   clang(k = 1, when = 0) { const base = 380 + Math.random() * 160, parts = [1, 2.51, 4.07, 5.93, 8.2]; parts.forEach((p, i) => this.tone(base * p, (0.5 + Math.random() * 0.5) * (1.4 - i * 0.2), 'sine', 0.05 * k / (1 + i * 0.6), 0, when)); this.hiss(0.08, 0.12 * k, 3200, 0.7, 'bandpass', when); }
   sfx(name, k = 1) {
     if (!this.ok || this.muted) return; k = clamp(k, 0, 1.5);
     switch (name) {
-      case 'beep': this.tone(2630, 0.09, 'square', 0.035); break;
-      case 'beep2': this.tone(2630, 0.07, 'square', 0.03); this.tone(2630, 0.07, 'square', 0.03, 0, 0.11); break;
+      case 'beep': this.tone(2630, 0.09, 'square', 0.07); break;
+      case 'beep2': this.tone(2630, 0.07, 'square', 0.06); this.tone(2630, 0.07, 'square', 0.06, 0, 0.11); break;
       case 'kaching': this.tone(1318, 0.5, 'triangle', 0.06); this.tone(2637, 0.4, 'sine', 0.04, 0, 0.02); for (let i = 0; i < 5; i++) this.tone(3500 + Math.random() * 2000, 0.05, 'sine', 0.025, 0, 0.12 + i * 0.045); this.hiss(0.05, 0.08, 4000, 1, 'highpass'); break;
       case 'clang': this.clang(k); break;
       case 'clatter': for (let i = 0; i < 4; i++) this.clang(0.35 * k, i * 0.045 + Math.random() * 0.02); break;
-      case 'bonk': this.tone(190, 0.22, 'sine', 0.16 * k, 110); this.hiss(0.12, 0.1 * k, 500, 0.8, 'lowpass'); break;
-      case 'thwop': this.tone(420, 0.12, 'triangle', 0.08 * k, 220); break;
-      case 'thud': this.tone(90, 0.25, 'sine', 0.2 * k, 50); this.hiss(0.15, 0.12 * k, 260, 0.7, 'lowpass'); break;
-      case 'item': this.tone(220 + Math.random() * 120, 0.08, 'triangle', 0.05 * k, 140); break;
-      case 'squeak': this.tone(1900 + Math.random() * 500, 0.16, 'sine', 0.025 * k, 2300); break;
+      case 'bonk': this.tone(190, 0.22, 'sine', 0.16 * k, 110); this.tone(420, 0.16, 'triangle', 0.09 * k, 230); this.hiss(0.1, 0.12 * k, 950, 1.3); break; // a wheelie bin: hollow plastic
+      case 'thwop': this.tone(520, 0.12, 'triangle', 0.13 * k, 260); this.hiss(0.05, 0.08 * k, 1600, 1.5); break; // a cone
+      case 'thud': this.tone(90, 0.25, 'sine', 0.2 * k, 50); this.hiss(0.15, 0.12 * k, 260, 0.7, 'lowpass'); this.hiss(0.08, 0.09 * k, 700, 1.1); break;
+      case 'item': this.tone(480 + Math.random() * 300, 0.07, 'triangle', 0.05 * k, 300); break; // the shopping, knocking about in the basket
       case 'kerb': this.clang(0.7 * k); this.tone(120, 0.15, 'sine', 0.15 * k, 70); break;
-      case 'pothole': this.tone(80, 0.2, 'sine', 0.2 * k, 45); this.clang(0.4 * k); break;
       case 'hop': this.tone(260, 0.18, 'triangle', 0.06, 520); this.clang(0.25); break;
       case 'land': this.tone(110, 0.2, 'sine', 0.16 * k, 60); for (let i = 0; i < 3; i++) this.clang(0.3 * k, i * 0.05); break;
       case 'splash': {
@@ -63,19 +67,15 @@ export class Audio {
         this.tone(180, 0.28, 'triangle', 0.12, 520);
         for (let i = 0; i < 12; i++) this.tone(520 + i * 70, 0.1, 'sine', 0.07, 980 + i * 90, 0.08 + i * 0.1);
         this.tone(700, 1.4, 'sine', 0.05, 2600, 0.2); break;
-      case 'oi': this.tone(380, 0.18, 'sawtooth', 0.035, 260); this.hiss(0.14, 0.03, 1100, 4); break;
-      case 'gasp': this.hiss(0.22, 0.04, 1500, 2, 'bandpass', 0, 2600); break;
       case 'flash': this.hiss(0.04, 0.12, 6000, 0.8, 'highpass'); this.tone(5200, 0.4, 'sine', 0.02, 9000, 0.03); break;
-      case 'task': this.tone(988, 0.22, 'sine', 0.07); this.tone(1319, 0.4, 'sine', 0.06, 0, 0.1); this.tone(1976, 0.3, 'sine', 0.02, 0, 0.1); break;
       case 'tick': this.tone(1568, 0.12, 'sine', 0.045); break;
-      case 'wheel': this.tone(1500, 0.3, 'sine', 0.05, 900); this.sfx('clatter'); break;
       case 'trick': this.tone(880, 0.08, 'triangle', 0.04); this.tone(1320, 0.12, 'triangle', 0.035, 0, 0.06); break;
       case 'click': this.tone(1400, 0.04, 'square', 0.03); break;
       case 'smash': this.hiss(0.5, 0.2, 5200, 0.7, 'highpass'); this.hiss(0.18, 0.14, 2400, 1, 'bandpass'); for (let i = 0; i < 9; i++) this.tone(2600 + Math.random() * 3800, 0.12 + Math.random() * 0.25, 'sine', 0.02, 0, 0.04 + i * 0.045 + Math.random() * 0.04); break; // a pane of glass, everywhere
       case 'sent': this.tone(330, 1.1, 'triangle', 0.05, 1760); this.hiss(0.7, 0.03, 900, 1.2, 'bandpass', 0, 2600); break; // the skater, gone up into the sky
-      case 'doors': this.hiss(0.55, 0.022, 700, 1.4, 'bandpass', 0, 1100); break; // automatic doors parting
+      case 'doors': this.hiss(0.55, 0.09, 700, 1.4, 'bandpass', 0, 1100); break; // automatic doors parting
       case 'chime': this.tone(659, 0.55, 'sine', 0.05); this.tone(523, 0.8, 'sine', 0.05, 0, 0.34); break; // and the bing-bong as you go in
-      case 'push': this.hiss(0.09, 0.025, 700, 1.2, 'bandpass'); break;
+      case 'push': this.hiss(0.09, 0.1, 700, 1.2, 'bandpass'); break; // a shoe, scuffing off
       case 'dock': // a trolley run onto the end of the row: the bump and the rattle, and then the pound dropping out
         this.tone(150, 0.1, 'triangle', 0.1, 70); this.hiss(0.07, 0.07, 2400, 1.2, 'bandpass'); this.sfx('clatter', 0.4);
         this.tone(1900, 0.05, 'square', 0.03, 0, 0.26); this.tone(2500, 0.3, 'sine', 0.035, 0, 0.32); break;
@@ -85,7 +85,6 @@ export class Audio {
         for (const f of [130.8, 155.6, 196, 261.6, 311.1, 392]) { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, A.currentTime); lp.frequency.exponentialRampToValueAtTime(400, A.currentTime + 1.4); const g = A.createGain(); g.gain.setValueAtTime(0.0001, A.currentTime); g.gain.exponentialRampToValueAtTime(0.05, A.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, A.currentTime + 1.6); o.connect(lp); lp.connect(g); g.connect(this.sfxBus); o.start(); o.stop(A.currentTime + 1.7); }
         this.sfx('clatter', 1.2); break;
       }
-      case 'sting': for (const [f, w] of [[392, 0], [370, 0.32], [349, 0.64], [330, 0.96]]) this.tone(f, w === 0.96 ? 1.1 : 0.3, 'square', 0.04, w === 0.96 ? 300 : 0, w); break; // wah-wah-wah-waaah
     }
   }
   alarm(on) { if (!this.ok) return; const t = this.ctx.currentTime; this.alarmO.g.gain.setTargetAtTime(on && !this.muted ? 0.018 : 0, t, 0.05); if (on) this.alarmO.o.frequency.setValueAtTime(Math.sin(t * 12) > 0 ? 1150 : 1500, t); }
@@ -93,28 +92,38 @@ export class Audio {
   update(dt, st) {
     if (!this.ok) return; const A = this.ctx, t = A.currentTime, sp = st.speed || 0;
     const on = st.active && !this.muted;
-    this.wind.g.gain.setTargetAtTime(on ? Math.min(0.08, sp * sp * 0.00018 + (st.air ? 0.01 : 0)) : 0, t, 0.15); this.wind.f.frequency.setTargetAtTime(300 + sp * 35, t, 0.2);
+    this.wind.g.gain.setTargetAtTime(on ? Math.min(0.056, sp * sp * 0.000126 + (st.air ? 0.007 : 0)) : 0, t, 0.15); this.wind.f.frequency.setTargetAtTime(300 + sp * 35, t, 0.2);
     const ground = st.wheels > 0 ? 1 : 0;
-    this.rumble.g.gain.setTargetAtTime(on ? ground * Math.min(0.12, sp * 0.007) * (st.surface === 'pave' ? 1.4 : 1) : 0, t, 0.06); this.rumble.f.frequency.setTargetAtTime(180 + sp * 14, t, 0.1);
-    const rat = on ? ground * Math.min(0.07, sp * 0.003 + st.bump * 0.05 * Math.min(1, sp / 1.5)) * (0.6 + 0.8 * Math.random()) : 0; this.rattle.g.gain.setTargetAtTime(rat, t, 0.02); // (a trolley standing still doesn't rattle)
+    this.rumble.g.gain.setTargetAtTime(on ? ground * Math.min(0.08, sp * 0.0047) * (st.surface === 'pave' ? 1.4 : 1) : 0, t, 0.06); this.rumble.f.frequency.setTargetAtTime(180 + sp * 14, t, 0.1);
+    const rat = on ? ground * Math.min(0.028, sp * 0.0012 + st.bump * 0.02 * Math.min(1, sp / 1.5)) * (0.6 + 0.8 * Math.random()) : 0; this.rattle.g.gain.setTargetAtTime(rat, t, 0.02); // (a trolley standing still doesn't rattle)
     // a powerslide: castors scraping sideways, and squealing about it
-    const sk = on ? ground * (st.slide || 0) : 0; this.skid.g.gain.setTargetAtTime(sk * 0.16, t, 0.04); this.skid.f.frequency.setTargetAtTime(1100 + sp * 70, t, 0.08);
-    const sq = on ? (st.squeak || 0) + sk * 1.4 : 0; this.squeak.g.gain.setTargetAtTime(sq * 0.02, t, 0.05); this.squeak.o.frequency.setTargetAtTime(1900 + Math.sin(t * 3) * 300, t, 0.1);
+    const sk = on ? ground * (st.slide || 0) : 0; this.skid.g.gain.setTargetAtTime(sk * 0.09, t, 0.04); this.skid.f.frequency.setTargetAtTime(1100 + sp * 70, t, 0.08);
+    const sq = on ? (st.squeak || 0) + sk * 1.4 : 0; this.squeak.g.gain.setTargetAtTime(sq * 0.012, t, 0.05); this.squeak.o.frequency.setTargetAtTime(1900 + Math.sin(t * 3) * 300, t, 0.1);
     this.water.g.gain.setTargetAtTime(on && st.wet ? 0.09 : 0, t, 0.1);
+    this.musLP.frequency.setTargetAtTime(st.paused ? 1000 : 20000, t, 0.08);
     this.intensity = st.active ? clamp((sp - 2.5) / 15, 0, 1) : 0.05; this.int += (this.intensity - this.int) * Math.min(1, dt * 1.2);
   }
   // ---------- music ----------
   // One sequencer. A tune says how fast it goes, how loud each of its five layers is for a given intensity (how fast
   // the trolley is going) and what to play on each step, and it goes round and round until another is put on.
   // The menus have a song of their own (MENU_TUNE); every run has one of the others.
-  play(name) { this.tuneName = name; this.tune = TUNES[name]; this.step = 0; if (this.ok) this.next = this.ctx.currentTime + 0.25; } // (from its first bar, after a breath)
+  play(name) {
+    this.tuneName = name; this.tune = TUNES[name]; this.step = 0;
+    if (!this.ok) return;
+    const t = this.ctx.currentTime; this.next = t + 0.25; // (from its first bar, after a breath)
+    for (const g of this.layers) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.05); setTimeout(() => g.disconnect(), 2000); }
+    this.layers = this.band();
+  }
+  // five faders, one for each layer of a song, at its levels for how fast the trolley is going
+  band() {
+    const lv = this.tune.levels(this.int); return lv.map(v => { const g = this.ctx.createGain(); g.gain.value = v; g.connect(this.musBus); return g; });
+  }
   menuMusic() { if (this.tuneName !== MENU_TUNE) this.play(MENU_TUNE); }
   // the run's song from its first bar (for when the run begins, from a menu)
   fromTheTop() { if (this.runName) this.play(this.runName); }
   startMusic() {
     const A = this.ctx; this.step = 0; this.next = A.currentTime + 0.1;
-    this.layers = []; for (let k = 0; k < 5; k++) { const g = A.createGain(); g.gain.value = 0; g.connect(this.musBus); this.layers.push(g); }
-    this.tuneName = TUNES[this.tuneName] ? this.tuneName : MENU_TUNE; this.tune = TUNES[this.tuneName];
+    this.tuneName = TUNES[this.tuneName] ? this.tuneName : MENU_TUNE; this.tune = TUNES[this.tuneName]; this.layers = this.band();
     this.timer = setInterval(() => this.schedule(), 40);
   }
   // One song a run. They come out of a hat, so each gets a turn before any comes round again and the same one never
@@ -138,7 +147,7 @@ export class Audio {
     const A = this.ctx, I = this.int, L = this.layers, t0 = A.currentTime, beat = tune => 60 / (typeof tune.bpm === 'function' ? tune.bpm(I) : tune.bpm) / tune.div;
     const tune = this.tune, spb = beat(tune);
     if (this.next < t0) { const missed = Math.ceil((t0 - this.next) / spb); this.step += missed; this.next += missed * spb; }
-    while (this.next < A.currentTime + 0.12) { tune.play(this, this.step % tune.len, this.next, I, spb, L); this.step++; this.next += spb; }
+    while (this.next < A.currentTime + 0.2) { tune.play(this, this.step % tune.len, this.next, I, spb, L); this.step++; this.next += spb; }
     const lv = tune.levels(I); for (let k = 0; k < 5; k++) L[k].gain.setTargetAtTime(lv[k], t0, 0.4);
   }
   note(f, t, dur, kind, bus, vol) {
@@ -247,12 +256,13 @@ function popLead(a, f, t, dur, bus, vol) {
   o.connect(lp); lp.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
 }
 const TUNE_KEY = 'trolley-tune'; // (the song last put on, so the next visit doesn't open with it)
+const MUSIC = 0.5; // the music's level, all told
 const MENU_TUNE = 'swing'; // the menus' song: the light music, which is the gentlest and has the best tune
 export const TUNES = {
   // the chords on their own, then the bass, the drums, the tune, and at full tilt the arpeggios and the beeps
   popstar: {
     bpm: I => 118 + 8 * I, div: 4, len: 256,
-    levels: I => [0.85 - I * 0.25, clamp(I * 8, 0, 1) * 0.95, clamp((I - 0.08) * 4, 0, 1), clamp((I - 0.3) * 3, 0, 1) * 0.85, clamp((I - 0.6) * 3, 0, 1) * 0.75].map(v => v * 0.63), // (as loud as the others)
+    levels: I => [2 - 1.4 * I, clamp(0.5 + I * 8, 0, 1) * 0.95, clamp((I - 0.08) * 4, 0, 1), clamp((I - 0.3) * 3, 0, 1) * 0.85, clamp((I - 0.6) * 3, 0, 1) * 0.75].map(v => v * 0.63), // (as loud as the others)
     play(a, st, t, I, spb, L) {
       const bar = st >> 4, s = st & 15, name = POP.bars[bar], ch = POP.chord[name], root = POP.root[name], last = bar === 15;
       // the chords, chopped short on every off-beat
