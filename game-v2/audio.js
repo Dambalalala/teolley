@@ -1,5 +1,5 @@
-import { C } from './core.js?v=glass3';
-import { clamp } from './util.js?v=glass3';
+import { C } from './core.js?v=songs1';
+import { clamp } from './util.js?v=songs1';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -163,11 +163,11 @@ export class Audio {
     this.tuneName = TUNES[this.tuneName] ? this.tuneName : MENU_TUNE; this.tune = TUNES[this.tuneName]; this.layers = this.band();
     this.timer = setInterval(() => this.schedule(), 40);
   }
-  // One song a run. They come out of a hat, so each gets a turn before any comes round again and the same one never
-  // plays twice running. A run that was over in moments keeps its song, so that trying again and again doesn't turn
-  // into flicking through the wireless. (last: how many seconds the run before lasted.)
+  // One song a run, however short. They come out of a hat, so each gets a turn before any comes round again and the
+  // same one never plays twice running. Only a run that never got going (the one set up behind the receipt, which
+  // START carries on with) keeps its song. (last: how many seconds the run before lasted.)
   newRun(last) {
-    if (this.picked && last < 10) { if (this.tuneName !== this.runName) this.play(this.runName); return; }
+    if (this.picked && last < 1) { if (this.tuneName !== this.runName) this.play(this.runName); return; }
     if (!this.hat || !this.hat.length) {
       const h = this.hat = Object.keys(TUNES).filter(name => name !== MENU_TUNE); for (let i = h.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; }
       // (not the one that has just been on: in the first run of a visit, the one the last visit ended on)
