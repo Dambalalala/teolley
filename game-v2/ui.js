@@ -144,10 +144,10 @@ export class UI {
       C.armed = false;
       C.game.startRun();
     });
-    const qualifier = this.ranked && C.trolley.key === 'dave' && R.end === 'returned' && d.total > 0;
+    const qualifier = this.ranked && R.end === 'returned' && d.total > 0;
     const run = this.player && qualifier ? { score: d.total, seconds: R.time, runId: crypto.randomUUID() } : null;
     const note = !this.ranked ? 'Practice run.' : !this.player ? 'Guest run.' :
-      qualifier ? '' : 'Return Standard Dave to Spendwells to post a score.';
+      qualifier ? '' : 'Return your trolley to Spendwells to post your score.';
     this.loadRanks(board, run, note);
   }
   async loadRanks(board, run, note) {

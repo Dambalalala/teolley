@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=score-unlocks">
+<link rel="modulepreload" href="game-v2/main.js?v=any-trolley">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -255,7 +255,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
     <h1 id="startTitle">TROLLEY</h1>
     <label for="playerName">Username</label>
     <input id="playerName" name="username" class="nameField" type="text" maxlength="20" autocomplete="nickname" spellcheck="false" enterkeyhint="go" aria-describedby="playerNote playerError">
-    <p class="entryNote" id="playerNote">Return Standard Dave to Spendwells to post your best score and username.</p>
+    <p class="entryNote" id="playerNote">Return your trolley to Spendwells to post your score.</p>
     <p class="entryNote entryError hidden" id="playerError" role="alert"></p>
     <div class="entryActions"><button id="bStartRun" type="submit" class="btn">Start run</button><button id="bGuest" type="button" class="btn alt">Play as guest</button></div>
   </form>
@@ -327,6 +327,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=score-unlocks"></script>
+<script type="module" src="game-v2/main.js?v=any-trolley"></script>
 </body>
 </html>
