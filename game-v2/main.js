@@ -1,19 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=ui2';
-import { buildTextures, TX } from './textures.js?v=ui2';
-import { flushStatics, mats } from './terrain.js?v=ui2';
-import { FX } from './fx.js?v=ui2';
-import { Props } from './props.js?v=ui2';
-import { Shopping } from './shopping.js?v=ui2';
-import { Audio } from './audio.js?v=ui2';
-import { Game, LEVELS } from './game.js?v=ui2';
-import { Input } from './input.js?v=ui2';
-import { Cam } from './camera.js?v=ui2';
-import { HUD } from './hud.js?v=ui2';
-import { UI } from './ui.js?v=ui2';
-import { Select } from './select.js?v=ui2';
-import { makeContactShadow } from './shadows.js?v=ui2';
-import { stepDoors } from './stores.js?v=ui2';
+import { C } from './core.js?v=min1';
+import { buildTextures, TX } from './textures.js?v=min1';
+import { flushStatics, mats } from './terrain.js?v=min1';
+import { FX } from './fx.js?v=min1';
+import { Props } from './props.js?v=min1';
+import { Shopping } from './shopping.js?v=min1';
+import { Audio } from './audio.js?v=min1';
+import { Game, LEVELS } from './game.js?v=min1';
+import { Input } from './input.js?v=min1';
+import { Cam } from './camera.js?v=min1';
+import { HUD } from './hud.js?v=min1';
+import { UI } from './ui.js?v=min1';
+import { makeContactShadow } from './shadows.js?v=min1';
+import { stepDoors } from './stores.js?v=min1';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -38,16 +37,12 @@ async function boot() {
   renderer.shadowMap.enabled = !touchy;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const camera = C.camera = new T.PerspectiveCamera(62, 1, 0.3, 4000);
-  // The menus stand in the game: behind them, the world as the game has it (the trolley waiting in the car park, or the
-  // run as it was paused), under a dark veil; on the trolleys screen a trolley turns on a stand in front of that
-  // (layer 2, stageCam, its own two lights).
+  // The pause and the receipt stand in the game: behind them, the world as the game has it, under a dark veil.
   // (the veil is light over the sky, so the day stays a bright one, and darker going down, where the lettering is)
   const veilCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), veil = new T.Scene();
   { const c = document.createElement('canvas'); c.width = 1; c.height = 64; const g = c.getContext('2d'), grad = g.createLinearGradient(0, 0, 0, 64);
     grad.addColorStop(0, 'rgba(13,15,18,.1)'); grad.addColorStop(0.382, 'rgba(13,15,18,.3)'); grad.addColorStop(1, 'rgba(13,15,18,.55)'); g.fillStyle = grad; g.fillRect(0, 0, 1, 64);
     veil.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false }))); }
-  const stageCam = new T.PerspectiveCamera(30, 1, 0.1, 60); stageCam.layers.set(2);
-  const UP = 18 * Math.PI / 180; // (the stand is looked down on from this far above level)
   const SUN = new T.Vector3(0.55, 0.78, 0.3).normalize(), snapP = new T.Vector3();
   const shadowRadius = 32, shadowSize = 2048, TEX = 2 * shadowRadius / shadowSize;
   const LR = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), SUN).normalize();
@@ -59,7 +54,6 @@ async function boot() {
 
   function disposeLevel() {
     if (!scene) return;
-    C.select.releaseLevel();
     const geometries = new Set(), materials = new Set(), textures = new Set();
     scene.traverse(object => {
       if (object.geometry) geometries.add(object.geometry);
@@ -82,18 +76,6 @@ async function boot() {
     C.scene = C.world = C.props = C.shopping = C.fx = C.trolley = C.lights = C.events = C.phys = null;
   }
 
-  // The stand the trolleys turn on in the menus: two lights set like the level's daylight, and a soft shadow on the
-  // ground under the trolley. All of it on layer 2, so it is only ever seen by stageCam.
-  function makeStage(scene, light) {
-    const group = new T.Group(), hemi = new T.HemisphereLight(light.sky, light.gnd, light.hemi), sun = new T.DirectionalLight(light.sunC, light.sun);
-    sun.position.set(-2.5, 5, 3.5); group.add(hemi, sun, sun.target);
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    r.addColorStop(0, 'rgba(22,22,26,.32)'); r.addColorStop(0.55, 'rgba(22,22,26,.14)'); r.addColorStop(1, 'rgba(22,22,26,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-    const shadow = new T.Mesh(new T.PlaneGeometry(1.4, 1.4), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
-    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.004; group.add(shadow);
-    group.traverse(o => o.layers.set(2)); group.userData.animated = true; scene.add(group); // (animated: never put away for being far off)
-    return { group };
-  }
   function assemble(level, builder) {
     const { light } = level;
     scene = C.scene = new T.Scene();
@@ -105,7 +87,6 @@ async function boot() {
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.camera.updateProjectionMatrix();
     sun.position.set(55, 78, 30);
     scene.add(hemi, sun, sun.target); C.lights = { hemi, sun };
-    C.stage = makeStage(scene, light);
     C.phys = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     C.phys.timestep = DT; C.phys.numSolverIterations = 6;
     C.events = new RAPIER.EventQueue(true);
@@ -145,7 +126,7 @@ async function boot() {
   C.loadLevel = async id => {
     const game = C.game, level = LEVELS.find(option => option.id === id);
     if (!level || game.state === 'loading') return;
-    if (scene && level === game.level) { C.ui.menu(); return; }
+    if (scene && level === game.level) { game.startRun(); return; }
     game.state = 'loading'; C.ui.show('loading'); $('loading').classList.remove('hidden');
     try {
       const builder = await level.load();
@@ -198,7 +179,7 @@ async function boot() {
   }
   C.audio = new Audio(); C.game = new Game();
   C.audio.muted = !!C.game.save.muted;
-  C.input = new Input(); C.cam = new Cam(camera); C.hud = new HUD($('hud')); C.ui = new UI(); C.select = new Select();
+  C.input = new Input(); C.cam = new Cam(camera); C.hud = new HUD($('hud')); C.ui = new UI();
   let width = 0, height = 0, pixelRatio = 0, quality = 1, frameTime = 16.7, qualityTime = 0, resizePending = false;
   let last = 0, acc = 0, gameAcc = 0, audioAcc = 0, contextLost = false, dirty = true, menuDt = 0, odd = false;
   C.pace = { frames: 0, time: 0, slow: 0 };
@@ -280,41 +261,18 @@ async function boot() {
       else { render(dt); dirty = false; }
     }
     if (C.trolley) updateAudio(dt);
-    heartbeat(elapsed);
   }
   // ---- when things go wrong ----
-  // A frame that throws says so in a line at the top of the screen and is remembered for the next visit; if it goes
-  // on throwing, the trolley is stood back up where it last was, and after that the run is started again.
-  const store = { get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }, set(key, value) { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (e) {} } };
-  const ALIVE = 'trolley-alive', TRIPPED = 'trolley-tripped';
-  let troubles = 0, noteTimer = 0, beat = 0, alive = false;
-  function whereNow() {
-    try {
-      const g = C.game, tr = C.trolley, p = tr.pos(), L = C.world.locate(p.x, p.z, {});
-      return `${g.level.name}, ${Math.round(L.s)} m, ${Math.round(tr.speed() * 2.237)} mph${tr.nWheels === 0 ? ', in the air' : ''}${tr.slide ? ', skidding' : ''}${tr.submerged ? ', in the water' : ''}, ${new Date().toTimeString().slice(0, 5)}`;
-    } catch (e) { return C.game?.state || 'starting'; }
-  }
+  // A frame that throws says so in a line at the top of the screen; if it goes on throwing, the trolley is stood back
+  // up where it last was, and after that the run is started again.
+  let troubles = 0, noteTimer = 0;
   function note(text, ms = 7000) { const el = $('note'); el.textContent = text; el.classList.remove('hidden'); clearTimeout(noteTimer); noteTimer = setTimeout(() => el.classList.add('hidden'), ms); }
   function trouble(e) {
     const message = String(e && e.message || e).slice(0, 140);
-    if (troubles++ === 0) { console.error(e); note('Something tripped: ' + message); store.set(TRIPPED, `${message} (${whereNow()})`); }
+    if (troubles++ === 0) { console.error(e); note('Something tripped: ' + message); }
     if (troubles === 90) { try { C.trolley?.recover(); } catch (x) {} }
     if (troubles === 300) { troubles = 1; try { C.game.startRun(); } catch (x) {} }
   }
-  // While a run is on, a note of where it has got to is kept and thrown away again whenever the page goes away in the
-  // ordinary way. If it is still there at the next visit, the last one ended without warning, and the title says where.
-  function heartbeat(elapsed) {
-    const g = C.game, on = (g.state === 'run' || g.state === 'push') && !g.paused && !!C.trolley;
-    if (!on) { if (alive) calm(); return; }
-    if ((beat -= elapsed) > 0) return;
-    beat = 2; alive = true; store.set(ALIVE, whereNow());
-  }
-  function calm() { alive = false; beat = 0; store.set(ALIVE, null); }
-  addEventListener('pagehide', calm);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) calm(); });
-  { const stopped = store.get(ALIVE), tripped = store.get(TRIPPED); store.set(ALIVE, null); store.set(TRIPPED, null);
-    const words = [stopped && 'Last time it stopped without warning: ' + stopped, tripped && 'Last error: ' + tripped].filter(Boolean).join(' · ');
-    if (words && /[?&]debug\b/.test(location.search)) { const el = $('lastWords'); el.textContent = words; el.classList.remove('hidden'); } }
   // ---- the phone's back gesture ----
   // A thumb sliding in from the side of the screen is "back" to the phone, and that used to throw the player out of
   // the game in the middle of a run. While a run is on there is now a spare page of history for it to use up, and
@@ -400,20 +358,10 @@ async function boot() {
     { const tr = C.trolley, g = C.game, on = !!tr && (g.state === 'run' || g.state === 'push') && !g.paused; C.ui.flipPads(on && g.state === 'run' && tr.flipOpen);
       C.ui.pushPad(on && tr.mode === 'ride' && tr.pushDead); C.ui.awayPads(!!tr && !!tr.parking); }
   }
-  // A menu's picture: the game, veiled, and on the trolleys screen the trolley on its stand in front, placed in the
-  // space the page leaves for it (#selStage) and sized to fill it.
+  // A menu's picture: the game, veiled.
   function renderMenu(dt) {
     render(dt);
     renderer.autoClear = false; renderer.render(veil, veilCam); renderer.autoClear = true;
-    if (C.select.open) {
-      C.select.update(dt);
-      const r = $('selStage').getBoundingClientRect(), w = innerWidth, h = innerHeight, size = Math.max(64, Math.min(r.width, r.height));
-      // (far enough back that a trolley, about 1.4 m across whichever way it faces, fills nine tenths of the space)
-      const d = h * 1.4 / (0.9 * size * 2 * Math.tan(stageCam.fov * Math.PI / 360));
-      stageCam.position.set(0, 0.5 + d * Math.sin(UP), d * Math.cos(UP)); stageCam.lookAt(0, 0.5, 0);
-      stageCam.aspect = w / h; stageCam.setViewOffset(w, h, w / 2 - (r.left + r.width / 2), h / 2 - (r.top + r.height / 2), w, h);
-      renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, stageCam); renderer.autoClear = true;
-    }
   }
   function updateAudio(dt) {
     if (!C.audio.ok || !C.trolley) return;
@@ -433,7 +381,6 @@ async function boot() {
       audioState.bump = Math.min(1, bump);
       audioState.wet = tr.submerged;
       audioState.surface = surface;
-      audioState.squeak = tr.key === 'pensioner' ? 0.6 : 0;
       audioState.slide = active && tr.slide ? Math.min(1, tr.slide.side / 0.7) : 0;
       audioState.paused = game.paused;
       C.audio.update(audioAcc, audioState);
@@ -449,7 +396,7 @@ async function boot() {
   if (!new URLSearchParams(window.location.search).has('debug')) return;
   window.__trolley = {
     get: () => { const tr = C.trolley; if (!tr) return { state: C.game.state }; const p = tr.pos(), v = tr.vel(), L = C.world.locate(p.x, p.z, {}); return { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, speed: tr.speed(), mph: tr.speed() * 2.237, s: L.s, d: L.d, up: tr.up, wheels: tr.nWheels, touching: tr.touching, state: C.game.state, score: C.game.run.score + C.game.run.taskPts, combo: C.game.combo.list.map(e => e.name), mult: C.game.combo.mult, basket: C.shopping.inBasket().length, end: C.game.run.end, msgs: C.game.msgs.map(m => m.text), air: tr.airT, time: C.game.run.time }; },
-    keys: k => { if (C.gate) { C.select.close(); C.gate = false; C.armed = true; C.ui.show('hud'); } for (const n of ['push', 'brake', 'left', 'right']) C.input.k[n] = !!(k && k[n]); if (k && k.hop) C.input.hopQ = true; if (k && k.tap) C.input.pushQ = true; }, // (the tools are through the gate)
+    keys: k => { if (C.gate) C.ui.again(); for (const n of ['push', 'brake', 'left', 'right']) C.input.k[n] = !!(k && k[n]); if (k && k.hop) C.input.hopQ = true; if (k && k.tap) C.input.pushQ = true; }, // (the tools are through the gate)
     start: () => C.game.startRun(),
     load: async id => { await C.booting; return C.loadLevel(id); }, // (after the first load, which the page does by itself)
     place: (s, d, yawOff = 0, h = 0.6) => { const tr = C.trolley, R = C.world.roadAt(s, {}), P = C.world.P(s, d); tr.reset({ x: P.x, y: P.y + h, z: P.z, yaw: -R.th + yawOff }); C.camera.userData.snap = true; },

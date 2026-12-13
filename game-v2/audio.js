@@ -1,5 +1,5 @@
-import { C } from './core.js?v=ui2';
-import { clamp } from './util.js?v=ui2';
+import { C } from './core.js?v=min1';
+import { clamp } from './util.js?v=min1';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -97,7 +97,7 @@ export class Audio {
     const rat = on ? ground * Math.min(0.028, sp * 0.0012 + st.bump * 0.02 * Math.min(1, sp / 1.5)) * (0.6 + 0.8 * Math.random()) : 0; this.rattle.g.gain.setTargetAtTime(rat, t, 0.02); // (a trolley standing still doesn't rattle)
     // a powerslide: castors scraping sideways, and squealing about it
     const sk = on ? ground * (st.slide || 0) : 0; this.skid.g.gain.setTargetAtTime(sk * 0.09, t, 0.04); this.skid.f.frequency.setTargetAtTime(1100 + sp * 70, t, 0.08);
-    const sq = on ? (st.squeak || 0) + sk * 1.4 : 0; this.squeak.g.gain.setTargetAtTime(sq * 0.012, t, 0.05); this.squeak.o.frequency.setTargetAtTime(1900 + Math.sin(t * 3) * 300, t, 0.1);
+    const sq = on ? sk * 1.4 : 0; this.squeak.g.gain.setTargetAtTime(sq * 0.012, t, 0.05); this.squeak.o.frequency.setTargetAtTime(1900 + Math.sin(t * 3) * 300, t, 0.1);
     this.water.g.gain.setTargetAtTime(on && st.wet ? 0.09 : 0, t, 0.1);
     this.musLP.frequency.setTargetAtTime(st.paused ? 1000 : 20000, t, 0.08);
     this.intensity = st.active ? clamp((sp - 2.5) / 15, 0, 1) : 0.05; this.int += (this.intensity - this.int) * Math.min(1, dt * 1.2);

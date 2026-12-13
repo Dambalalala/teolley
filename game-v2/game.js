@@ -1,9 +1,9 @@
-import { C } from './core.js?v=ui2';
-import { clamp, lerp, angDiff } from './util.js?v=ui2';
-import { ITEMS, VARIANTS } from './models.js?v=ui2';
-import { Trolley } from './trolley.js?v=ui2';
+import { C } from './core.js?v=min1';
+import { clamp, lerp, angDiff } from './util.js?v=min1';
+import { ITEMS } from './models.js?v=min1';
+import { Trolley } from './trolley.js?v=min1';
 
-import { grumbleton } from './levels/grumbleton.js?v=ui2';
+import { grumbleton } from './levels/grumbleton.js?v=min1';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -21,37 +21,25 @@ function trickName(halfSpins, flips, back, fakie) {
 }
 const BIG_COMBO = 15000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for
 const levelProgress = () => ({ best: 0, goals: {}, runs: 0 });
-// How each trolley is earned: a score in one run (one where the trolley went back). Dave is yours from the start.
-export const UNLOCKS = {
-  pensioner: 40000,
-  gold: 100000,
-};
 
 export class Game {
   constructor() {
     this.state = 'start'; this.paused = false; this.level = null;
     const levels = Object.fromEntries(LEVELS.map(level => [level.id, levelProgress()]));
-    this.save = { unlocked: { dave: true }, sel: 'dave', muted: false, levels };
+    this.save = { muted: false, levels };
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (saved && typeof saved === 'object') {
-        const unlocked = this.save.unlocked;
-        for (const key of Object.keys(VARIANTS)) if (saved.unlocked?.[key] === true) unlocked[key] = true;
-        if (Object.hasOwn(unlocked, saved.sel)) this.save.sel = saved.sel;
         this.save.muted = saved.muted === true;
         for (const level of LEVELS) {
           const previous = saved.levels?.[level.id] ?? (level === grumbleton ? saved : {});
           const progress = levels[level.id];
           if (Number.isFinite(previous.best) && previous.best >= 0) progress.best = previous.best;
           if (Number.isSafeInteger(previous.runs) && previous.runs >= 0) progress.runs = previous.runs;
-          if (Object.hasOwn(VARIANTS, previous.selected)) progress.selected = previous.selected;
           for (const task of level.goals) if (previous.goals?.[task.id] === true) progress.goals[task.id] = true;
         }
-        this.refreshUnlocks();
       }
     } catch (e) { /* Storage may be unavailable in embedded browsers. */ }
-    // ?all on the address opens every level and trolley for this visit only (for trying things out); nothing extra is saved
-    this.open = new URLSearchParams(window.location.search).has('all');
     this.msgs = []; this.pops = []; this.shake = 0; this.flash = 0;
     this.roadPosition = {}; this.lastPos = {}; this.scrapePoint = {};
     this.onContactForce = this.onContactForce.bind(this);
@@ -61,21 +49,6 @@ export class Game {
   get progress() { return this.save.levels[this.level.id]; }
   get bestScore() { return Math.max(...LEVELS.map(level => this.save.levels[level.id].best)); }
   persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (e) {} }
-  canUseTrolley(key) { return this.open || this.save.unlocked[key] === true; }
-  // anything newly earned (returns the keys)
-  refreshUnlocks() {
-    const fresh = [], best = this.bestScore;
-    for (const [key, threshold] of Object.entries(UNLOCKS)) {
-      if (this.save.unlocked[key] || best < threshold) continue;
-      this.save.unlocked[key] = true;
-      fresh.push(key);
-    }
-    return fresh;
-  }
-  get selectedTrolley() {
-    const selected = this.progress.selected ?? this.save.sel;
-    return this.canUseTrolley(selected) ? selected : 'dave';
-  }
   resetRun() {
     this.run = { got: {}, done: {}, goalCounts: {}, score: 0, taskPts: 0, time: 0, end: null, speedCam: false };
     this.combo = { list: [], base: 0, mult: 0, timer: 0, live: {} };
@@ -350,10 +323,7 @@ export class Game {
     const q = tr.pos(); C.fx.emit('dust', q.x, q.y - 0.4 * tr.s, q.z, 0, 0.3, 0, 8, 1.2);
   }
   // ---------- flow ----------
-  ensureTrolley() {
-    const key = this.selectedTrolley;
-    if (!C.trolley || C.trolley.key !== key) { if (C.trolley) C.trolley.dispose(); C.trolley = new Trolley(key); }
-  }
+  ensureTrolley() { if (!C.trolley) C.trolley = new Trolley(); }
   resetWorld() {
     C.input.release(); C.props.reset(); C.shopping.reset(); C.fx.clear(); C.world.reset?.();
     this.shake = 0; this.flash = 0;
@@ -369,12 +339,11 @@ export class Game {
     if (!C.world) return;
     this.newList();
     C.audio.init(); C.audio.newRun(this.run ? this.run.time : 99); // a song for the run
-    C.select.close(false); this.ensureTrolley(); this.resetWorld(); this.resetRun();
+    this.ensureTrolley(); this.resetWorld(); this.resetRun();
     this.msgs = []; this.pops = []; this.bankPop = null;
     this.state = 'push'; this.pushT = C.world.carParkCamera ? Infinity : 2.4; this.paused = false; this.slowmo = 0; // (the clock starts as the trolley leaves the car park, however long it waits there)
     if (C.pace) { C.pace.frames = 0; C.pace.time = 0; C.pace.slow = 0; }
     C.ui.show('hud');
-    if (!C.armed) C.ui.gate(); // (the first run of a visit waits for a tap or a key, which is what lets the sound start)
   }
   beginRun() {
     if (this.state !== 'push') return; this.state = 'run';
@@ -418,8 +387,7 @@ export class Game {
     const total = R.score + (R.basketPts ?? 0) * 2 + this.level.goals.reduce((sum, task) => sum + (R.done[task.id] ? task.pts : 0), 0);
     const progress = this.progress, newBest = total > progress.best;
     if (newBest) progress.best = total;
-    const unlocked = this.refreshUnlocks(); // (the trolleys just earned)
     this.persist();
-    C.ui.home({ end: 'returned', wrongShop: !!R.wrongShop, time: R.time, total, newBest, best: progress.best, unlocked });
+    C.ui.home({ end: 'returned', wrongShop: !!R.wrongShop, time: R.time, total, newBest, best: progress.best });
   }
 }

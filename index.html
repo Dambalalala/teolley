@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#7ea8d9">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=ui2">
+<link rel="modulepreload" href="game-v2/main.js?v=min1">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -71,9 +71,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .menu{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:32px;
   padding:calc(24px + var(--safe-t)) calc(24px + var(--safe-r)) calc(24px + 23.6vh + var(--safe-b)) calc(24px + var(--safe-l));
   overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;color:var(--paper);text-shadow:.125em .125em 0 rgba(12,12,16,.85);text-align:center}
-.mMain,.mSide{display:flex;flex-direction:column;align-items:center;gap:24px;width:min(400px,100%);flex:none}
+.mMain{display:flex;flex-direction:column;align-items:center;gap:24px;width:min(400px,100%);flex:none}
 .mTitle{font:400 32px/40px var(--display);text-transform:uppercase;overflow-wrap:break-word}
-.mText{font:400 16px/24px var(--body);max-width:24em}
 /* the choices: big letters, one under another; the one a keyboard (or a mouse) is on has an arrow by it */
 .mOpts{display:flex;flex-direction:column;align-items:center}
 .opt{position:relative;min-height:40px;padding:8px 40px;font:400 24px/24px var(--display);text-transform:uppercase;white-space:nowrap}
@@ -86,26 +85,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .opt .key-hint{font-size:16px}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.opt::before{animation:none}}
-
-/* the pause menu's two lists: this run's challenges, ticked off as they're done, and how to play */
-.mCols{display:grid;gap:24px 48px;width:min(400px,100%);text-align:left;font:400 16px/24px var(--body)}
-.mCols h3{font:700 16px/24px var(--label);text-transform:uppercase;margin-bottom:8px}
-.ticks{list-style:none}
-.ticks li{display:flex;gap:8px;align-items:flex-start}
-.ticks li::before{content:"";width:16px;height:16px;flex:none;margin-top:4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6f2e7' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7z'/%3E%3C/svg%3E") 0 0/100% 100%;filter:drop-shadow(2px 2px 0 rgba(12,12,16,.85))}
-.ticks li.done{opacity:.55}
-.ticks li.done::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6f2e7' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7zM6 2h1v1H6zM5 3h2v1H5zM1 4h1v1H1zM4 4h2v1H4zM1 5h4v1H1zM2 6h2v1H2z'/%3E%3C/svg%3E");filter:drop-shadow(2px 2px 0 rgba(12,12,16,.85))}
-.ticks small{margin-left:auto;padding-left:8px;font:inherit;white-space:nowrap}
-.how p{margin-bottom:8px}
-.how b{font-family:var(--label);font-weight:700}
-
-/* the start: the trolley turning on its stand (drawn by the game into the space #selStage leaves for it), START under it */
-#start{justify-content:flex-start;gap:16px}
-.selStage{flex:1 1 auto;width:100%;min-height:176px;touch-action:pan-y}
-.selNav{display:flex;align-items:center;justify-content:center}
-.opt.arrow{padding:8px 16px}
-.opt.arrow::before{display:none}
-.opt.arrow .px{width:15px;height:27px;filter:drop-shadow(2px 2px 0 rgba(12,12,16,.85))}
 
 /* the end of a run: the receipt, START under it */
 #end .mBoard{width:100%;display:flex;justify-content:center}
@@ -175,25 +154,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* ---- wider than tall: each menu in two columns side by side ---- */
 @media (min-aspect-ratio:5/4){
   .menu{flex-direction:row;justify-content:center;align-items:safe center;gap:48px;padding-bottom:calc(24px + var(--safe-b))}
-  .mMain,.mSide{flex:0 1 400px}
-  #start{align-items:stretch}
-  #start .selStage{flex:1 1 0;max-width:560px}
-  #start .mOpts{justify-content:center}
   #end .mBoard{width:auto;flex:0 1 400px}
-  #pause .mSide{flex:0 1 560px}
-  #pause .mCols{width:100%;grid-template-columns:1fr}
   #receipt{max-height:calc(100dvh - 48px - var(--safe-t) - var(--safe-b))}
 }
 @media (min-aspect-ratio:5/4) and (max-height:559px){
   .menu{gap:32px}
-  .mMain,.mSide{gap:16px}
   .mTitle{font-size:24px;line-height:32px}
   .opt{font-size:16px;line-height:24px;min-height:40px;padding:8px 32px}
   .opt::before{top:11px}
-  #pause{align-items:stretch}
-  #pause .mMain{justify-content:center}
-  #pause .mSide{flex:0 1 448px;justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain}
-  #pause .mCols{grid-template-columns:1fr}
   .receipt{padding:16px 16px 24px}
   .receipt .rTitle,.receipt .total{font-size:16px;line-height:24px}
   .opt{padding:8px 24px}
@@ -211,19 +179,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <canvas id="gl" tabindex="-1" aria-label="Trolley 3D view"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 
-<!-- the start: the trolley turning on its stand, and START (with arrows either side of it once there is another
-     trolley to ride) -->
-<div id="start" class="menu hidden" role="dialog" aria-modal="true" aria-label="Trolley">
-  <div class="selStage" id="selStage" aria-hidden="true"></div>
-  <div class="mOpts">
-    <div class="selNav">
-      <button id="selPrev" class="opt arrow hidden" aria-label="Previous trolley"><svg class="px" viewBox="0 0 5 9"><path d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM1 3h4v1h-4zM0 4h5v1h-5zM1 5h4v1h-4zM2 6h3v1h-3zM3 7h2v1h-2zM4 8h1v1h-1z"/></svg></button>
-      <button id="bStart" class="opt">Start</button>
-      <button id="selNext" class="opt arrow hidden" aria-label="Next trolley"><svg class="px" viewBox="0 0 5 9"><path d="M0 0h1v1h-1zM0 1h2v1h-2zM0 2h3v1h-3zM0 3h4v1h-4zM0 4h5v1h-5zM0 5h4v1h-4zM0 6h3v1h-3zM0 7h2v1h-2zM0 8h1v1h-1z"/></svg></button>
-    </div>
-  </div>
-</div>
-
 <!-- the end of a run: its receipt, the high scores on it and a place for a name to put the score up under, and START -->
 <div id="end" class="menu hidden" role="dialog" aria-modal="true" aria-label="High scores">
   <div class="mBoard"><div class="receipt" id="receipt" aria-live="polite"></div></div>
@@ -233,11 +188,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <div id="pause" class="menu hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
   <div class="mMain">
     <h2 class="mTitle" id="pauseTitle">Paused</h2>
-    <div class="mOpts"><button id="bResume" class="opt">Resume</button><button id="bRestart" class="opt">Restart<span class="key-hint"> (R)</span></button><button id="bPauseMenu" class="opt">Menu</button></div>
-  </div>
-  <div class="mSide">
-    <div class="mCols" id="pauseList"></div>
-    <p class="mText hidden" id="lastWords"></p>
+    <div class="mOpts"><button id="bResume" class="opt">Resume</button><button id="bRestart" class="opt">Restart<span class="key-hint"> (R)</span></button></div>
   </div>
 </div>
 
@@ -257,6 +208,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=ui2"></script>
+<script type="module" src="game-v2/main.js?v=min1"></script>
 </body>
 </html>

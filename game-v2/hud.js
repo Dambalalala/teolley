@@ -1,5 +1,5 @@
-import { C } from './core.js?v=ui2';
-import { clamp, fmt, TURN, TAU } from './util.js?v=ui2';
+import { C } from './core.js?v=min1';
+import { clamp, fmt, TURN, TAU } from './util.js?v=min1';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.

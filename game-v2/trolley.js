@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=ui2';
-import { clamp, TAU } from './util.js?v=ui2';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=ui2';
+import { C, G, ig, ALL } from './core.js?v=min1';
+import { clamp, TAU } from './util.js?v=min1';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=min1';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -15,19 +15,15 @@ const T = C.T;
 //     and to get one side so much higher than the other (half on a ramp) that it goes over.
 //   - Crashed, it is a plain tumbling box with nothing steering it, so it falls over, skids and stops.
 
-// How each trolley goes.
+// How the trolley goes.
 //   push, pushV : what PUSH is worth (m/s2): all of it from a standstill, two fifths of it
 //                 at pushV (m/s), and none at PUSH_TOP times pushV
 //   roll, drag  : what slows it (m/s2, and per (m/s) squared)
-//   turn : how sharply it steers (1 = Standard Dave)      grip : how quickly it stops sliding sideways (per second)
-//   brake : STOP, in m/s2     hop : how hard it jumps (m/s)     pull : a steady drift to the right (rad/s)
-//   stats : the three bars on the select screen (speed, stability, handling), out of 10
+//   turn : how sharply it steers                          grip : how quickly it stops sliding sideways (per second)
+//   brake : STOP, in m/s2     hop : how hard it jumps (m/s)
 export const VPARAM = {
-  dave: { mass: 28, push: 3.4, pushV: 8.6, roll: 0.13, drag: 0.00195, turn: 1.0, grip: 14, brake: 7, hop: 3.5, cap: 10, stats: [6, 6, 6] },
-  pensioner: { mass: 30, push: 3.5, pushV: 9.4, roll: 0.09, drag: 0.00152, turn: 0.86, grip: 10, brake: 6, hop: 3.3, cap: 10, pull: 0.07, stats: [8, 7, 3] },
-  gold: { mass: 26, push: 4.0, pushV: 9.8, roll: 0.1, drag: 0.00165, turn: 1.18, grip: 18, brake: 8, hop: 3.7, cap: 12, stats: [8, 6, 8] },
+  dave: { mass: 28, push: 3.4, pushV: 8.6, roll: 0.13, drag: 0.00195, turn: 1.0, grip: 14, brake: 7, hop: 3.5, cap: 10 },
 };
-export function trolleyStats(key) { const [speed, stability, handling] = VPARAM[key].stats; return { speed, stability, handling }; }
 
 const REACH = 0.3;       // how far below a wheel that is off the ground the trolley still looks for it (m)
 const ABOVE = 0.3;       // and how far above its mounting the look starts, so that ground that has come up through it is still found
@@ -56,7 +52,7 @@ const _q = new T.Quaternion(), _e = new T.Euler();
 const wrap = a => a - TAU * Math.round(a / TAU);
 
 export class Trolley {
-  constructor(vkey) {
+  constructor(vkey = 'dave') {
     this.key = vkey; this.V = VARIANTS[vkey]; this.P = VPARAM[vkey]; this.s = this.V.scale; this.B = BODY;
     this.cargoFloor = BODY.floor; this.cargoTop = BODY.top; this.cargoMount = BODY.mount;
     const s = this.s, P = this.P;
@@ -282,7 +278,6 @@ export class Trolley {
           // steering: it turns at the rate asked for, more sharply the slower it is going, down to walking pace, where
           // it turns no tighter than a trolley can. Standing still it can be swung round slowly.
           let want = -steer * Math.min(TURN / (V0 + 0.4), Math.max(TURN_REST, V0 / TURN_R)) * P.turn * (this.two ? 0.35 : 1);
-          if (P.pull) want -= P.pull * Math.min(1, V0 / 8);
           wyaw += (want - wyaw) * (1 - Math.exp(-dt / 0.07));
           // grip: its fixed back wheels don't go sideways, so it turns about them (its middle swings round with its
           // nose). Sideways speed beyond that dies away, and most of what that would cost is handed back, so bends
@@ -525,7 +520,7 @@ export class Trolley {
     for (const W of this.wheels) {
       const vw = V.wheels[W.i]; W.swivel = W.front !== this.fakie;
       const aim = sp > 0.4 && W.front ? Math.atan2(lr, lf) : 0; W.yaw += wrap(aim - W.yaw) * Math.min(1, dtR * 12);
-      const shimmy = W.front && this.mode !== 'wreck' ? Math.sin(C.time * (25 + W.i * 7)) * Math.min(0.12, sp * 0.008) * (this.key === 'pensioner' && W.i === 0 ? 3 : 1) : 0;
+      const shimmy = W.front && this.mode !== 'wreck' ? Math.sin(C.time * (25 + W.i * 7)) * Math.min(0.12, sp * 0.008) : 0;
       vw.pivot.rotation.y = -(W.yaw + shimmy);
       if (this.mode !== 'wreck') vw.wheel.rotation.x -= (W.front ? sp * Math.sign(lf || 1) : lf) / (TD.r * this.s) * dtR;
     }

@@ -1,6 +1,6 @@
-import { C } from './core.js?v=ui2';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=ui2';
-import { TX, labelTex, signTex } from './textures.js?v=ui2';
+import { C } from './core.js?v=min1';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=min1';
+import { TX, labelTex, signTex } from './textures.js?v=min1';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
@@ -14,9 +14,7 @@ export const TD = {
 };
 
 export const VARIANTS = {
-  dave: { name: 'Standard Dave', blurb: 'The one from the bay. Does everything all right.', scale: 1, metal: 0xc5c9cf, plastic: 0xf26a1b, plate: 'plate' },
-  pensioner: { name: 'Rusty Mick', blurb: 'Pulls to the right. Rolls faster than it should.', scale: 1, metal: 0x9a5a3a, plastic: 0x5a4a3a, plate: 'plateP' },
-  gold: { name: 'Golden Dave', blurb: 'Handles like a dream. Looks like a mid-life crisis.', scale: 1, metal: 0xe6bb4e, plastic: 0x8a5a14, plate: 'plateAu' },
+  dave: { scale: 1, metal: 0xc5c9cf, plastic: 0xf26a1b, plate: 'plate' },
 };
 // The basket: the space your shopping lives in, and what it is made of as far as the physics goes.
 // floor / top: heights above the ground; mount: where a new item appears (above the trolley's middle); mouth: where
@@ -92,7 +90,6 @@ export function makeTrolley(vkey, look = null) { // (look: other colours, for on
   bx(Hb, null, 0.07, 0.05, 0.07, -0.22, 0.0, 0.01, 0xd21f26); // coin lock
   bx(Hb, null, 0.03, 0.012, 0.035, -0.22, 0.03, -0.02, 0xffd21f);
   for (let i = 0; i < 4; i++) bx(Hb, null, 0.012, 0.014, 0.012, -0.22 + i * 0.012, -0.03 - i * 0.018, 0.02, 0xb9bcc2); // chain
-  if (vkey === 'pensioner') { bx(Hb, null, 0.22, 0.28, 0.12, 0.08, -0.17, 0.1, 0x4b2a5e); for (let i = 0; i < 4; i++) bx(Hb, null, 0.225, 0.012, 0.125, 0.08, -0.29 + i * 0.07, 0.1, 0xc23a2a); for (let i = 0; i < 3; i++) bx(Hb, null, 0.012, 0.285, 0.125, 0.0 + i * 0.08, -0.17, 0.1, 0x2a6a3a); }
   const handleMesh = new T.Mesh(Hb.geometry(), matV); handleMesh.castShadow = true; handle.add(handleMesh);
   // ---- casters ----
   const wheels = [];

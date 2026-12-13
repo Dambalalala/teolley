@@ -1,5 +1,5 @@
-import { C } from './core.js?v=ui2';
-import { rng } from './util.js?v=ui2';
+import { C } from './core.js?v=min1';
+import { rng } from './util.js?v=min1';
 const T = C.T;
 
 // Small canvas textures: low resolution and bilinear filtered, the way a PS2 game would have done it.
@@ -190,7 +190,5 @@ export function labelTex(kind) {
     else if (kind === 'squash') { fill(g, w, h, '#f4f1e6'); g.fillStyle = '#f08a1a'; g.beginPath(); g.arc(64, 34, 22, 0, 7); g.fill(); g.fillStyle = '#2f8a3a'; g.fillRect(60, 8, 8, 8); g.fillStyle = '#1d3d6f'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'ORANGE', 24, 34, 40, 14, FONT, '700'); textFit(g, 'SQUASH', 104, 34, 40, 14, FONT, '700'); }
     else if (kind === 'eggs') { fill(g, w, h, '#b9b2a4'); g.fillStyle = '#5a5a4a'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, '6 FREE RANGE EGGS', 64, 32, 116, 18, FONT, '700'); }
     else if (kind === 'plateH') { fill(g, w, h, '#0c5a37'); g.fillStyle = '#ffd21f'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'HARRISONS', 64, 34, 116, 28, DISP, '400'); }
-    else if (kind === 'plateAu') { fill(g, w, h, '#111'); g.fillStyle = '#e6bb4e'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, '24 CARAT', 64, 34, 118, 26, DISP, '400'); }
-    else if (kind === 'plateP') { fill(g, w, h, '#7a2f24'); g.fillStyle = '#efe2c2'; g.textAlign = 'center'; g.textBaseline = 'middle'; textFit(g, 'EST. 1987', 64, 34, 118, 26, DISP, '400'); }
   });
 }

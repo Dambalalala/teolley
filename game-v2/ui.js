@@ -1,7 +1,6 @@
-import { C } from './core.js?v=ui2';
-import { fmt } from './util.js?v=ui2';
-import { VARIANTS } from './models.js?v=ui2';
-import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=ui2';
+import { C } from './core.js?v=min1';
+import { fmt } from './util.js?v=min1';
+import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=min1';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -9,29 +8,26 @@ const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 // what the receipt says when a run ends without the trolley going back
 const OVER = { crash: 'Unexpected item in bagging area', void: 'Unexpected item in bagging area', pond: 'Trolley found in river', stopped: 'Trolley gave up' };
 // the screens, each drawn over the game, veiled
-const MENUS = new Set(['start', 'end', 'pause']);
+const MENUS = new Set(['end', 'pause']);
 // room for the top ten (or not much height: the top five)
 const ROOMY = matchMedia('(min-aspect-ratio: 5/4) and (min-height: 640px)');
 
-// The screens. Every one is paper lettering over the game, veiled.
+// The game opens straight into a run, the trolley waiting at the top of the hill. Besides that there are two screens,
+// each paper lettering over the game, veiled:
 //
-//   START: the trolley turning on its stand ── a run ── PAUSE: RESUME · RESTART · MENU (back to the start)
-//                                                └── its end: the receipt, a name to put the score up under, START
-//
-// Each run waits at the top of the hill behind the start (or, after a run, behind its receipt) until START.
+//   a run ── PAUSE: RESUME · RESTART
+//     └── its end: the receipt (the high scores, and a line to put the score up under a name), and START
 export class UI {
   constructor() {
     this.cur = null;
     this.saved = readPlayer(); // (the name and key kept in this browser, or null)
     this.player = this.saved?.name ? this.saved : null; // the name the last score went up under (and on the trolley in a run)
     this.ranked = !/[?&](debug|all)\b/.test(location.search);
-    this.last = null; // the run just played, for the receipt: { end, time, total, newBest, best, unlocked, run, posting, posted }
+    this.last = null; // the run just played, for the receipt: { end, time, total, newBest, best, run, posting, posted }
     this.seen = null; // the high scores as last fetched, kept for a minute (so a busy board isn't asked every time)
     const on = (id, f) => $(id).addEventListener('click', () => { C.audio.init(); f(); });
-    on('bStart', () => this.start());
     on('bAgain', () => this.again());
     on('bRestart', () => C.game.startRun());
-    on('bPauseMenu', () => this.menu());
     on('bResume', () => this.resume());
     on('bMute', () => this.toggleMute());
     $('bPause').addEventListener('click', () => this.pause());
@@ -55,32 +51,20 @@ export class UI {
   }
   screen() { return MENUS.has(this.cur) ? $(this.cur) : null; }
   // the choices on a screen, top to bottom, that the keys go between
-  choices(screen) { return [...screen.querySelectorAll('.opt:not(.arrow)')].filter(el => el.offsetParent); }
+  choices(screen) { return [...screen.querySelectorAll('.opt')].filter(el => el.offsetParent); }
   // the one a key or a tap takes if none has been picked: the first of the main ones (START, mostly)
-  primary(screen) { return screen.querySelector('.mOpts .opt:not(.arrow)') || this.choices(screen)[0]; }
-  // MENU: the run is let go, and the start comes up
-  menu() { this.last = null; C.armed = false; C.game.startRun(); }
-  // the end of a run: its receipt
-  home(last) { this.last = last; C.armed = false; C.game.startRun(); }
-
-  // ---- the start, and the end ----
-  // The first tap or key of a visit (START, mostly) is also what lets the sound start.
-  gate() {
-    C.gate = true;
-    if (C.trolley) C.trolley.vis.root.visible = false; // (the one waiting in the car park is out of sight until START)
-    if (this.last) { this.show('end'); this.receipt(); } else { C.select.show(); this.show('start'); }
+  primary(screen) { return screen.querySelector('.mOpts .opt') || this.choices(screen)[0]; }
+  // ---- the end of a run ----
+  // Its receipt, over the next run, which waits at the top of the hill (out of sight) until START.
+  home(last) {
+    this.last = last; C.game.startRun();
+    C.gate = true; C.trolley.vis.root.visible = false;
+    this.show('end'); this.receipt();
     C.audio.menuMusic();
   }
-  // START: away, on the trolley on the stand
-  start() { C.select.choose(); this.leaveMenu(); }
-  // START after a run: away again, unless a trolley has just been earned, which is put on the stand to look at first
+  // START: another go
   again() {
-    const fresh = this.last?.unlocked?.at(-1);
-    if (fresh) { this.last = null; C.select.show(fresh); this.show('start'); return; }
-    this.leaveMenu();
-  }
-  leaveMenu() {
-    C.gate = false; C.armed = true; this.last = null;
+    C.gate = false; this.last = null;
     C.input.release(); C.audio.init(); C.game.startRun(); C.trolley.vis.root.visible = true;
   }
   refreshTouch() { $('touch').classList.toggle('hidden', !(C.touch && this.cur === 'hud' && !C.gate)); }
@@ -96,29 +80,9 @@ export class UI {
   awayPads(on) { if (on === this.padsAway) return; this.padsAway = on; $('touch').classList.toggle('away', on); }
 
   // ---- pause ----
-  // This run's challenges, ticked as they are done (with how far along the counted ones are), and the controls.
-  challengesHTML(R) {
-    const level = C.game.level, got = level.shopping.filter(k => R.got[k]).length;
-    const counts = { list: [got, level.shopping.length], cones: [Math.min(R.goalCounts.cones || 0, 10), 10] };
-    const rows = level.goals.map(goal => {
-      const done = !!R.done[goal.id], c = counts[goal.id];
-      const right = done ? '' : c && c[0] ? `${c[0]}/${c[1]}` : '+' + fmt(goal.pts);
-      return `<li${done ? ' class="done"' : ''}><span>${esc(goal.label)}</span>${right ? `<small>${right}</small>` : ''}</li>`;
-    });
-    return `<section><h3>This run</h3><ul class="ticks">${rows.join('')}</ul></section>`;
-  }
-  howHTML() {
-    const [push, stop, hop, arrow, both] = C.touch ? ['PUSH', 'STOP', 'HOP', 'an arrow', 'Left then right'] : ['W', 'S', 'Space', 'A or D', 'A then D'];
-    return `<section class="how"><h3>How to play</h3>
-      <p><b>${push}</b>: hold it to go faster.</p>
-      <p><b>${stop}</b> and ${arrow} at speed: powerslide.</p>
-      <p><b>${hop}</b>, then hold ${arrow}: spin. In the air, ${push} or ${stop} flips it.</p>
-      <p>${both}, quickly: up on two wheels.</p></section>`;
-  }
   pause() {
     const G = C.game; if (C.gate || !(G.state === 'run' || G.state === 'push') || G.paused) return;
     G.paused = true; C.input.release(); C.audio.alarm(false);
-    $('pauseList').innerHTML = this.challengesHTML(G.run) + this.howHTML();
     this.show('pause');
   }
   resume() {
@@ -140,8 +104,7 @@ export class UI {
     const run = L.end === 'returned'
       ? `<dl><div><dt>${L.wrongShop ? 'Left at Harrisons after' : 'Trolley returned in'}</dt><dd>${clock(L.time)}</dd></div></dl>
         <dl class="total"><div><dt>SCORE</dt><dd>${fmt(L.total)}</dd></div></dl>
-        <p class="rbest${L.newBest ? ' new' : ''}">${L.newBest ? 'New best' : 'Your best: ' + fmt(L.best)}</p>
-        ${L.unlocked.length ? `<div class="stamps">${L.unlocked.map(key => `<p class="stamp">${esc(VARIANTS[key].name)} unlocked</p>`).join('')}</div>` : ''}`
+        <p class="rbest${L.newBest ? ' new' : ''}">${L.newBest ? 'New best' : 'Your best: ' + fmt(L.best)}</p>`
       : `<div class="stamps"><p class="stamp">${esc(OVER[L.end] || 'Run over')}</p></div><p class="status">No score this time.</p>`;
     const name = L.run && !L.posted ? `<form class="rName" novalidate><input id="playerName" type="text" maxlength="${NAME_MAX}" value="${esc(this.saved?.name ?? '')}" placeholder="Name for high scores" aria-label="Name for high scores" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Post</button></form><p class="rError hidden" id="playerError" role="alert"></p>` : '';
     el.innerHTML = `<p class="rTitle">HIGH SCORES</p><hr>${run}${name}<div class="status" data-status role="status"></div><hr><div data-ranks></div>`;
@@ -189,8 +152,8 @@ export class UI {
   }
 
   // ---- keys in a menu ----
-  // Up and down (or W and S) go between the choices, Enter or Space takes one; on the start, left and right (A and D)
-  // go between the trolleys; Escape goes back. R is another go, as in a run. (true: the key was used here)
+  // Up and down (or W and S) go between the choices, Enter or Space takes one; Escape goes back. R is another go, as
+  // in a run. (true: the key was used here)
   key(e) {
     const screen = this.screen(); if (!screen) return false;
     const G = C.game, code = e.code, up = code === 'ArrowUp' || code === 'KeyW', down = code === 'ArrowDown' || code === 'KeyS';
@@ -204,9 +167,6 @@ export class UI {
       e.preventDefault(); return true;
     }
     if (e.repeat) return true;
-    if (this.cur === 'start' && (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowRight' || code === 'KeyD')) {
-      C.select.step(code === 'ArrowLeft' || code === 'KeyA' ? -1 : 1); e.preventDefault(); return true;
-    }
     if (code === 'Escape' || (code === 'KeyP' && G.paused)) { e.preventDefault(); if (G.paused) this.resume(); return true; }
     if (code === 'KeyR') { e.preventDefault(); if (G.paused) G.startRun(); else this.primary(screen)?.click(); return true; }
     if (code === 'KeyM') { this.toggleMute(); return true; }
