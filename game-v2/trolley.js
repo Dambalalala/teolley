@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=min1';
-import { clamp, TAU } from './util.js?v=min1';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=min1';
+import { C, G, ig, ALL } from './core.js?v=dave3';
+import { clamp, TAU } from './util.js?v=dave3';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=dave3';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here
@@ -22,7 +22,7 @@ const T = C.T;
 //   turn : how sharply it steers                          grip : how quickly it stops sliding sideways (per second)
 //   brake : STOP, in m/s2     hop : how hard it jumps (m/s)
 export const VPARAM = {
-  dave: { mass: 28, push: 3.4, pushV: 8.6, roll: 0.13, drag: 0.00195, turn: 1.0, grip: 14, brake: 7, hop: 3.5, cap: 10 },
+  dave: { mass: 27, push: 3.7, pushV: 9.0, roll: 0.12, drag: 0.00185, turn: 1.12, grip: 17, brake: 8, hop: 3.65 },
 };
 
 const REACH = 0.3;       // how far below a wheel that is off the ground the trolley still looks for it (m)

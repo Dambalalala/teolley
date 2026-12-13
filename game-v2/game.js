@@ -1,9 +1,9 @@
-import { C } from './core.js?v=min1';
-import { clamp, lerp, angDiff } from './util.js?v=min1';
-import { ITEMS } from './models.js?v=min1';
-import { Trolley } from './trolley.js?v=min1';
+import { C } from './core.js?v=dave3';
+import { clamp, lerp, angDiff } from './util.js?v=dave3';
+import { ITEMS } from './models.js?v=dave3';
+import { Trolley } from './trolley.js?v=dave3';
 
-import { grumbleton } from './levels/grumbleton.js?v=min1';
+import { grumbleton } from './levels/grumbleton.js?v=dave3';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -40,7 +40,7 @@ export class Game {
         }
       }
     } catch (e) { /* Storage may be unavailable in embedded browsers. */ }
-    this.msgs = []; this.pops = []; this.shake = 0; this.flash = 0;
+    this.shake = 0; this.flash = 0;
     this.roadPosition = {}; this.lastPos = {}; this.scrapePoint = {};
     this.onContactForce = this.onContactForce.bind(this);
     this.onCollision = this.onCollision.bind(this);
@@ -56,9 +56,6 @@ export class Game {
     this.stillT = 0; this.tiltT = 0; this.wetT = 0; this.wetN = 0; this.overT = 0; this.trail = []; this.trailT = 0;
     this.air = null; this.twoT = 0; this.scrapeT = 0; this.hasLastPos = false; this.pushT = 0;
   }
-  // ---------- messages ----------
-  say(text, o = {}) { const m = { text, t: 0, dur: o.dur || 2.4, kind: o.kind || 'notice', big: o.big }; if (o.now) this.msgs.unshift(m); else this.msgs.push(m); if (this.msgs.length > 4) this.msgs.splice(1, 1); }
-  pop(text, o = {}) { this.pops.push({ text, t: 0, col: o.col || null, s: o.s || 1 }); if (this.pops.length > 2) this.pops.shift(); }
   // ---------- tasks ----------
   // (late: one that is judged as the run ends, or after it)
   task(id, late = false) {
@@ -72,8 +69,6 @@ export class Game {
     }
     R.taskPts += task.pts;
     C.audio.sfx('kaching');
-    // (no message for a trick, which the combo line has already named, nor while the trolley is being put away, which says it better)
-    if (!task.quiet && !(C.trolley && C.trolley.parking)) this.say(task.short, { kind: 'cheer', dur: id === 'return' ? 3 : 2 });
   }
   goalCount(id) {
     const goal = this.level.goals.find(task => task.id === id);
@@ -94,7 +89,7 @@ export class Game {
     const C2 = this.combo; let reps = 0; for (const e of C2.list) if (e.name === name) reps++;
     pts = Math.round(pts * Math.pow(0.6, reps));
     C2.list.push({ name, pts, big: !!o.big, at: C.time }); C2.base += pts; if (!o.flat) C2.mult += 1; C2.timer = o.hold || 3.0; // (flat: points, but nothing on the multiplier)
-    if (o.trick) { this.pop(name, o); if (o.sound !== false) C.audio.sfx('trick'); }
+    if (o.trick && o.sound !== false) C.audio.sfx('trick');
   }
   countCombo(key, name, pts) { const C2 = this.combo; let e = C2.live[key]; if (!e) { e = C2.live[key] = { name, pts: 0 }; C2.list.push(e); C2.mult += 1; } e.name = name; e.pts += pts; C2.base += pts; C2.timer = Math.max(C2.timer, 3.0); }
   liveCombo(key, name, rate, dt) { const C2 = this.combo; let e = C2.live[key]; if (!e) { e = C2.live[key] = { name, pts: 0 }; C2.list.push(e); C2.mult += 1; } e.pts += rate * dt; C2.base += rate * dt; C2.timer = Math.max(C2.timer, 1.4); }
@@ -211,8 +206,6 @@ export class Game {
   // ---------- per-frame run logic ----------
   update(dt, t) {
     const tr = C.trolley; if (!tr) return;
-    const msg = this.msgs[0]; if (msg) { msg.t += dt; if (msg.t > msg.dur) this.msgs.shift(); }
-    for (let i = this.pops.length - 1; i >= 0; i--) { this.pops[i].t += dt; if (this.pops[i].t > 1.3) this.pops.splice(i, 1); }
     if (this.bankPop) { this.bankPop.t += dt; if (this.bankPop.t > 2) this.bankPop = null; }
     this.shake = Math.max(0, this.shake - dt * 1.8); this.flash = Math.max(0, this.flash - dt * 3);
     if (this.state !== 'push' && this.state !== 'run' && this.state !== 'over') return;
@@ -258,7 +251,7 @@ export class Game {
       R.slideMax = Math.max(R.slideMax || 0, sl.dist); if (sl.dist >= 15) this.task('slide');
       for (const w of tr.wheels) if (!w.swivel && w.contact && Math.random() < 0.55) C.fx.emit('spark', w.px, w.py + 0.03, w.pz, -v.x * 0.15, 1.2, -v.z * 0.15, 2, 1.6);
       if (Math.random() < 0.25) C.fx.emit('dust', p.x, p.y - 0.4 * tr.s, p.z, 0, 0.4, 0, 1, 1);
-    } else if (this.combo.live.slide) { const e = this.combo.live.slide; this.endLive('slide'); if (e.pts >= 100) { this.pop(e.name, { trick: true }); C.audio.sfx('trick'); } }
+    } else if (this.combo.live.slide) { const e = this.combo.live.slide; this.endLive('slide'); if (e.pts >= 100) C.audio.sfx('trick'); }
     // combo timer
     if (this.combo.list.length && !this.air) { this.combo.timer -= dt; if (this.combo.timer <= 0) this.bank(); }
     if (this.combo.live.spree && (!this.collectTimes.length || t - this.collectTimes[this.collectTimes.length - 1] > 4.5)) this.endLive('spree');
@@ -340,7 +333,7 @@ export class Game {
     this.newList();
     C.audio.init(); C.audio.newRun(this.run ? this.run.time : 99); // a song for the run
     this.ensureTrolley(); this.resetWorld(); this.resetRun();
-    this.msgs = []; this.pops = []; this.bankPop = null;
+    this.bankPop = null;
     this.state = 'push'; this.pushT = C.world.carParkCamera ? Infinity : 2.4; this.paused = false; this.slowmo = 0; // (the clock starts as the trolley leaves the car park, however long it waits there)
     if (C.pace) { C.pace.frames = 0; C.pace.time = 0; C.pace.slow = 0; }
     C.ui.show('hud');
@@ -357,7 +350,6 @@ export class Game {
     const R = this.run; R.end = why; this.state = 'over'; this.overShown = false;
     this.progress.runs++;
     this.endLive('speed'); this.endLive('two'); this.endLive('scrape'); this.endLive('slide');
-    this.msgs = [];
     if (why === 'returned') {
       this.overT = 2.2;
       if (bay && bay.dock && C.trolley && !C.trolley.wreck) { C.trolley.park(bay.dock); this.overT = C.trolley.parking.T + 1.6; }

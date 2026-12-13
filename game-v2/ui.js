@@ -1,12 +1,13 @@
-import { C } from './core.js?v=min1';
-import { fmt } from './util.js?v=min1';
-import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=min1';
+import { C } from './core.js?v=dave3';
+import { fmt } from './util.js?v=dave3';
+import { NAME_MAX, cleanName, getBoard, nameProblem, readPlayer, runId, savePlayer } from './leaderboard.js?v=dave3';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-// what the receipt says when a run ends without the trolley going back
-const OVER = { crash: 'Unexpected item in bagging area', void: 'Unexpected item in bagging area', pond: 'Trolley found in river', stopped: 'Trolley gave up' };
+// what the receipt says when a run ends without the trolley going back (a crash: one, then the other, by turns)
+const CRASH = ['Unexpected item in bagging area', 'Clean up in aisle four'];
+const OVER = { pond: 'Trolley found in river', stopped: 'Trolley gave up' };
 // the screens, each drawn over the game, veiled
 const MENUS = new Set(['end', 'pause']);
 // room for the top ten (or not much height: the top five)
@@ -25,6 +26,7 @@ export class UI {
     this.ranked = !/[?&](debug|all)\b/.test(location.search);
     this.last = null; // the run just played, for the receipt: { end, time, total, newBest, best, run, posting, posted }
     this.seen = null; // the high scores as last fetched, kept for a minute (so a busy board isn't asked every time)
+    this.crashes = 0; // (how many this visit, for which thing the receipt says)
     const on = (id, f) => $(id).addEventListener('click', () => { C.audio.init(); f(); });
     on('bAgain', () => this.again());
     on('bRestart', () => C.game.startRun());
@@ -105,7 +107,7 @@ export class UI {
       ? `<dl><div><dt>${L.wrongShop ? 'Left at Harrisons after' : 'Trolley returned in'}</dt><dd>${clock(L.time)}</dd></div></dl>
         <dl class="total"><div><dt>SCORE</dt><dd>${fmt(L.total)}</dd></div></dl>
         <p class="rbest${L.newBest ? ' new' : ''}">${L.newBest ? 'New best' : 'Your best: ' + fmt(L.best)}</p>`
-      : `<div class="stamps"><p class="stamp">${esc(OVER[L.end] || 'Run over')}</p></div><p class="status">No score this time.</p>`;
+      : `<div class="stamps"><p class="stamp">${esc(L.end === 'crash' || L.end === 'void' ? CRASH[this.crashes++ % 2] : OVER[L.end] || 'Run over')}</p></div><p class="status">No score this time.</p>`;
     const name = L.run && !L.posted ? `<form class="rName" novalidate><input id="playerName" type="text" maxlength="${NAME_MAX}" value="${esc(this.saved?.name ?? '')}" placeholder="Name for high scores" aria-label="Name for high scores" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Post</button></form><p class="rError hidden" id="playerError" role="alert"></p>` : '';
     el.innerHTML = `<p class="rTitle">HIGH SCORES</p><hr>${run}${name}<div class="status" data-status role="status"></div><hr><div data-ranks></div>`;
     el.scrollTop = 0;

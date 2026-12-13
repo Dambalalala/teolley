@@ -1,5 +1,5 @@
-import { C } from './core.js?v=min1';
-import { clamp, fmt, TURN, TAU } from './util.js?v=min1';
+import { C } from './core.js?v=dave3';
+import { clamp, fmt, TURN, TAU } from './util.js?v=dave3';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -104,13 +104,6 @@ export class HUD {
       this.text(`${fmt(cb.base)} × ${cb.mult}`, mid, cy + (small ? 30 : 38), 'd', comboSize, null, 'center', { metal: GOLD });
       const tw = Math.min(160, W * 0.3), by = cy + (small ? 52 : 64); g.fillStyle = 'rgba(22,22,26,.5)'; this.rect(mid - tw / 2, by, tw, 4); g.fillStyle = '#f26a1b'; this.rect(mid - tw / 2, by, tw * clamp(cb.timer / 3, 0, 1), 4);
     } else if (G.bankPop) { g.globalAlpha = clamp(2 - G.bankPop.t, 0, 1); this.text('+' + fmt(G.bankPop.v), mid, cy + 24 - Math.round(G.bankPop.t * 12), 'd', small ? 24 : 40, null, 'center', { metal: GOLD }); g.globalAlpha = 1; }
-    // trick names (actual tricks only)
-    if (G.pops.length && !C.touch) {
-      const p = G.pops[G.pops.length - 1], a = p.t > 0.9 ? clamp((1.3 - p.t) / 0.4, 0, 1) : 1, big = p.t < 0.1 ? 8 : 0;
-      g.globalAlpha = a; this.text(p.text, W / 2, H * 0.38, 'd', this.fit(p.text, W * 0.86, small ? [24 + big, 16] : [32 + big, 24, 16], 'd'), null, 'center', { metal: p.col ? HOT : STEEL }); g.globalAlpha = 1;
-    }
-    // the occasional message
-    if (G.msgs.length) this.message(G.msgs[0], W, H, small);
     // speed
     const mph = Math.round((tr ? tr.speed() : 0) * 2.237);
     // (the number is gold while PUSH is adding to it, so the button can be seen to be doing something)
@@ -171,14 +164,5 @@ export class HUD {
     x.fillStyle = gr; x.fillText(t, x0, yb);
     return { img: cv, w, h };
   }
-  message(m, W, H, small) {
-    // one plain style: a dark label with light text
-    const g = this.g, a = m.t < 0.2 ? m.t / 0.2 : m.t > m.dur - 0.4 ? clamp((m.dur - m.t) / 0.4, 0, 1) : 1, y = Math.round(H * (C.touch ? 0.56 : small ? 0.3 : 0.25));
-    g.globalAlpha = a;
-    const size = this.fit(m.text, W * 0.84, small ? [16] : [24, 16], 'b'); g.font = `${size}px ${FACE.b}`;
-    const tw = this.measure(m.text), bw = Math.round(tw + 32), bh = size + 16, x = Math.round(W / 2 - bw / 2);
-    g.fillStyle = 'rgba(22,22,26,.78)'; this.rect(x, y - bh / 2, bw, bh);
-    this.text(m.text, W / 2, y, 'b', size, m.kind === 'cheer' ? '#ffd21f' : PAPER, 'center', { shadow: false });
-    g.globalAlpha = 1;
-  }
+
 }

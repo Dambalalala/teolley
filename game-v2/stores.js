@@ -1,7 +1,7 @@
-import { C } from './core.js?v=min1';
-import { Batch, GEO, FM, frame, bx, cy, rng, tbox } from './util.js?v=min1';
-import { FONT, textFit } from './textures.js?v=min1';
-import { W, sb, staticBox, staticCyl } from './world.js?v=min1';
+import { C } from './core.js?v=dave3';
+import { Batch, GEO, FM, frame, bx, cy, rng, tbox } from './util.js?v=dave3';
+import { FONT, textFit } from './textures.js?v=dave3';
+import { W, sb, staticBox, staticCyl } from './world.js?v=dave3';
 
 // The supermarkets: Harrisons at the top of the hill, where the trolley is found, and Spendwells at the bottom, where
 // it goes back. Each is a big shed, built the way they are: a brick plinth with the walls above it, a canopy on thin
@@ -267,8 +267,9 @@ function kit(scene, FF, yaw, area, B, print) {
     },
     // Going in through the doors at x, z (in the frame) finishes a run as a trolley bay does: it is put away inside,
     // at `inside`, facing in. (shop: only Spendwells takes its trolleys back)
-    finish(x, z, inside, shop) {
-      const e = wp(FF, x, 0, z + 1.4), d = wp(FF, x, 0, inside);
+    // (floor: the height of the floor it stands on in there)
+    finish(x, z, inside, shop, floor) {
+      const e = wp(FF, x, 0, z + 1.4), d = wp(FF, x, floor, inside);
       W.finishes.push({ x: e.x, y: e.y, z: e.z, hx: Math.abs(Math.cos(yaw)) > 0.5 ? 1.5 : 1.1, hz: Math.abs(Math.cos(yaw)) > 0.5 ? 1.1 : 1.5, shop,
         dock: { x: d.x, y: d.y, z: d.z, yaw, door: true } });
     },
@@ -356,13 +357,14 @@ export function spendwells(scene, x, z, totemAt) {
   for (let i = 0; i < 8; i++) for (const [y0, y1] of rows) if (y0 > 0 || i === 0 || i === 7) k.print(-7.6 + i * 1.9, y0, -5.7 + i * 1.9, y1, GZ, sub(at.lobby, i / 8, y0 / 9.6, (i + 1) / 8, y1 / 9.6));
   for (let i = 0; i <= 8; i++) { const mx = -7.6 + i * 1.9, low = Math.abs(Math.abs(mx) - 3.8) < 0.01 ? 3.0 : 0; k.box(0.12, 9.6 - low, 0.16, mx, (9.6 + low) / 2, GZ, FRAME); }
   k.box(15.2, 0.14, 0.18, 0, 3.0, GZ, FRAME); k.box(15.2, 0.1, 0.16, 0, 6.4, GZ, FRAME);
-  k.box(2 * VX, 0.02, GZ - 0.05, 0, 0.065, GZ / 2, 0xdcdad3); k.box(2 * VX, 0.1, GZ, 0, 3.05, GZ / 2, 0xf2f2ee);
+  const LF = 0.075; // the lobby floor's top
+  k.box(2 * VX, 0.02, GZ - 0.05, 0, LF - 0.01, GZ / 2, 0xdcdad3); k.box(2 * VX, 0.1, GZ, 0, 3.05, GZ / 2, 0xf2f2ee);
   for (let x = -VX + 1.4; x < VX; x += 2.85) k.box(0.5, 0.02, 0.5, x, 2.995, GZ / 2, 0xfff6d6);
   for (const sx of [-1, 1]) { k.box(0.1, 3, GZ, sx * VX, 1.5, GZ / 2, 0xe8e6e0); k.solid(0.1, 3, GZ, sx * VX, 1.5, GZ / 2, 'SPENDWELLS'); }
   k.print(-VX, 0, VX, 3.0, 0.25, sub(at.lobby, (7.6 - VX) / 15.2, 0, (7.6 + VX) / 15.2, 3.0 / 9.6)); // (well in front of the plinth and the cladding behind it)
   k.clear(-1.9, 0.1, 1.9, 2.95, GZ);
   k.doors(-3.8, 3.8, GZ, 'in'); k.doors(3.8, 3.8, GZ, 'out');
-  for (const sx of [-1, 1]) k.finish(sx * 3.8, PD, 1.0, 'spendwells');
+  for (const sx of [-1, 1]) k.finish(sx * 3.8, PD, 1.0, 'spendwells', LF);
   k.solid(3.8, 3, 0.2, 0, 1.5, GZ, 'SHOP WINDOW'); for (const sx of [-1, 1]) k.solid(1.9, 3, 0.2, sx * 6.65, 1.5, GZ, 'SHOP WINDOW');
   k.print(-8.75, 1.3, -7.85, 2.425, PD + 0.01, at.hours);
   // the canopy along the windows either side, the windows, and what stands under it
@@ -409,7 +411,8 @@ export function harrisons(scene, x, y, z) {
   tbox(BR, FF, 6.4, 10.9, 6.4, 0, 4.6 + 5.45, TZ, 0xffffff, 1.2);
   for (const sx of [-1, 1]) { tbox(BR, FF, 3.2 - VW, 4.6, 6.4, sx * (VW + (3.2 - VW) / 2), 2.3, TZ, 0xffffff, 1.2); k.solid(3.2 - VW, 6, 6.4, sx * (VW + (3.2 - VW) / 2), 3, TZ, 'CLOCK TOWER'); }
   tbox(BR, FF, 2 * VW, 4.6, VB - TB, 0, 2.3, (VB + TB) / 2, 0xffffff, 1.2); k.solid(2 * VW, 6, VB - TB, 0, 3, (VB + TB) / 2, 'CLOCK TOWER');
-  k.box(2 * VW, 0.02, TF - VB, 0, 0.012, (TF + VB) / 2, 0xdcdad3); k.box(2 * VW, 0.1, TF - VB, 0, 4.55, (TF + VB) / 2, 0xf2f2ee);
+  const LF = 0.022; // the lobby floor's top
+  k.box(2 * VW, 0.02, TF - VB, 0, LF - 0.01, (TF + VB) / 2, 0xdcdad3); k.box(2 * VW, 0.1, TF - VB, 0, 4.55, (TF + VB) / 2, 0xf2f2ee);
   for (const x of [-1.1, 1.1]) k.box(0.5, 0.02, 0.5, x, 4.495, (TF + VB) / 2, 0xfff6d6);
   for (const sx of [-1, 1]) k.box(0.04, 4.6, TF - VB, sx * (VW - 0.02), 2.3, (TF + VB) / 2, 0xefe9dc); // (plastered inside, not brick)
   k.print(-VW, 0, VW, 4.6, VB + 0.2, at.lobby);
@@ -417,7 +420,7 @@ export function harrisons(scene, x, y, z) {
   k.clear(-2.2, 0.1, -1.2, 2.84, GZ); k.clear(1.2, 0.1, 2.2, 2.84, GZ); k.clear(-2.2, 2.97, 2.2, 4.55, GZ);
   for (const mx of [-2.2, 2.2]) k.box(0.12, 4.6, 0.16, mx, 2.3, GZ, FRAME);
   k.box(0.12, 1.7, 0.16, 0, 3.75, GZ, FRAME); k.box(4.4, 0.14, 0.18, 0, 2.9, GZ, FRAME);
-  k.doors(0, 2.4, GZ, 'in', 1.0); k.finish(0, TF, 1.6, 'harrisons');
+  k.doors(0, 2.4, GZ, 'in', 1.0); k.finish(0, TF, 1.6, 'harrisons', LF);
   for (const sx of [-1, 1]) k.solid(1.0, 3, 0.2, sx * 1.7, 1.5, GZ, 'SHOP WINDOW');
   for (const sx of [-1, 1]) k.box(0.26, 4.6, 0.22, sx * 2.33, 2.3, TF + 0.06, STONE);
   k.box(5.0, 0.36, 0.24, 0, 4.78, TF + 0.07, STONE);
