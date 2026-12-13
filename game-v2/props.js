@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=lights1';
-import { clamp, TAU, angDiff } from './util.js?v=lights1';
-import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=lights1';
+import { C, G, ig, ALL } from './core.js?v=taps1';
+import { clamp, TAU, angDiff } from './util.js?v=taps1';
+import { makeBin, makeCone, makeBarrier, makePicket, makeHeras, makePallet, makePerson, makeDuck, makeBus } from './models.js?v=taps1';
 const T = C.T;
 
 // What can be knocked over, and what each is worth (name, and many: what the combo line calls one, and a few).

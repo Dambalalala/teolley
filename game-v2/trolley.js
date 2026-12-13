@@ -1,6 +1,6 @@
-import { C, G, ig, ALL } from './core.js?v=lights1';
-import { clamp, TAU } from './util.js?v=lights1';
-import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=lights1';
+import { C, G, ig, ALL } from './core.js?v=taps1';
+import { clamp, TAU } from './util.js?v=taps1';
+import { makeTrolley, TD, VARIANTS, BODY } from './models.js?v=taps1';
 const T = C.T;
 
 // The trolley. It is a box in the physics engine, so that it can run into things, but how it goes is decided here

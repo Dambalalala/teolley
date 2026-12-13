@@ -1,4 +1,4 @@
-import { C } from './core.js?v=lights1';
+import { C } from './core.js?v=taps1';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 
@@ -80,6 +80,17 @@ export class Input {
       z.addEventListener('contextmenu', e => e.preventDefault());
     };
     zone('zL', ['tL', 'tR']); zone('zR', ['tG', 'tB', 'tH']);
+    // An iPhone takes two quick taps as "zoom in" wherever it is let, and, while it waits to see whether a tap is the
+    // first of two, can drop the second. The pads are tapped fast all the time, so nothing a finger does on them is
+    // left to the browser (the pads read it as pointers, above). If the page has been zoomed in all the same, it is put
+    // straight back: everything on it stops pinching, so the player could not zoom back out themselves.
+    for (const zid of ['zL', 'zR']) for (const event of ['touchstart', 'touchend']) document.getElementById(zid).addEventListener(event, e => e.preventDefault(), { passive: false });
+    const vv = window.visualViewport, meta = document.querySelector('meta[name=viewport]');
+    if (vv && meta) vv.addEventListener('resize', () => {
+      if (vv.scale < 1.02 || meta.dataset.resetting) return;
+      const was = meta.content; meta.dataset.resetting = '1'; meta.content = was + ',maximum-scale=1';
+      setTimeout(() => { meta.content = was; delete meta.dataset.resetting; }, 400);
+    });
     addEventListener('touchstart', () => { if (!C.touch) { C.touch = true; document.body.classList.add('touch'); C.ui && C.ui.refreshTouch(); } }, { passive: true });
   }
   release() {
