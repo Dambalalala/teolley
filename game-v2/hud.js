@@ -1,5 +1,5 @@
-import { C } from './core.js?v=dave21';
-import { clamp, fmt } from './util.js?v=dave21';
+import { C } from './core.js?v=menus3';
+import { clamp, fmt } from './util.js?v=menus3';
 
 // All three fonts are drawn on an 8-pixel grid, so sizes stay at multiples of 8 and every glyph is placed on a whole
 // device pixel; that keeps the letters as hard-edged as the rest of the game.
@@ -13,7 +13,7 @@ const RING = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 
 const INK = '#0d0f12', PAPER = '#f6f2e7';
 
 export class HUD {
-  constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d'); this.w = 1; this.h = 1; this.dpr = 1; this.grads = new Map(); this.widths = new Map(); this.elapsed = 0; this.visible = false;
+  constructor(canvas) { this.cv = canvas; this.g = canvas.getContext('2d'); this.w = 1; this.h = 1; this.dpr = 1; this.grads = new Map(); this.widths = new Map(); this.elapsed = 0; this.visible = false; this.spin = 0; this.badge = null;
     this.motion = matchMedia('(prefers-reduced-motion: reduce)');
   }
   resize(w, h) {
@@ -61,8 +61,9 @@ export class HUD {
   pxDisc(cx, cy, r, p = 2) { for (let y = -r; y < r; y += p) { const hw = Math.round(Math.sqrt(Math.max(0, r * r - (y + p / 2) * (y + p / 2))) / p) * p; if (hw > 0) this.rect(cx - hw, cy + y, hw * 2, p); } }
   draw(dt) {
     const g = this.g, G = C.game, W = this.w, H = this.h, st = G.state;
-    const visible = !G.paused && !C.gate && !G.crashed && (st === 'push' || st === 'run' || st === 'over');
-    this.elapsed += dt;
+    // (gone the moment a run ends without the trolley going back: none of it counts, and a card says so)
+    const visible = !G.paused && !C.gate && (st === 'push' || st === 'run' || (st === 'over' && G.run.end === 'returned'));
+    this.elapsed += dt; this.spin += dt;
     if (visible === this.visible && (!visible || (dt > 0 && this.elapsed < 1 / 30))) return;
     this.visible = visible; this.elapsed %= 1 / 30;
     g.clearRect(0, 0, W, H);
@@ -129,7 +130,44 @@ export class HUD {
         this.text('MPH', mid, H - bottom - pad - 8, 'l', 16, PAPER, 'center');
       }
     }
+    this.nameBadge(C.ui.player?.name?.toUpperCase(), W, top, right);
     if (G.flash > 0 && !this.motion.matches) { g.fillStyle = `rgba(255,255,255,${G.flash * 0.5})`; g.fillRect(0, 0, W, H); }
+  }
+  // The player's name, under the sound and pause buttons, in the same gold as the score. It turns slowly about its
+  // upright like a sign on a pole: two-sided, so it is never seen backwards, and drawn in thin vertical strips so the
+  // near side is a little taller than the far side as it goes round.
+  nameBadge(name, W, top, right) {
+    if (!name) return;
+    const g = this.g, maxW = Math.min(W * 0.5, 280);
+    g.font = `16px ${FACE.d}`; const size = this.measure(name) <= maxW ? 16 : 8;
+    const key = `${name}|${size}|${this.dpr}`;
+    if (this.badge?.key !== key) this.badge = { key, ...this.metalImage(name, size, GOLD) };
+    const { img, w, h } = this.badge, d = this.dpr;
+    const cx = W - right - 8 - w / 2, cy = top + 8 + 44 + 12 + h / 2;
+    const turn = this.motion.matches ? 0 : this.spin * Math.PI * 2 / 9; // (a turn every nine seconds)
+    const c = Math.cos(turn), s = Math.sin(turn), back = c < 0, D = Math.max(220, w * 2.5), N = Math.max(12, Math.min(48, Math.round(w / 3)));
+    if (Math.abs(c) > 0.999) { g.drawImage(img, this.snap(cx - w / 2), this.snap(cy - h / 2), w, h); return; }
+    for (let i = 0; i < N; i++) {
+      // a strip of the name, where it is on the sign now (the far side reads from the other edge), and how it looks
+      const u0 = -w / 2 + w * i / N, u1 = u0 + w / N, x0 = back ? -u0 : u0, x1 = back ? -u1 : u1;
+      const p0 = D / (D + x0 * s), p1 = D / (D + x1 * s), sx0 = cx + x0 * c * p0, sx1 = cx + x1 * c * p1, hh = h * (p0 + p1) / 2;
+      const left = Math.min(sx0, sx1), wide = Math.abs(sx1 - sx0);
+      if (wide < 0.05) continue;
+      g.drawImage(img, (u0 + w / 2) * d, 0, (w / N) * d, img.height, left, cy - hh / 2, wide + 0.35, hh);
+    }
+  }
+  // gold (or steel) lettering drawn once into its own canvas, for drawing again cheaply each frame
+  metalImage(t, size, pal) {
+    const fp = size / 8, d = this.dpr, cv = document.createElement('canvas'), x = cv.getContext('2d'), font = `${size}px ${FACE.d}`;
+    x.font = font; const tw = Math.ceil(x.measureText(t).width), w = tw + 3 * fp, h = 12 * fp;
+    cv.width = Math.ceil(w * d); cv.height = Math.ceil(h * d);
+    x.scale(d, d); x.font = font; x.textBaseline = 'alphabetic';
+    const x0 = fp, yb = 9 * fp;
+    x.fillStyle = INK; x.fillText(t, x0 + fp, yb + 2 * fp); for (const [dx, dy] of RING) x.fillText(t, x0 + dx * fp, yb + dy * fp);
+    const gr = x.createLinearGradient(0, yb - 8 * fp, 0, yb);
+    pal.forEach((c, i) => { gr.addColorStop(i / 8, c); gr.addColorStop((i + 1) / 8 - 1e-4, c); }); gr.addColorStop(7 / 8, pal[5]); gr.addColorStop(1, pal[5]);
+    x.fillStyle = gr; x.fillText(t, x0, yb);
+    return { img: cv, w, h };
   }
   message(m, W, H, small) {
     // one plain style: a dark label with light text

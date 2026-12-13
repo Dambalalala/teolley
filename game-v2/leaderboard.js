@@ -1,46 +1,57 @@
+// The game's side of the scoreboard. (The server is in /leaderboard, and so are the rules for names, shared by both.)
+import { cleanName, nameProblem } from '../leaderboard/names.js?v=menus3';
+export { cleanName, nameProblem };
+
+// Where the scoreboard lives.
 const ENDPOINT = 'https://trolley-scoreboard.melodicebony6.chatgpt.site/v1/scores';
 const STORAGE = 'trolley-player-v1';
-const NAME = /^[a-z0-9][a-z0-9 _-]{1,19}$/i;
+const KEY = /^[0-9a-f]{64}$/;
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 
-export const cleanName = value => value.trim().replace(/ +/g, ' ');
-export const validName = name => NAME.test(name);
-
+// The player, as kept in this browser: a name ('' for none) and a private key made up here the first time, which is
+// how the scoreboard tells one player's runs from another's.
 export function readPlayer() {
   try {
-    const player = JSON.parse(localStorage.getItem(STORAGE));
-    if (validName(player?.name ?? '') && /^[0-9a-f]{64}$/.test(player.key)) return player;
-  } catch {}
+    const saved = JSON.parse(localStorage.getItem(STORAGE));
+    if (saved && KEY.test(saved.key)) {
+      const name = typeof saved.name === 'string' ? cleanName(saved.name) : '';
+      return { name: name && !nameProblem(name) ? name : '', key: saved.key };
+    }
+  } catch (e) {}
   return null;
 }
-
 export function savePlayer(name, previous) {
-  const key = previous?.key ?? Array.from(crypto.getRandomValues(new Uint8Array(32)),
-    value => value.toString(16).padStart(2, '0')).join('');
-  const player = { name, key };
-  try { localStorage.setItem(STORAGE, JSON.stringify(player)); } catch {}
+  const player = { name, key: previous?.key ?? hex(crypto.getRandomValues(new Uint8Array(32))) };
+  try { localStorage.setItem(STORAGE, JSON.stringify(player)); } catch (e) {}
   return player;
 }
+// (a run's own id, so the same run sent twice only counts once)
+export function runId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = hex(b); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
 
-export async function getLeaderboard(player, run) {
-  const url = new URL(ENDPOINT);
-  const headers = {};
-  if (player) headers.Authorization = 'Bearer ' + player.key;
-  if (player && !run) url.searchParams.set('username', player.name);
+const SAYS = { invalid_name: 'Pick another name.', invalid_score: "This run can't go on the board.", slow_down: 'Too many at once. Try again in a minute.' };
+// The board (the top five, and the player's own place), after posting a run to it if one is given. If that fails the
+// error's message is what to tell the player, and its code says which kind of failure it was.
+export async function getBoard(player, run) {
+  const url = new URL(ENDPOINT), headers = {};
+  if (player?.key) headers.Authorization = 'Bearer ' + player.key;
+  if (player?.name && !run) url.searchParams.set('username', player.name);
   if (run) headers['Content-Type'] = 'application/json';
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 7000);
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch(url, {
-      method: run ? 'POST' : 'GET',
-      headers,
-      signal: controller.signal,
-      body: run ? JSON.stringify({ username: player.name, ...run }) : undefined,
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'unavailable');
-    if (!Array.isArray(data.entries)) throw new Error('unavailable');
-    return { entries: data.entries, recent: Array.isArray(data.recent) ? data.recent : [] };
+    let response, data = {};
+    try {
+      response = await fetch(url, { method: run ? 'POST' : 'GET', headers, signal: controller.signal,
+        body: run ? JSON.stringify({ username: player.name, ...run }) : undefined });
+      data = await response.json().catch(() => ({}));
+    } catch (e) { response = null; }
+    if (response?.ok && Array.isArray(data.entries)) return data.entries;
+    const code = response ? data.error || 'unavailable' : 'offline';
+    throw Object.assign(new Error(SAYS[code] || "Couldn't reach the scoreboard."), { code });
   } finally {
-    clearTimeout(timeout);
+    clearTimeout(timer);
   }
 }

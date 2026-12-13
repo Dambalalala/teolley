@@ -1,0 +1,13 @@
+// The scoreboard on Cloudflare. Connected to this GitHub repository through Workers Builds (root directory:
+// leaderboard), so every push to main deploys it. The database is made by the first deploy, and its tables by the
+// worker itself the first time it is asked for scores.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "trolley-scoreboard",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "trolley-scoreboard" }],
+  "observability": { "enabled": true }
+}

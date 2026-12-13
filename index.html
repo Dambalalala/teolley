@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=shared-names">
+<link rel="modulepreload" href="game-v2/main.js?v=menus3">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -70,55 +70,72 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;padding:calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l))}
 .row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
 
-/* trolley select */
-#select{justify-content:safe flex-end;overflow:auto;touch-action:pan-y;align-items:flex-start;background:linear-gradient(0deg,rgba(22,22,26,.72) 0%,rgba(22,22,26,.3) 45%,rgba(22,22,26,0) 65%)}
-.logo{position:absolute;left:calc(16px + var(--safe-l));top:calc(16px + var(--safe-t));font-family:var(--display);font-weight:400;font-size:32px;--fp:4px;margin:0}
-.keys{position:absolute;right:16px;top:16px;display:grid;grid-template-columns:repeat(2,max-content);gap:8px 24px;font-size:16px;line-height:1;padding:12px 16px;background:rgba(22,22,26,.6);border:2px solid rgba(246,242,231,.22)}
-.keys span{display:inline-flex;gap:6px;align-items:center}
-.selPanel{width:min(416px,100%);display:flex;flex-direction:column;gap:12px}
-#selName{font-family:var(--display);font-weight:400;font-size:24px;--fp:3px;text-transform:uppercase;align-self:flex-start;margin:4px 0 2px}
-#selBlurb{font-size:16px;line-height:1.5;color:var(--paper);text-shadow:2px 2px 0 rgba(0,0,0,.6)}
-.selStats{display:grid;gap:8px;margin:2px 0}
-.selLock{font:700 16px/1.25 var(--label);text-transform:uppercase;color:var(--yellow);text-shadow:2px 2px 0 rgba(0,0,0,.7)}
-.selUnlock{padding:10px 12px;border-left:3px solid var(--yellow);background:rgba(22,22,26,.76)}
-.selBest{margin-top:5px;font:400 16px/1.25 var(--body)}
-#selProgress{display:block;width:100%;height:12px;margin-top:7px;appearance:none}
-#selProgress::-webkit-meter-bar{background:#55555c;border:0;border-radius:0}
-#selProgress::-webkit-meter-optimum-value{background:var(--yellow)}
-#selProgress::-moz-meter-bar{background:var(--yellow)}
-.btn.off{background:#b9b5aa;color:#55555c}
-.sst{display:grid;grid-template-columns:minmax(104px, 136px) minmax(0, max-content);align-items:center;font-family:var(--label);font-size:16px;line-height:1;text-transform:uppercase;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
-.segs{display:grid;grid-template-columns:repeat(10,clamp(9px, 3.6vw, 16px));gap:3px}
-.segs i{height:12px;background:rgba(246,242,231,.22);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+/* trolley select: the trolleys stand about the town and the camera goes to each; the card names the one in view */
+#select{justify-content:safe flex-end;align-items:flex-start;overflow:auto;touch-action:pan-y;background:linear-gradient(0deg,rgba(22,22,26,.45) 0%,rgba(22,22,26,0) 45%)}
+#select .card{display:flex;flex-direction:column;gap:12px}
+#select .cardTitle{margin:0}
+.selStats{display:grid;gap:8px}
+.sst{display:grid;grid-template-columns:minmax(112px,136px) max-content;align-items:center;font:700 16px/1 var(--label);text-transform:uppercase}
+.segs{display:grid;grid-template-columns:repeat(10,clamp(9px,3.4vw,16px));gap:3px}
+.segs i{height:12px;background:rgba(22,22,26,.14)}
 .segs i.on{background:var(--yellow);box-shadow:inset 0 -4px 0 #c47a0a,inset 0 4px 0 #fff1a6}
-.selNav{display:flex;align-items:center;gap:clamp(6px, 3vw, 12px);flex-wrap:wrap}
-.selNav .btn{margin-left:8px}
-.selKeys{font-size:16px;line-height:1;opacity:.85;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
+.selUnlock{padding:10px 12px;background:#ece5d1;border-left:4px solid var(--ink)}
+.selLock{font:700 16px/1.25 var(--label);text-transform:uppercase}
+.selBest{margin-top:6px}
+#selProgress{display:block;width:100%;height:12px;margin-top:8px;appearance:none;background:#cfc8b6}
+#selProgress::-webkit-meter-bar{background:#cfc8b6;border:0;border-radius:0}
+#selProgress::-webkit-meter-optimum-value,#selProgress::-webkit-meter-suboptimum-value,#selProgress::-webkit-meter-even-less-good-value{background:var(--ink)}
+#selProgress::-moz-meter-bar{background:var(--ink)}
+.selNav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
+.card .hb{background:var(--paper);border:4px solid var(--ink);color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.card .hb:active{transform:translate(4px,4px);box-shadow:none}
+.btn.off{background:#d6d1c4;color:#6b6b70}
+.selKeys{color:#4a4a52}
 #fade{position:fixed;inset:0;background:#0c0c0e;opacity:0;pointer-events:none;z-index:4}
-#tap{position:fixed;inset:0;z-index:6;display:grid;justify-items:center;align-items:safe end;overflow:auto;padding:calc(20px + var(--safe-t)) 16px calc(clamp(24px,11dvh,90px) + var(--safe-b));background:linear-gradient(180deg,transparent 30%,rgba(22,22,26,.52));touch-action:pan-y}
-.entryCard{width:min(430px,100%);padding:18px;background:var(--paper);color:var(--ink);border-top:8px solid var(--yellow);box-shadow:7px 7px 0 rgba(0,0,0,.75)}
-.entryCard h1{font:400 clamp(19px,6vw,28px)/1.2 var(--display);margin:0 0 14px}
-.entryCard label{display:block;font:700 16px/1.2 var(--label);margin-bottom:6px}
-.nameField{display:block;width:100%;min-height:44px;border:2px solid var(--ink);border-radius:0;background:#fffcf3;color:var(--ink);padding:8px 10px;font:400 18px/1.15 var(--body)}
-.entryCard .btn{font-size:clamp(10px,3.4vw,13px);min-height:44px;padding:9px 12px}
-.entryActions{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:12px}
-.entryCard .entryNote,.rankBoard p{font:400 16px/1.2 var(--body);margin-top:7px}
-.entryCard .entryError{color:#ac241a}
-@media (min-aspect-ratio:1/1){#tap{justify-content:flex-start;padding-top:40vh;padding-bottom:0}}
-@media (prefers-reduced-motion:reduce){#tap span{animation:none}}
+/* Menus. Every one is the same paper card with a yellow top: a title, a line or two, then the buttons (the main one
+   yellow and first). The receipt is the one exception: it is a till receipt. */
+.menu{align-items:center;justify-content:safe center;overflow:auto;touch-action:pan-y;background:rgba(22,22,26,.45)}
+#tap{z-index:6;background:linear-gradient(180deg,rgba(22,22,26,0) 20%,rgba(22,22,26,.5))}
+.card{width:min(440px,100%);flex:none;background:var(--paper);color:var(--ink);border-top:8px solid var(--yellow);box-shadow:8px 8px 0 rgba(0,0,0,.6);padding:20px 20px 24px;font:400 16px/1.25 var(--body)}
+.card.wide{width:min(720px,100%)}
+.cardTitle{font:400 24px/1.25 var(--display);text-transform:uppercase;margin:0 0 16px;overflow-wrap:break-word}
+.cardTitle.long{font-size:16px;line-height:1.5}
+.cardLabel{display:block;font:700 16px/1 var(--label);text-transform:uppercase;margin:0 0 8px}
+.cardNote{color:#4a4a52;margin-top:14px}
+.cardError{color:#ac241a;margin-top:8px}
+.cardBtns{display:flex;flex-wrap:wrap;gap:12px 16px;margin-top:16px}
+.cardKeys{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;color:#4a4a52}
+.cardKeys span{display:inline-flex;gap:4px;align-items:center}
+.nameField{display:block;width:100%;min-height:48px;border:4px solid var(--ink);border-radius:0;background:#fffcf3;color:var(--ink);padding:8px 12px;font:400 24px/1 var(--body);-webkit-user-select:text;user-select:text}
+.nameField::placeholder{color:#8a8a90}
+.nameField:focus{outline:4px solid var(--yellow);outline-offset:0}
+.linkBtn{font:700 16px/1 var(--label);text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;padding:12px 0;min-height:44px}
+/* the pause card: what this run has done so far, and how to play */
+.cardCols{display:grid;gap:16px 32px;margin-top:20px;padding-top:16px;border-top:2px dashed #6b6b6b}
+.cardCols h3{font:700 16px/1 var(--label);text-transform:uppercase;margin-bottom:10px}
+.ticks{list-style:none}
+.ticks li{display:flex;gap:8px;align-items:flex-start;margin:0 0 6px}
+.ticks li::before{content:"";width:16px;height:16px;flex:none;margin-top:1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2316161a' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7z'/%3E%3C/svg%3E") 0 0/100% 100%}
+.ticks li.done{color:#6b6b70}
+.ticks li.done::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2316161a' d='M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7z'/%3E%3Cpath fill='%231f8a3a' d='M6 2h1v1H6zM5 3h2v1H5zM1 4h1v1H1zM4 4h2v1H4zM1 5h4v1H1zM2 6h2v1H2z'/%3E%3C/svg%3E")}
+.ticks small{margin-left:auto;padding-left:8px;font:inherit;white-space:nowrap;color:#4a4a52}
+.how p{margin:0 0 6px}
+.how b{font-family:var(--label);font-weight:700}
+@media (min-width:640px),(max-height:559px) and (min-aspect-ratio:1/1){.cardCols{grid-template-columns:1.25fr 1fr}}
 
 .btn{font-family:var(--display);font-size:16px;line-height:1;text-transform:uppercase;padding:12px 16px;background:var(--yellow);color:var(--ink);border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
 .btn.alt{background:var(--paper)}
 .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
 .btn:disabled{opacity:.45;cursor:default;box-shadow:none;transform:none}
 
-#pause .btn,.resbtns .btn,.selNav .btn{font-size:clamp(10px,2.7vw,14px);min-height:44px}
+.card .btn,.resbtns .btn{min-height:48px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 
 #results{align-items:center;justify-content:safe center;background:rgba(22,22,26,.6);overflow-y:auto;touch-action:pan-y}
 .receipt{width:min(400px,92vw);max-height:calc(100% - 96px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.25;padding:20px 20px 24px;box-shadow:8px 8px 0 rgba(0,0,0,.45);-webkit-mask:linear-gradient(#000 calc(100% - 8px),transparent 0) top/100% 100% no-repeat,linear-gradient(90deg,#000 50%,transparent 0) bottom/16px 8px repeat-x;mask:linear-gradient(#000 calc(100% - 8px),transparent 0) top/100% 100% no-repeat,linear-gradient(90deg,#000 50%,transparent 0) bottom/16px 8px repeat-x}
 .receipt .shop{font-family:var(--display);font-size:24px;line-height:1;text-align:center;margin-bottom:8px}
 .receipt .head{font-family:var(--label);font-weight:700;font-size:16px;text-align:center;margin:8px 0 4px;text-transform:uppercase}
+.receipt .stamps{text-align:center}
 .receipt hr{border:0;border-top:2px dashed #6b6b6b;margin:6px 0}
 .receiptScore{text-align:center;padding:10px 4px 8px}
 .receiptScore h2{font:700 16px/1.2 var(--label);margin-bottom:8px}
@@ -133,45 +150,35 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .receipt .rbest.new{background:var(--yellow);padding:4px 0}
 .receipt .refund{border-top:2px dashed #6b6b6b;padding-top:8px;margin-top:6px;text-align:center}
 .receipt .stamp{font:700 16px/1.3 var(--label);color:#b3221b;border:3px solid #b3221b;text-align:center;padding:5px 8px;margin:8px auto 0;width:max-content;max-width:100%}
-.rankBoard{border-top:2px dashed #6b6b6b;border-bottom:2px dashed #6b6b6b;margin:9px 0;padding:9px 0 8px}
-.rankBoard h2{font:700 18px/1.15 var(--label)}
-.rankBoard table{border-collapse:collapse;width:100%;margin-top:5px;font:400 16px/1.2 var(--body);font-variant-numeric:tabular-nums}
-.rankBoard td{padding:3px 5px}
-.rankBoard td:first-child{width:3ch}
-.rankBoard td:nth-child(2){overflow-wrap:anywhere}
-.rankBoard td:last-child{text-align:right;white-space:nowrap}
-.rankBoard .yours{background:var(--yellow);font-weight:700}
-.rankBoard .rankAction{border:0;background:transparent;color:inherit;padding:6px 0;min-height:36px;text-decoration:underline;font:700 15px/1.15 var(--label)}
-.runHistory{padding:2px 0 7px;border-bottom:2px dashed #6b6b6b}
-.runHistory h2{font:700 16px/1.25 var(--label)}
-.runHistory dd{font-variant-numeric:tabular-nums}
-.runHistory .currentRun{font-weight:700}
+
+.receipt .board{margin-top:10px;padding-top:10px;border-top:2px dashed #6b6b6b}
+.receipt .board h3{font:700 16px/1 var(--label);text-transform:uppercase;text-align:center;margin-bottom:8px}
+.receipt table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.receipt td{padding:3px 4px}
+.receipt td:first-child{width:3ch;text-align:right;padding-right:10px}
+.receipt td:nth-child(2){overflow-wrap:anywhere}
+.receipt td:last-child{text-align:right;white-space:nowrap}
+.receipt tr.yours{background:var(--yellow);font-weight:700}
+.receipt tr.gap td{padding:0 4px;line-height:.8;text-align:center;color:#6b6b70}
+.receipt .status{margin-top:8px;text-align:center}
+.receipt .status .linkBtn{display:block;margin:0 auto;padding:8px 0}
+.postForm{margin-top:10px}
+.postForm .cardLabel{text-align:left}
+.postRow{display:flex;gap:8px}
+.postRow .nameField{min-width:0;flex:1;font-size:16px;min-height:44px;padding:6px 8px}
+.postRow .btn{flex:none;padding:8px 12px}
 .resbtns{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;justify-content:center}
-#crash{align-items:center;justify-content:center;background:rgba(22,22,26,.38)}
-.crashCard{width:min(360px,100%);padding:18px 20px 22px;background:var(--paper);color:var(--ink);border-top:8px solid var(--yellow);box-shadow:7px 7px 0 rgba(0,0,0,.7);text-align:center}
-.crashCard h2{margin:0 0 16px;font:400 clamp(14px,4vw,19px)/1.55 var(--display)}
-.crashCard .btn{min-height:44px;font-size:clamp(11px,3.3vw,15px)}
+
 @media (max-width:420px){
   .resbtns{gap:12px}
   .resbtns .btn{font-size:12px;padding:9px 12px;min-height:44px}
 }
 
-#pause{align-items:center;justify-content:safe center;gap:16px;overflow:auto;touch-action:pan-y;background:rgba(22,22,26,.6)}
-#pause h2{font-family:var(--display);font-weight:400;font-size:32px;--fp:4px;text-transform:uppercase;margin-bottom:8px}
-.plist{background:var(--paper);color:var(--ink);padding:16px 20px 12px;min-width:min(320px,90vw);font-size:16px;line-height:1.5;box-shadow:8px 8px 0 rgba(0,0,0,.4)}
-.plist h3{font-family:var(--label);font-size:16px;font-weight:700;line-height:1;margin-bottom:8px}
-.plist .how p{font-size:14px;line-height:1.35;margin:0 0 3px;max-width:34em}
-.plist .how b{font-family:var(--label);font-weight:700}
-.plist .pace p{font-size:12px;line-height:1.35;margin:0;color:#4a4a52}
+
 
 #hudBtns{position:fixed;top:calc(8px + var(--safe-t));right:calc(8px + var(--safe-r));z-index:4;display:flex;gap:6px}
-.hudPlayer{position:absolute;top:48px;right:0;pointer-events:none;max-width:min(63vw,16rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 7px;background:rgba(22,22,26,.78);color:var(--paper);font:700 clamp(11px,3.5vw,14px)/1.2 var(--label);animation:usernameTurn 10s -6s infinite ease-in-out}
-@keyframes usernameTurn{0%,92%{transform:perspective(180px) rotateX(0)}100%{transform:perspective(180px) rotateX(360deg)}}
-@media (prefers-reduced-motion:reduce){.hudPlayer{animation:none}}
-.challengeGuide{border-top:1px dashed currentColor;margin-top:8px;padding-top:6px}
-.challengeGuide summary{cursor:pointer;font-family:var(--label);font-weight:700}
-.challengeGuide ul{padding:4px 0 0 16px}
-.challengeGuide li{display:list-item;list-style:disc;margin-left:3px}
+
+
 .hb{min-width:44px;height:44px;padding:0 8px;background:rgba(22,22,26,.6);border:2px solid rgba(246,242,231,.85);color:var(--paper);font-family:var(--display);font-size:16px;line-height:1;display:grid;place-items:center}
 #touch{position:fixed;inset:0;z-index:3;pointer-events:none}
 .pad{position:absolute;pointer-events:none;display:grid;place-items:center;width:var(--pad);height:var(--pad);background:rgba(22,22,26,.18);border:4px solid rgba(246,242,231,.42);color:rgba(246,242,231,.8);font-family:var(--label);font-weight:700;font-size:clamp(16px,5vw,20px);line-height:1;text-align:center}
@@ -198,32 +205,32 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 #loading,#err{position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;padding:24px;background:#8fa6b8;color:var(--ink);font-family:var(--display);font-size:16px;line-height:1.5}
 #err{font-family:var(--body);background:#2a2a30;color:var(--paper)}
 #note{position:fixed;left:50%;top:calc(60px + var(--safe-t));transform:translateX(-50%);z-index:8;max-width:min(92vw,560px);padding:6px 10px;background:rgba(22,22,26,.9);color:var(--paper);font-family:var(--body);font-size:13px;line-height:1.35;text-align:center;pointer-events:none}
-#lastWords{max-width:560px;margin:4px auto 0;font-family:var(--body);font-size:12px;line-height:1.35;text-align:center;color:var(--paper);opacity:.8}
+#lastWords{margin-top:14px;font-size:16px;line-height:1.25;color:#6b6b70}
 
 @media (min-width:560px){:root{--pad:clamp(56px, 16vh, 76px)}}
 @media (min-width:760px) and (min-height:560px){
   .screen{padding:calc(32px + var(--safe-t)) calc(32px + var(--safe-r)) calc(32px + var(--safe-b)) calc(32px + var(--safe-l))}
-  .logo{left:calc(32px + var(--safe-l));top:calc(32px + var(--safe-t));font-size:48px;--fp:6px}
-  .keys{right:32px;top:32px}
-  #selBlurb{font-size:24px;line-height:1.334}
-  #pause h2{font-size:48px;--fp:6px}
-  .plist{font-size:24px;line-height:1.334}
-}
-@media (max-width:759px){
-  #select .logo{font-size:clamp(16px,5.6vw,26px)}
-  #select .logo{left:50%;transform:translateX(-50%)}
 }
 @media (max-height:559px){
   .screen{padding-top:calc(12px + var(--safe-t));padding-bottom:calc(12px + var(--safe-b))}
-  .logo{top:calc(12px + var(--safe-t));font-size:24px;--fp:3px}
-  #select .logo{left:auto;right:calc(16px + var(--safe-r));transform:none}
-  .keys{display:none}
-  .selPanel{gap:8px}
-  #selName{margin:0}
+  .card{padding:14px 16px 16px}
+  .cardTitle{margin-bottom:10px}
+  .cardBtns{margin-top:12px}
+  .cardCols{margin-top:12px;padding-top:12px}
+  .ticks li{margin-bottom:2px}
+  .how p{margin-bottom:3px}
+  #select .card{gap:8px}
   .selStats{gap:4px}
-  #pause{gap:8px}
-  #pause h2{font-size:24px;--fp:3px;margin:0}
-  .plist{padding:8px 16px;line-height:1.25}
+}
+/* a phone on its side: the pause card's title and buttons share a line, the receipt goes into two columns (the score,
+   then the board), and the trolley card stands to one side of the trolley rather than under it */
+@media (max-height:559px) and (min-aspect-ratio:1/1){
+  .cardHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 24px}
+  .cardHead .cardTitle,.cardHead .cardBtns{margin:0}
+  .receipt{width:min(680px,100%);display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-content:start}
+  .receipt>*{grid-column:1}
+  .receipt .board{grid-column:2;grid-row:1/span 12;margin:0;padding:0 0 0 18px;border-top:0;border-left:2px dashed #6b6b6b}
+  #select .card{width:min(400px,54%)}
   .receipt{max-height:calc(100% - 80px)}
   .resbtns{margin-top:8px}
 }
@@ -237,11 +244,11 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
   .receipt dl div{margin:2px 0}
   .receipt .stamp{margin-top:5px;padding:3px 6px}
 }
-@media (max-width:559px){.pad{border-width:2px}.selNav .btn{margin-left:0}}
-@media (max-width:369px){#selName{font-size:16px;--fp:2px}.selNav .btn{padding-inline:12px}}
+@media (max-width:559px){.pad{border-width:2px}}
+@media (max-width:369px){.cardTitle{font-size:16px;line-height:1.5}.card{padding:16px 14px 18px}}
 #gl{touch-action:none;outline:none}
 .touch .key-hint{display:none}
-.touch #selKeys{display:none}
+
 </style>
 </head>
 <body>
@@ -249,70 +256,63 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <canvas id="hud" aria-hidden="true"></canvas>
 
 <div id="fade"></div>
-<div id="tap" class="hidden" role="dialog" aria-modal="true" aria-labelledby="startTitle">
-  <form class="entryCard" id="playerForm" novalidate>
-    <h1 id="startTitle">TROLLEY</h1>
-    <label for="playerName">Username</label>
-    <input id="playerName" name="username" class="nameField" type="text" maxlength="20" autocomplete="nickname" spellcheck="false" enterkeyhint="go" aria-describedby="playerNote playerError">
-    <p class="entryNote" id="playerNote">Use any username. Return your trolley to Spendwells to post your score.</p>
-    <p class="entryNote entryError hidden" id="playerError" role="alert"></p>
-    <div class="entryActions"><button id="bStartRun" type="submit" class="btn">Start run</button><button id="bGuest" type="button" class="btn alt">Play as guest</button></div>
+<!-- The start of a visit: a name for the scoreboard (or none), then START. The tap on START is also what lets the sound start. -->
+<div id="tap" class="screen menu hidden" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+  <form class="card" id="playerForm" novalidate>
+    <h2 class="cardTitle" id="startTitle">Trolley</h2>
+    <label class="cardLabel" for="playerName">Name for the scoreboard</label>
+    <input id="playerName" class="nameField" type="text" maxlength="16" placeholder="Optional" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="playerNote">
+    <p class="cardError hidden" id="playerError" role="alert"></p>
+    <div class="cardBtns"><button id="bStartRun" type="submit" class="btn">Start</button></div>
+    <p class="cardNote" id="playerNote">Get the trolley back to Spendwells to score.</p>
+    <p class="cardKeys only-keys"><span><kbd>W</kbd> push</span><span><kbd>S</kbd> stop</span><span><kbd>A</kbd><kbd>D</kbd> steer</span><span><kbd>Space</kbd> hop</span><span><kbd>P</kbd> pause</span></p>
   </form>
 </div>
 <div id="select" class="screen hidden" role="dialog" aria-label="Choose a trolley">
-  <h2 class="logo metal">Trolley select</h2>
-  <div class="keys only-keys" aria-label="Controls">
-    <span><kbd>W</kbd><kbd><svg class="px" viewBox="0 0 7 7" width="7" height="7" aria-label="up"><path d="M3 0h1v1h-1zM2 1h3v1h-3zM1 2h5v1h-5zM0 3h7v1h-7zM2 4h3v1h-3zM2 5h3v1h-3zM2 6h3v1h-3z"/></svg></kbd> push (tap or hold)</span>
-    <span><kbd>S</kbd><kbd><svg class="px" viewBox="0 0 7 7" width="7" height="7" aria-label="down"><path d="M2 0h3v1h-3zM2 1h3v1h-3zM2 2h3v1h-3zM0 3h7v1h-7zM1 4h5v1h-5zM2 5h3v1h-3zM3 6h1v1h-1z"/></svg></kbd> brake / reverse</span>
-    <span><kbd>A</kbd><kbd>D</kbd> steer</span>
-    <span><kbd>Space</kbd> hop</span>
-    <span><kbd>R</kbd> restart run</span>
-    <span>in the air: hold <kbd>W</kbd><kbd>S</kbd> to flip, <kbd>A</kbd><kbd>D</kbd> spin</span>
-    <span><kbd>S</kbd> with <kbd>A</kbd> or <kbd>D</kbd> at speed: powerslide (hold <kbd>S</kbd>)</span>
-    <span><kbd>Space</kbd> then hold <kbd>A</kbd> or <kbd>D</kbd>: spin</span>
-    <span><kbd>A</kbd> then <kbd>D</kbd>, quickly: up on two wheels</span>
-  </div>
-  <div class="selPanel">
-    <h2 id="selName" class="metal"></h2>
+  <div class="card">
+    <h2 class="cardTitle" id="selName"></h2>
     <p id="selBlurb"></p>
+    <div class="selStats" id="selStats"></div>
     <div id="selUnlock" class="selUnlock hidden">
       <p id="selLock" class="selLock"></p>
-      <p id="selBest" class="selBest"></p>
       <meter id="selProgress" value="0" max="1" aria-label="Progress towards unlocking this trolley"></meter>
+      <p id="selBest" class="selBest"></p>
     </div>
-    <div class="selStats" id="selStats"></div>
     <div class="selNav">
       <button id="selPrev" class="hb" aria-label="Previous trolley"><svg class="px" viewBox="0 0 5 9" width="10" height="18"><path d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM1 3h4v1h-4zM0 4h5v1h-5zM1 5h4v1h-4zM2 6h3v1h-3zM3 7h2v1h-2zM4 8h1v1h-1z"/></svg></button>
       <button id="selNext" class="hb" aria-label="Next trolley"><svg class="px" viewBox="0 0 5 9" width="10" height="18"><path d="M0 0h1v1h-1zM0 1h2v1h-2zM0 2h3v1h-3zM0 3h4v1h-4zM0 4h5v1h-5zM0 5h4v1h-4zM0 6h3v1h-3zM0 7h2v1h-2zM0 8h1v1h-1z"/></svg></button>
-      <button id="bSelDone" class="btn">Start run</button>
+      <button id="bSelDone" class="btn">Start</button>
     </div>
-    <p class="selKeys" id="selKeys">A / D to browse</p>
+    <p class="selKeys only-keys" id="selKeys"><kbd>A</kbd> <kbd>D</kbd> to look, <kbd>Enter</kbd> to start</p>
   </div>
 </div>
 
-<div id="results" class="screen hidden" role="dialog" aria-label="Run results">
+<div id="results" class="screen menu hidden" role="dialog" aria-label="Receipt">
   <div class="receipt" id="receipt"></div>
-  <div class="resbtns"><button id="bAgain" class="btn">Again<span class="key-hint"> (R)</span></button><button id="bTrolleys" class="btn alt hidden">Trolleys</button></div>
+  <div class="resbtns"><button id="bAgain" class="btn">Again<span class="key-hint"> (R)</span></button><button id="bTrolleys" class="btn alt">Trolleys<span class="key-hint"> (T)</span></button></div>
 </div>
 
-<div id="crash" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="crashTitle">
-  <div class="crashCard">
-    <h2 id="crashTitle">Unexpected item in bagging area</h2>
-    <button id="bCrashRestart" class="btn">Restart<span class="key-hint"> (R)</span></button>
+<!-- A run that ended without the trolley going back: it doesn't score -->
+<div id="over" class="screen menu hidden" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+  <div class="card">
+    <h2 class="cardTitle long" id="overTitle"></h2>
+    <p class="cardNote">Get the trolley back to Spendwells to score.</p>
+    <div class="cardBtns"><button id="bOverAgain" class="btn">Again<span class="key-hint"> (R)</span></button><button id="bOverTrolleys" class="btn alt">Trolleys<span class="key-hint"> (T)</span></button></div>
   </div>
 </div>
 
-<div id="pause" class="screen hidden" role="dialog" aria-label="Paused">
-  <h2 class="metal">Paused</h2>
-  <div class="row"><button id="bResume" class="btn">Resume</button><button id="bRestart" class="btn alt">Restart</button></div>
-  <div class="plist" id="pauseList"></div>
-  <p id="lastWords" class="hidden"></p>
+<div id="pause" class="screen menu hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+  <div class="card wide">
+    <div class="cardHead"><h2 class="cardTitle" id="pauseTitle">Paused</h2>
+    <div class="cardBtns"><button id="bResume" class="btn">Resume</button><button id="bRestart" class="btn alt">Restart<span class="key-hint"> (R)</span></button></div></div>
+    <div class="cardCols" id="pauseList"></div>
+    <p id="lastWords" class="hidden"></p>
+  </div>
 </div>
 
 <div id="hudBtns" class="hidden">
   <button id="bMute" class="hb" aria-label="Sound on or off" aria-pressed="false"></button>
   <button id="bPause" class="hb" aria-label="Pause">II</button>
-  <span id="hudPlayer" class="hudPlayer"></span>
 </div>
 <div id="touch" class="hidden">
   <button id="tL" class="pad" aria-label="Steer left"><svg class="px" viewBox="0 0 5 9" width="15" height="27"><path d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM1 3h4v1h-4zM0 4h5v1h-5zM1 5h4v1h-4zM2 6h3v1h-3zM3 7h2v1h-2zM4 8h1v1h-1z"/></svg></button>
@@ -326,6 +326,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=shared-names"></script>
+<script type="module" src="game-v2/main.js?v=menus3"></script>
 </body>
 </html>

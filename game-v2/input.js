@@ -1,4 +1,4 @@
-import { C } from './core.js?v=dave21';
+import { C } from './core.js?v=menus3';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 
@@ -13,7 +13,12 @@ export class Input {
     addEventListener('keydown', e => {
       const G = C.game; if (!G) return; C.audio && C.audio.init();
       const ui = G.state, typing = e.target?.tagName === 'INPUT';
-      if (typing || C.gate || ui === 'loading') return;
+      if (typing || ui === 'loading') return;
+      // On the start card the driving keys start the run as well as the START button does.
+      if (C.gate) {
+        if (!e.repeat && (map[e.code] || ((e.code === 'Space' || e.code === 'Enter') && e.target?.tagName !== 'BUTTON'))) { e.preventDefault(); document.getElementById('playerForm').requestSubmit(); }
+        return;
+      }
       if (ui === 'select' || ui === 'results' || G.paused) {
         if (e.repeat && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); return; }
       }
@@ -25,11 +30,12 @@ export class Input {
         else if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); C.select.confirm(); }
         return;
       }
-      if (ui === 'results') {
+      // the receipt, or the card for a run that ended any other way: R (or Enter) for another go, T for the trolleys
+      if (ui === 'results' || (ui === 'over' && C.ui.cur === 'over')) {
         const onButton = e.target?.tagName === 'BUTTON';
         if (!e.repeat && (e.code === 'KeyR' || (!onButton && (e.code === 'Enter' || e.code === 'Space')))) {
           e.preventDefault(); G.startRun();
-        } else if (!e.repeat && e.code === 'KeyT' && !G.crashed && G.hasTrolleyChoice()) G.toMenu('select');
+        } else if (!e.repeat && e.code === 'KeyT') { e.preventDefault(); C.ui.trolleys(); }
         return;
       }
       if (G.paused) {

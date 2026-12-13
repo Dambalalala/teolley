@@ -1,8 +1,8 @@
-import { C } from './core.js?v=dave21';
-import { clamp, lerp, sstep, fmt } from './util.js?v=dave21';
-import { makeTrolley, VARIANTS } from './models.js?v=dave21';
-import { trolleyStats } from './trolley.js?v=dave21';
-import { UNLOCKS } from './game.js?v=score-unlocks';
+import { C } from './core.js?v=menus3';
+import { clamp, lerp, sstep, fmt } from './util.js?v=menus3';
+import { makeTrolley, VARIANTS } from './models.js?v=menus3';
+import { trolleyStats } from './trolley.js?v=menus3';
+import { UNLOCKS } from './game.js?v=menus3';
 const T = C.T, $ = id => document.getElementById(id);
 
 // Trolley select: each trolley waits somewhere ordinary in the world and the camera goes to it.
@@ -32,8 +32,8 @@ export class Select {
   }
   build() {
     this.S = C.game.level.previewStops(C.world); for (const st of this.S) st.locked = !C.game.canUseTrolley(st.key);
+    // (every trolley stands in its place, earned or not: the card says what it takes to get one)
     this.models = this.S.map(st => {
-      if (st.locked) return null;
       const preview = this.previews.get(st.key);
       if (preview) return preview;
       const m = makeTrolley(st.key), s = VARIANTS[st.key].scale; m.root.position.set(st.at.x, st.at.y + 0.5 * s + 0.01, st.at.z); m.root.rotation.y = st.yaw;
@@ -113,6 +113,15 @@ export class Select {
     }
   }
   camera(cam) { cam.position.copy(this.pos); cam.lookAt(this.look); }
+  // (how far to move the picture so the trolley stands in the open, not behind the card: up by half the card when it
+  // spans the bottom of the screen, otherwise across to the middle of the space beside it)
+  lift() {
+    if (this.cardLift == null) {
+      const card = document.querySelector('#select .card').getBoundingClientRect();
+      this.cardLift = card.width > innerWidth * 0.6 ? { x: 0, y: Math.round(card.height / 2) } : { x: Math.round(card.right / 2), y: 0 };
+    }
+    return this.cardLift;
+  }
   setFade(v) { this.fade = v; $('fade').style.opacity = String(clamp(v, 0, 1)); }
   lerpLight(to, k) {
     const L = this.light; for (const n of ['sun', 'hemi', 'near', 'far']) L[n] = lerp(L[n], to[n], k);
@@ -128,22 +137,21 @@ export class Select {
     const st = this.S[this.idx], V = VARIANTS[st.key], S = trolleyStats(st.key);
     $('selName').textContent = V.name;
     $('selBlurb').textContent = V.blurb;
-    $('selBlurb').classList.toggle('hidden', st.locked);
     $('selUnlock').classList.toggle('hidden', !st.locked);
-    $('selStats').classList.toggle('hidden', st.locked);
     if (st.locked) {
       const threshold = UNLOCKS[st.key], best = C.game.bestScore, meter = $('selProgress');
-      $('selLock').textContent = `Score over ${fmt(threshold)} in one run`;
-      $('selBest').textContent = `Your best ${fmt(best)}`;
-      meter.max = threshold + 1;
-      meter.value = best;
+      $('selLock').textContent = `Locked: score ${fmt(threshold)} in one run`;
+      $('selBest').textContent = `Your best: ${fmt(best)}`;
+      meter.max = threshold; meter.value = Math.min(best, threshold);
     }
-    $('bSelDone').textContent = st.locked ? 'Locked' : 'Start run'; $('bSelDone').classList.toggle('off', st.locked); $('bSelDone').setAttribute('aria-disabled', String(!!st.locked));
+    $('bSelDone').textContent = st.locked ? 'Locked' : 'Start'; $('bSelDone').classList.toggle('off', st.locked); $('bSelDone').setAttribute('aria-disabled', String(!!st.locked));
     $('selStats').innerHTML = [['Speed', S.speed], ['Stability', S.stability], ['Handling', S.handling]].map(([n, v]) =>
       `<div class="sst"><span>${n}</span><span class="segs" role="img" aria-label="${n} ${v} out of 10">${'<i class="on"></i>'.repeat(v)}${'<i></i>'.repeat(10 - v)}</span></div>`).join('');
     
     const count = this.S.length;
-    for (const id of ['selPrev', 'selNext', 'selKeys']) $(id).classList.toggle('hidden', count < 2);
+    for (const id of ['selPrev', 'selNext']) $(id).classList.toggle('hidden', count < 2);
+    $('selKeys').classList.toggle('hidden', count < 2 || !!C.touch);
+    this.cardLift = null;
     
   }
 }

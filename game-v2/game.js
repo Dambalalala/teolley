@@ -1,9 +1,9 @@
-import { C } from './core.js?v=dave21';
-import { clamp, lerp, angDiff } from './util.js?v=dave21';
-import { ITEMS, VARIANTS } from './models.js?v=dave21';
-import { Trolley } from './trolley.js?v=dave21';
+import { C } from './core.js?v=menus3';
+import { clamp, lerp, angDiff } from './util.js?v=menus3';
+import { ITEMS, VARIANTS } from './models.js?v=menus3';
+import { Trolley } from './trolley.js?v=menus3';
 
-import { grumbleton } from './levels/grumbleton.js?v=clean-run';
+import { grumbleton } from './levels/grumbleton.js?v=menus3';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -21,10 +21,10 @@ function trickName(halfSpins, flips, back, fakie) {
 }
 const BIG_COMBO = 15000, EXPRESS = 65, TWO_SECONDS = 4; // what four of the challenges ask for
 const levelProgress = unlocked => ({ best: 0, goals: {}, runs: 0, unlocked });
-// How each trolley is earned. Dave is yours from the start.
+// How each trolley is earned: a score in one run (one where the trolley went back). Dave is yours from the start.
 export const UNLOCKS = {
-  pensioner: 200000,
-  gold: 400000,
+  pensioner: 40000,
+  gold: 100000,
 };
 
 export class Game {
@@ -61,7 +61,6 @@ export class Game {
   }
   get progress() { return this.save.levels[this.level.id]; }
   get bestScore() { return Math.max(...LEVELS.map(level => this.save.levels[level.id].best)); }
-  get crashed() { return this.run.end === 'crash' || this.run.end === 'void'; }
   persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.save)); } catch (e) {} }
   updateLevelUnlocks() {
     for (const level of LEVELS) if (level.requires) {
@@ -74,7 +73,7 @@ export class Game {
   refreshUnlocks() {
     const fresh = [], best = this.bestScore;
     for (const [key, threshold] of Object.entries(UNLOCKS)) {
-      if (this.save.unlocked[key] || best <= threshold) continue;
+      if (this.save.unlocked[key] || best < threshold) continue;
       this.save.unlocked[key] = true;
       fresh.push(key);
     }
@@ -258,7 +257,7 @@ export class Game {
       if (K && K.hit && !R.docked) { R.docked = true; C.audio.sfx('dock'); this.shake = Math.max(this.shake, 0.12); }
       if (R.docked && !R.done.return && (!K || K.t > K.T + 0.3)) this.returned();
       this.overT -= dt;
-      if (this.overT <= 0) { if (R.end === 'returned') this.returned(); this.showResults(); }
+      if (this.overT <= 0) { if (R.end === 'returned') { this.returned(); this.showResults(); } else this.showOver(); }
       return;
     }
     if (this.state === 'push') { this.pushT -= dt; if (this.pushT <= 0 || (W.carParkCamera && p.z < 4)) this.beginRun(); }
@@ -386,7 +385,6 @@ export class Game {
   }
   startRun() {
     if (!C.world) return;
-    if (this.state === 'over' && this.crashed) this.showResults();
     this.newList();
     C.audio.init(); C.audio.newRun(this.run ? this.run.time : 99); // a song for the run
     C.select.close(false); this.ensureTrolley(); this.resetWorld(); this.resetRun();
@@ -401,16 +399,30 @@ export class Game {
   }
   pushTap() { if (this.state === 'push' || this.state === 'run') C.input.pushQ = true; }
   // (bay: the trolley bay it was returned to, which puts it away before the receipt comes up)
+  // A run ends with the trolley brought back (the receipt, and the score counts) or any other way (a card saying so,
+  // and it doesn't).
   endRun(why, bay = null) {
     if (this.state !== 'run' && this.state !== 'push') return;
-    const R = this.run; R.end = why; this.state = 'over'; this.overT = why === 'returned' ? 2.2 : 2.6;
-    if (bay && bay.dock && C.trolley && !C.trolley.wreck) { C.trolley.park(bay.dock); this.overT = C.trolley.parking.T + 1.6; }
-    R.basketPts = C.shopping.inBasket().reduce((pts, it) => pts + ITEMS[it.k].pts, 0);
+    const R = this.run; R.end = why; this.state = 'over'; this.overShown = false;
+    this.progress.runs++;
     this.endLive('speed'); this.endLive('two'); this.endLive('scrape'); this.endLive('slide');
     this.msgs = [];
-    if (this.crashed) { this.loseCombo(); C.audio.sfx('crash'); this.slowmo = 1.4; C.ui.show('crash'); }
-    else { this.bank(why !== 'returned'); }
-    if (why === 'returned' && !(C.trolley && C.trolley.parking)) this.returned(); // (one being put away is counted when it is in)
+    if (why === 'returned') {
+      this.overT = 2.2;
+      if (bay && bay.dock && C.trolley && !C.trolley.wreck) { C.trolley.park(bay.dock); this.overT = C.trolley.parking.T + 1.6; }
+      R.basketPts = C.shopping.inBasket().reduce((pts, it) => pts + ITEMS[it.k].pts, 0);
+      this.bank(false);
+      if (!(C.trolley && C.trolley.parking)) this.returned(); // (one being put away is counted when it is in)
+    } else {
+      this.combo = { list: [], base: 0, mult: 0, timer: 0, live: {} };
+      if (why === 'crash' || why === 'void') { C.audio.sfx('crash'); this.slowmo = 1.4; }
+      this.overT = why === 'stopped' ? 0.6 : why === 'pond' ? 0.9 : 0.5; // (a moment to see it go wrong, then the card: about a second and a half for a crash, which is slowed down)
+    }
+  }
+  showOver() {
+    if (this.overShown) return; this.overShown = true;
+    C.audio.alarm(false); this.persist();
+    C.ui.over(this.run.end);
   }
   returned() { const R = this.run; if (R.done.return) return; this.task('return'); if (R.time <= EXPRESS) this.task('express', true); }
   showResults() {
@@ -420,10 +432,8 @@ export class Game {
     const total = R.score + (R.basketPts ?? 0) * 2 + this.level.goals.reduce((sum, task) => sum + (R.done[task.id] ? task.pts : 0), 0);
     const progress = this.progress, newBest = total > progress.best;
     if (newBest) progress.best = total;
-    progress.runs++;
     const unlocked = this.refreshUnlocks().map(key => VARIANTS[key].name);
     this.persist();
-    if (this.crashed) return;
     C.ui.receipt({ R, total, newBest, best: progress.best, unlocked });
     C.ui.show('results');
   }

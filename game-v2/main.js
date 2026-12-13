@@ -1,18 +1,18 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=dave21';
-import { buildTextures, TX } from './textures.js?v=dave21';
-import { flushStatics, mats } from './terrain.js?v=dave21';
-import { FX } from './fx.js?v=dave21';
-import { Props } from './props.js?v=dave21';
-import { Shopping } from './shopping.js?v=dave21';
-import { Audio } from './audio.js?v=dave21';
-import { Game, LEVELS } from './game.js?v=score-unlocks';
-import { Input } from './input.js?v=clean-run';
-import { Cam } from './camera.js?v=dave21';
-import { HUD } from './hud.js?v=clean-run';
-import { UI } from './ui.js?v=shared-names';
-import { Select } from './select.js?v=score-unlocks';
-import { makeContactShadow } from './shadows.js?v=dave21';
+import { C } from './core.js?v=menus3';
+import { buildTextures, TX } from './textures.js?v=menus3';
+import { flushStatics, mats } from './terrain.js?v=menus3';
+import { FX } from './fx.js?v=menus3';
+import { Props } from './props.js?v=menus3';
+import { Shopping } from './shopping.js?v=menus3';
+import { Audio } from './audio.js?v=menus3';
+import { Game, LEVELS } from './game.js?v=menus3';
+import { Input } from './input.js?v=menus3';
+import { Cam } from './camera.js?v=menus3';
+import { HUD } from './hud.js?v=menus3';
+import { UI } from './ui.js?v=menus3';
+import { Select } from './select.js?v=menus3';
+import { makeContactShadow } from './shadows.js?v=menus3';
 
 const T = C.T, $ = id => document.getElementById(id);
 function fail(msg) { $('loading').classList.add('hidden'); const e = $('err'); e.textContent = msg; e.classList.remove('hidden'); }
@@ -188,7 +188,7 @@ async function boot() {
     const ratio = maxRatio * quality;
     if (w === width && h === height && ratio === pixelRatio) return;
     if (w !== width || h !== height) {
-      C.hud.resize(w, h);
+      C.hud.resize(w, h); if (C.select) C.select.cardLift = null;
       camera.aspect = w / h; camera.updateProjectionMatrix();
     }
     width = w; height = h; pixelRatio = ratio; dirty = true;

@@ -1,152 +1,134 @@
+// The TROLLEY scoreboard: a Cloudflare Worker with one D1 database (the DB binding).
+//
+//   GET  /v1/scores?username=Dan   the top five, and Dan's place if he is further down
+//   POST /v1/scores                one returned run: { username, score, seconds, runId }, with the player's own key as
+//                                  "Authorization: Bearer <64 hex>" (made up by the game, kept in the browser)
+//
+// Names are shared, like the initials on an arcade machine: the board shows the best score for each name, whoever
+// played it. A run is only taken from the game's own page, at most every few seconds from one player or one
+// connection, and only if the score is one the game could have given. None of that stops a determined cheat (a
+// browser game can't), so a name can also be taken off the board by hand: see hidden.js.
+import { cleanName, nameKey, nameProblem } from './names.js';
+import { HIDDEN } from './hidden.js';
+
 const ORIGIN = 'https://trolley.dantarcti.ca';
-const BOARD = 'grumbleton-v1';
-const MAX_SCORE = 2000000;
-const NAME = /^[a-z0-9][a-z0-9 _-]{1,19}$/i;
-const RUN_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const normalize = name => typeof name === 'string' ? name.trim().replace(/ +/g, ' ') : '';
+const BOARD = 'grumbleton'; // (a new value starts a fresh board; the old scores stay in the database)
+const TOP = 5;
+const MAX_SCORE = 1_000_000, MAX_PER_SECOND = 20_000;
+const MIN_SECONDS = 10, MAX_SECONDS = 600;
+const GAP = 8_000, HOUR = 3_600_000, PER_HOUR_PLAYER = 40, PER_HOUR_IP = 80;
+const KEY = /^[0-9a-f]{64}$/, RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const hiddenKeys = HIDDEN.map(nameKey);
 
+// The tables are made the first time they are needed, so a new database needs nothing doing to it.
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS runs (board TEXT NOT NULL, run_id TEXT NOT NULL, player TEXT NOT NULL, ip TEXT NOT NULL,
+     name TEXT NOT NULL, name_key TEXT NOT NULL, score INTEGER NOT NULL, seconds REAL NOT NULL, at INTEGER NOT NULL,
+     PRIMARY KEY (board, run_id))`,
+  'CREATE INDEX IF NOT EXISTS runs_player ON runs (player, at)',
+  'CREATE INDEX IF NOT EXISTS runs_ip ON runs (ip, at)',
+  `CREATE TABLE IF NOT EXISTS bests (board TEXT NOT NULL, name_key TEXT NOT NULL, name TEXT NOT NULL,
+     score INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (board, name_key))`,
+  'CREATE INDEX IF NOT EXISTS bests_rank ON bests (board, score DESC, at)',
+  // (a random salt for the connection addresses, which are only ever kept scrambled with it, for a day)
+  'CREATE TABLE IF NOT EXISTS salt (id INTEGER PRIMARY KEY CHECK (id = 1), value TEXT NOT NULL)',
+];
+let ready = null;
+function setup(db) {
+  ready ??= (async () => {
+    await db.batch(SCHEMA.map(sql => db.prepare(sql)));
+    await db.prepare('INSERT OR IGNORE INTO salt (id, value) VALUES (1, ?)').bind(hex(crypto.getRandomValues(new Uint8Array(32)))).run();
+    return (await db.prepare('SELECT value FROM salt WHERE id = 1').first()).value;
+  })().catch(error => { ready = null; throw error; });
+  return ready;
+}
+
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+const sha256 = async text => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
+
+const CORS = { 'Access-Control-Allow-Origin': ORIGIN, Vary: 'Origin' };
 function json(data, status = 200) {
-  return Response.json(data, {
-    status,
-    headers: {
-      'Access-Control-Allow-Origin': ORIGIN,
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    },
-  });
+  return Response.json(data, { status, headers: { ...CORS, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
 
-async function playerId(request) {
-  const token = request.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];
-  if (!token) return null;
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  return Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, '0')).join('');
-}
-
-async function rankings(db, id, nameKey = null, submitted = null) {
-  let recent = [];
-  if (id) {
-    const { results } = await db.prepare(`
-      SELECT score, finished_at, run_id, name_key
-      FROM (
-        SELECT score, finished_at, run_id, name_key FROM named_runs WHERE board = ? AND player_id = ?
-        UNION ALL
-        SELECT r.score, r.finished_at, r.run_id, s.name_key FROM score_runs AS r
-        JOIN scores AS s USING (board, player_id) WHERE r.board = ? AND r.player_id = ?
-        UNION ALL
-        SELECT best_score, reached_at, 'previous-best', name_key FROM scores
-        WHERE board = ? AND player_id = ?
-          AND NOT EXISTS (SELECT 1 FROM score_runs WHERE board = ? AND player_id = ?)
-      )
-      WHERE ? IS NULL OR name_key = ?
-      ORDER BY finished_at DESC, run_id DESC LIMIT 5
-    `).bind(BOARD, id, BOARD, id, BOARD, id, BOARD, id, nameKey, nameKey).all();
-    // Older clients omit the selected name on a read.
-    nameKey ??= results[0]?.name_key ?? null;
-    recent = results.map(({ score, finished_at, run_id }) => ({
-      score, finished_at, previous_best: run_id === 'previous-best', current: run_id === submitted,
-    }));
-  }
-  // Rank by reusable display name. Read old bests alongside shared-name submissions.
-  const { results } = await db.prepare(`
-    WITH candidates AS (
-      SELECT name_key, username, best_score, reached_at FROM scores WHERE board = ?
-      UNION ALL
-      SELECT name_key, username, best_score, reached_at FROM named_scores WHERE board = ?
-    ), best_for_name AS (
-      SELECT *, ROW_NUMBER() OVER (PARTITION BY name_key ORDER BY best_score DESC, reached_at, username) AS slot
-      FROM candidates
-    ), ranked AS (
-      SELECT name_key, username, best_score,
-        ROW_NUMBER() OVER (ORDER BY best_score DESC, reached_at, name_key) AS position
-      FROM best_for_name WHERE slot = 1
-    )
-    SELECT position AS rank, username, best_score AS score, name_key = ? AS yours
-    FROM ranked WHERE position <= 5 OR name_key = ? ORDER BY position
-  `).bind(BOARD, BOARD, nameKey, nameKey).all();
-  return json(id ? { entries: results, recent } : { entries: results });
-}
-
-async function saveScore(request, db, id) {
-  if (!id) return json({ error: 'profile_required' }, 401);
-  if (!request.headers.get('Content-Type')?.startsWith('application/json')) return json({ error: 'invalid_score' }, 415);
-  const reader = request.body?.getReader();
-  if (!reader) return json({ error: 'invalid_score' }, 400);
-  const decoder = new TextDecoder();
-  let size = 0, raw = '';
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > 1024) {
-      await reader.cancel();
-      return json({ error: 'invalid_score' }, 413);
+// The top five, and the given name's place if it isn't among them. (Hidden names are left out of both.)
+async function rankings(db, key) {
+  const skip = hiddenKeys.length ? ` AND name_key NOT IN (${hiddenKeys.map(() => '?').join(', ')})` : '';
+  const { results } = await db.prepare(`SELECT name, name_key, score FROM bests WHERE board = ?${skip} ORDER BY score DESC, at LIMIT ${TOP}`)
+    .bind(BOARD, ...hiddenKeys).all();
+  const entries = results.map((row, i) => ({ rank: i + 1, username: row.name, score: row.score, yours: row.name_key === key }));
+  if (key && !hiddenKeys.includes(key) && !entries.some(row => row.yours)) {
+    const mine = await db.prepare('SELECT name, score, at FROM bests WHERE board = ? AND name_key = ?').bind(BOARD, key).first();
+    if (mine) {
+      const ahead = await db.prepare(`SELECT COUNT(*) AS n FROM bests WHERE board = ? AND (score > ? OR (score = ? AND at < ?))${skip}`)
+        .bind(BOARD, mine.score, mine.score, mine.at, ...hiddenKeys).first();
+      entries.push({ rank: ahead.n + 1, username: mine.name, score: mine.score, yours: true });
     }
-    raw += decoder.decode(value, { stream: true });
   }
-  let score, seconds, username, runId;
-  try {
-    ({ score, seconds, username, runId } = JSON.parse(raw + decoder.decode()));
-  } catch {
-    return json({ error: 'invalid_score' }, 400);
-  }
-  username = normalize(username);
-  if (!NAME.test(username)) return json({ error: 'invalid_name' }, 400);
-  if (!Number.isSafeInteger(score) || score < 1 || score > MAX_SCORE ||
-      !Number.isFinite(seconds) || seconds < 10 || seconds > 600) return json({ error: 'invalid_score' }, 400);
-  if (runId !== undefined && (typeof runId !== 'string' || !RUN_ID.test(runId))) return json({ error: 'invalid_score' }, 400);
-  // Accept runs from older pages that were already open when this version shipped.
-  runId ??= crypto.randomUUID();
+  return entries;
+}
 
-  const nameKey = username.toLowerCase();
-  // Insert the run first and take its stored score for the public best. Retried
-  // requests cannot replace a run, including runs already posted by v2 clients.
-  await db.batch([
-    db.prepare(`
-      INSERT INTO named_runs (board, player_id, run_id, name_key, username, score, finished_at)
-      SELECT ?, ?, ?, ?, ?, ?, ?
-      WHERE NOT EXISTS (SELECT 1 FROM score_runs WHERE board = ? AND player_id = ? AND run_id = ?)
-      ON CONFLICT (board, player_id, run_id) DO NOTHING
-    `).bind(BOARD, id, runId, nameKey, username, score, Date.now(), BOARD, id, runId),
-    db.prepare(`
-      INSERT INTO named_scores (board, name_key, username, best_score, reached_at)
-      SELECT r.board, r.name_key, COALESCE(s.username, r.username), r.score, r.finished_at
-      FROM named_runs AS r LEFT JOIN scores AS s USING (board, name_key)
-      WHERE r.board = ? AND r.player_id = ? AND r.run_id = ?
-      ON CONFLICT (board, name_key) DO UPDATE SET
-        best_score = excluded.best_score, reached_at = excluded.reached_at
-      WHERE excluded.best_score > named_scores.best_score
-    `).bind(BOARD, id, runId),
-  ]);
-  return rankings(db, id, nameKey, runId);
+async function readBody(request) {
+  if (!request.headers.get('Content-Type')?.startsWith('application/json')) return null;
+  const text = await request.text();
+  if (text.length > 1024) return null;
+  try { return JSON.parse(text); } catch { return null; }
+}
+
+async function post(request, env, salt) {
+  if (request.headers.get('Origin') !== ORIGIN) return json({ error: 'origin' }, 403);
+  const key = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
+  if (!key || !KEY.test(key)) return json({ error: 'profile_required' }, 401);
+  const body = await readBody(request);
+  if (!body || typeof body !== 'object') return json({ error: 'invalid_score' }, 400);
+  const name = cleanName(body.username), { score, seconds, runId } = body;
+  if (nameProblem(name) || hiddenKeys.includes(nameKey(name))) return json({ error: 'invalid_name' }, 400);
+  if (!Number.isSafeInteger(score) || score < 1 || score > MAX_SCORE || !Number.isFinite(seconds) ||
+      seconds < MIN_SECONDS || seconds > MAX_SECONDS || score > MAX_PER_SECOND * seconds ||
+      typeof runId !== 'string' || !RUN_ID.test(runId)) return json({ error: 'invalid_score' }, 400);
+
+  const db = env.DB, now = Date.now(), day = Math.floor(now / 86_400_000);
+  const player = await sha256(key), ip = await sha256(`${salt}|${day}|${request.headers.get('CF-Connecting-IP') ?? ''}`);
+  // (the same run sent twice is fine: the first one stands)
+  const seen = await db.prepare('SELECT 1 FROM runs WHERE board = ? AND run_id = ?').bind(BOARD, runId).first();
+  if (!seen) {
+    const mine = await db.prepare('SELECT COUNT(*) AS n, MAX(at) AS last FROM runs WHERE player = ? AND at > ?').bind(player, now - HOUR).first();
+    const theirs = await db.prepare('SELECT COUNT(*) AS n FROM runs WHERE ip = ? AND at > ?').bind(ip, now - HOUR).first();
+    if (now - (mine.last ?? 0) < GAP || mine.n >= PER_HOUR_PLAYER || theirs.n >= PER_HOUR_IP) return json({ error: 'slow_down' }, 429);
+    await db.batch([
+      db.prepare(`INSERT INTO runs (board, run_id, player, ip, name, name_key, score, seconds, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (board, run_id) DO NOTHING`).bind(BOARD, runId, player, ip, name, nameKey(name), score, seconds, now),
+      // (the best for the name comes from the stored run, so a run sent again with a bigger score changes nothing)
+      db.prepare(`INSERT INTO bests (board, name_key, name, score, at)
+        SELECT board, name_key, name, score, at FROM runs WHERE board = ? AND run_id = ? AND player = ?
+        ON CONFLICT (board, name_key) DO UPDATE SET name = excluded.name, score = excluded.score, at = excluded.at
+        WHERE excluded.score > bests.score`).bind(BOARD, runId, player),
+    ]);
+    // (now and then, forget runs more than a month old: they are only kept to stop repeats and floods)
+    if (Math.random() < 0.02) await db.prepare('DELETE FROM runs WHERE at < ?').bind(now - 30 * 86_400_000).run();
+  }
+  return json({ entries: await rankings(db, nameKey(name)) });
 }
 
 export default {
   async fetch(request, env) {
-    const { pathname: path, searchParams } = new URL(request.url);
-    if (path === '/' && request.method === 'GET') return json({ name: 'Trolley Scoreboard', board: BOARD });
-    if (path !== '/v1/scores') return json({ error: 'not_found' }, 404);
+    const { pathname, searchParams } = new URL(request.url);
+    if (pathname === '/' && request.method === 'GET') return json({ name: 'TROLLEY scoreboard', board: BOARD });
+    if (pathname !== '/v1/scores') return json({ error: 'not_found' }, 404);
     if (request.method === 'OPTIONS') {
-      return new Response(null, {
-        status: 204,
-        headers: {
-          'Access-Control-Allow-Origin': ORIGIN,
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-          'Access-Control-Max-Age': '3600',
-        },
-      });
+      return new Response(null, { status: 204, headers: { ...CORS, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' } });
     }
-    if (request.method === 'POST' && request.headers.get('Origin') !== ORIGIN) return json({ error: 'origin' }, 403);
     try {
-      const id = await playerId(request);
+      const salt = await setup(env.DB);
       if (request.method === 'GET') {
-        const name = normalize(searchParams.get('username'));
-        return await rankings(env.DB, id, id && NAME.test(name) ? name.toLowerCase() : null);
+        const name = cleanName(searchParams.get('username'));
+        return json({ entries: await rankings(env.DB, nameProblem(name) ? null : nameKey(name)) });
       }
-      if (request.method === 'POST') return await saveScore(request, env.DB, id);
+      if (request.method === 'POST') return await post(request, env, salt);
       return json({ error: 'method' }, 405);
-    } catch {
+    } catch (error) {
+      console.error(error);
       return json({ error: 'unavailable' }, 503);
     }
   },
