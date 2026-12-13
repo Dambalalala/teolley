@@ -3,6 +3,7 @@ const BOARD = 'grumbleton-v1';
 const MAX_SCORE = 2000000;
 const NAME = /^[a-z0-9][a-z0-9 _-]{1,19}$/i;
 const RUN_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const normalize = name => typeof name === 'string' ? name.trim().replace(/ +/g, ' ') : '';
 
 function json(data, status = 200) {
   return Response.json(data, {
@@ -22,29 +23,48 @@ async function playerId(request) {
   return Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, '0')).join('');
 }
 
-async function rankings(db, id, submitted = null) {
+async function rankings(db, id, nameKey = null, submitted = null) {
+  let recent = [];
+  if (id) {
+    const { results } = await db.prepare(`
+      SELECT score, finished_at, run_id, name_key
+      FROM (
+        SELECT score, finished_at, run_id, name_key FROM named_runs WHERE board = ? AND player_id = ?
+        UNION ALL
+        SELECT r.score, r.finished_at, r.run_id, s.name_key FROM score_runs AS r
+        JOIN scores AS s USING (board, player_id) WHERE r.board = ? AND r.player_id = ?
+        UNION ALL
+        SELECT best_score, reached_at, 'previous-best', name_key FROM scores
+        WHERE board = ? AND player_id = ?
+          AND NOT EXISTS (SELECT 1 FROM score_runs WHERE board = ? AND player_id = ?)
+      )
+      WHERE ? IS NULL OR name_key = ?
+      ORDER BY finished_at DESC, run_id DESC LIMIT 5
+    `).bind(BOARD, id, BOARD, id, BOARD, id, BOARD, id, nameKey, nameKey).all();
+    // Older clients omit the selected name on a read.
+    nameKey ??= results[0]?.name_key ?? null;
+    recent = results.map(({ score, finished_at, run_id }) => ({
+      score, finished_at, previous_best: run_id === 'previous-best', current: run_id === submitted,
+    }));
+  }
+  // Rank by reusable display name. Read old bests alongside shared-name submissions.
   const { results } = await db.prepare(`
-    WITH ranked AS (
-      SELECT player_id, username, best_score,
-        ROW_NUMBER() OVER (ORDER BY best_score DESC, reached_at, player_id) AS position
-      FROM scores WHERE board = ?
-    )
-    SELECT position AS rank, username, best_score AS score, player_id = ? AS yours
-    FROM ranked WHERE position <= 5 OR player_id = ? ORDER BY position
-  `).bind(BOARD, id, id).all();
-  if (!id) return json({ entries: results });
-  const { results: recent } = await db.prepare(`
-    SELECT score, finished_at, run_id = 'previous-best' AS previous_best, run_id = ? AS current
-    FROM (
-      SELECT score, finished_at, run_id FROM score_runs WHERE board = ? AND player_id = ?
+    WITH candidates AS (
+      SELECT name_key, username, best_score, reached_at FROM scores WHERE board = ?
       UNION ALL
-      SELECT best_score, reached_at, 'previous-best' FROM scores
-      WHERE board = ? AND player_id = ?
-        AND NOT EXISTS (SELECT 1 FROM score_runs WHERE board = ? AND player_id = ?)
+      SELECT name_key, username, best_score, reached_at FROM named_scores WHERE board = ?
+    ), best_for_name AS (
+      SELECT *, ROW_NUMBER() OVER (PARTITION BY name_key ORDER BY best_score DESC, reached_at, username) AS slot
+      FROM candidates
+    ), ranked AS (
+      SELECT name_key, username, best_score,
+        ROW_NUMBER() OVER (ORDER BY best_score DESC, reached_at, name_key) AS position
+      FROM best_for_name WHERE slot = 1
     )
-    ORDER BY finished_at DESC, run_id DESC LIMIT 5
-  `).bind(submitted, BOARD, id, BOARD, id, BOARD, id).all();
-  return json({ entries: results, recent });
+    SELECT position AS rank, username, best_score AS score, name_key = ? AS yours
+    FROM ranked WHERE position <= 5 OR name_key = ? ORDER BY position
+  `).bind(BOARD, BOARD, nameKey, nameKey).all();
+  return json(id ? { entries: results, recent } : { entries: results });
 }
 
 async function saveScore(request, db, id) {
@@ -70,7 +90,7 @@ async function saveScore(request, db, id) {
   } catch {
     return json({ error: 'invalid_score' }, 400);
   }
-  username = typeof username === 'string' ? username.trim().replace(/ +/g, ' ') : '';
+  username = normalize(username);
   if (!NAME.test(username)) return json({ error: 'invalid_name' }, 400);
   if (!Number.isSafeInteger(score) || score < 1 || score > MAX_SCORE ||
       !Number.isFinite(seconds) || seconds < 10 || seconds > 600) return json({ error: 'invalid_score' }, 400);
@@ -78,40 +98,32 @@ async function saveScore(request, db, id) {
   // Accept runs from older pages that were already open when this version shipped.
   runId ??= crypto.randomUUID();
 
-  const time = Date.now();
-  try {
-    await db.batch([
-      db.prepare(`
-        INSERT INTO score_runs (board, player_id, run_id, score, finished_at)
-        SELECT s.board, s.player_id, 'previous-best', s.best_score, s.reached_at
-        FROM scores AS s WHERE s.board = ? AND s.player_id = ?
-          AND NOT EXISTS (SELECT 1 FROM score_runs WHERE board = s.board AND player_id = s.player_id)
-      `).bind(BOARD, id),
-      db.prepare(`
-        INSERT INTO scores (board, player_id, username, name_key, best_score, reached_at)
-        SELECT ?, ?, ?, ?, ?, ?
-        WHERE NOT EXISTS (SELECT 1 FROM score_runs WHERE board = ? AND player_id = ? AND run_id = ?)
-        ON CONFLICT (board, player_id) DO UPDATE SET
-          username = excluded.username, name_key = excluded.name_key,
-          best_score = MAX(scores.best_score, excluded.best_score),
-          reached_at = CASE WHEN excluded.best_score > scores.best_score THEN excluded.reached_at ELSE scores.reached_at END
-      `).bind(BOARD, id, username, username.toLowerCase(), score, time, BOARD, id, runId),
-      db.prepare(`
-        INSERT INTO score_runs (board, player_id, run_id, score, finished_at)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT (board, player_id, run_id) DO NOTHING
-      `).bind(BOARD, id, runId, score, time),
-    ]);
-  } catch (error) {
-    if (String(error).includes('scores.board, scores.name_key')) return json({ error: 'name_taken' }, 409);
-    throw error;
-  }
-  return rankings(db, id, runId);
+  const nameKey = username.toLowerCase();
+  // Insert the run first and take its stored score for the public best. Retried
+  // requests cannot replace a run, including runs already posted by v2 clients.
+  await db.batch([
+    db.prepare(`
+      INSERT INTO named_runs (board, player_id, run_id, name_key, username, score, finished_at)
+      SELECT ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM score_runs WHERE board = ? AND player_id = ? AND run_id = ?)
+      ON CONFLICT (board, player_id, run_id) DO NOTHING
+    `).bind(BOARD, id, runId, nameKey, username, score, Date.now(), BOARD, id, runId),
+    db.prepare(`
+      INSERT INTO named_scores (board, name_key, username, best_score, reached_at)
+      SELECT r.board, r.name_key, COALESCE(s.username, r.username), r.score, r.finished_at
+      FROM named_runs AS r LEFT JOIN scores AS s USING (board, name_key)
+      WHERE r.board = ? AND r.player_id = ? AND r.run_id = ?
+      ON CONFLICT (board, name_key) DO UPDATE SET
+        best_score = excluded.best_score, reached_at = excluded.reached_at
+      WHERE excluded.best_score > named_scores.best_score
+    `).bind(BOARD, id, runId),
+  ]);
+  return rankings(db, id, nameKey, runId);
 }
 
 export default {
   async fetch(request, env) {
-    const path = new URL(request.url).pathname;
+    const { pathname: path, searchParams } = new URL(request.url);
     if (path === '/' && request.method === 'GET') return json({ name: 'Trolley Scoreboard', board: BOARD });
     if (path !== '/v1/scores') return json({ error: 'not_found' }, 404);
     if (request.method === 'OPTIONS') {
@@ -128,7 +140,10 @@ export default {
     if (request.method === 'POST' && request.headers.get('Origin') !== ORIGIN) return json({ error: 'origin' }, 403);
     try {
       const id = await playerId(request);
-      if (request.method === 'GET') return await rankings(env.DB, id);
+      if (request.method === 'GET') {
+        const name = normalize(searchParams.get('username'));
+        return await rankings(env.DB, id, id && NAME.test(name) ? name.toLowerCase() : null);
+      }
       if (request.method === 'POST') return await saveScore(request, env.DB, id);
       return json({ error: 'method' }, 405);
     } catch {

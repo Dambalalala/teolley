@@ -1,4 +1,4 @@
-const URL = 'https://trolley-scoreboard.melodicebony6.chatgpt.site/v1/scores';
+const ENDPOINT = 'https://trolley-scoreboard.melodicebony6.chatgpt.site/v1/scores';
 const STORAGE = 'trolley-player-v1';
 const NAME = /^[a-z0-9][a-z0-9 _-]{1,19}$/i;
 
@@ -22,13 +22,15 @@ export function savePlayer(name, previous) {
 }
 
 export async function getLeaderboard(player, run) {
+  const url = new URL(ENDPOINT);
   const headers = {};
   if (player) headers.Authorization = 'Bearer ' + player.key;
+  if (player && !run) url.searchParams.set('username', player.name);
   if (run) headers['Content-Type'] = 'application/json';
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 7000);
   try {
-    const response = await fetch(URL, {
+    const response = await fetch(url, {
       method: run ? 'POST' : 'GET',
       headers,
       signal: controller.signal,

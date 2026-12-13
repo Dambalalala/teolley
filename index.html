@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#8fa6b8">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=any-trolley">
+<link rel="modulepreload" href="game-v2/main.js?v=shared-names">
 <style>
 /* pixel fonts for everything on screen; Bungee and Barlow are only used for signs painted in the world */
 @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:block;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
@@ -98,7 +98,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 #tap{position:fixed;inset:0;z-index:6;display:grid;justify-items:center;align-items:safe end;overflow:auto;padding:calc(20px + var(--safe-t)) 16px calc(clamp(24px,11dvh,90px) + var(--safe-b));background:linear-gradient(180deg,transparent 30%,rgba(22,22,26,.52));touch-action:pan-y}
 .entryCard{width:min(430px,100%);padding:18px;background:var(--paper);color:var(--ink);border-top:8px solid var(--yellow);box-shadow:7px 7px 0 rgba(0,0,0,.75)}
 .entryCard h1{font:400 clamp(19px,6vw,28px)/1.2 var(--display);margin:0 0 14px}
-.entryCard label,.rankBoard label{display:block;font:700 16px/1.2 var(--label);margin-bottom:6px}
+.entryCard label{display:block;font:700 16px/1.2 var(--label);margin-bottom:6px}
 .nameField{display:block;width:100%;min-height:44px;border:2px solid var(--ink);border-radius:0;background:#fffcf3;color:var(--ink);padding:8px 10px;font:400 18px/1.15 var(--body)}
 .entryCard .btn{font-size:clamp(10px,3.4vw,13px);min-height:44px;padding:9px 12px}
 .entryActions{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:12px}
@@ -142,7 +142,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 .rankBoard td:last-child{text-align:right;white-space:nowrap}
 .rankBoard .yours{background:var(--yellow);font-weight:700}
 .rankBoard .rankAction{border:0;background:transparent;color:inherit;padding:6px 0;min-height:36px;text-decoration:underline;font:700 15px/1.15 var(--label)}
-.rankBoard form{margin-top:7px}
 .runHistory{padding:2px 0 7px;border-bottom:2px dashed #6b6b6b}
 .runHistory h2{font:700 16px/1.25 var(--label)}
 .runHistory dd{font-variant-numeric:tabular-nums}
@@ -255,7 +254,7 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
     <h1 id="startTitle">TROLLEY</h1>
     <label for="playerName">Username</label>
     <input id="playerName" name="username" class="nameField" type="text" maxlength="20" autocomplete="nickname" spellcheck="false" enterkeyhint="go" aria-describedby="playerNote playerError">
-    <p class="entryNote" id="playerNote">Return your trolley to Spendwells to post your score.</p>
+    <p class="entryNote" id="playerNote">Use any username. Return your trolley to Spendwells to post your score.</p>
     <p class="entryNote entryError hidden" id="playerError" role="alert"></p>
     <div class="entryActions"><button id="bStartRun" type="submit" class="btn">Start run</button><button id="bGuest" type="button" class="btn alt">Play as guest</button></div>
   </form>
@@ -327,6 +326,6 @@ kbd{font-family:var(--display);font-size:8px;line-height:1;display:inline-grid;p
 <div id="err" class="hidden"></div>
 <div id="note" class="hidden" role="status"></div>
 
-<script type="module" src="game-v2/main.js?v=any-trolley"></script>
+<script type="module" src="game-v2/main.js?v=shared-names"></script>
 </body>
 </html>

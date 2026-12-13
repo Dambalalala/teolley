@@ -1,6 +1,6 @@
 import { C } from './core.js?v=dave21';
 import { fmt } from './util.js?v=dave21';
-import { cleanName, getLeaderboard, readPlayer, savePlayer, validName } from './leaderboard.js?v=score-unlocks';
+import { cleanName, getLeaderboard, readPlayer, savePlayer, validName } from './leaderboard.js?v=shared-names';
 const $ = id => document.getElementById(id);
 const NOTE = '<svg class="px" viewBox="0 0 8 9" width="16" height="18" aria-hidden="true"><path d="M3 0h3v1h-3zM3 1h1v1h-1zM5 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM1 5h3v1h-3zM0 6h4v1h-4zM0 7h4v1h-4zM1 8h2v1h-2z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -159,12 +159,12 @@ export class UI {
       const { entries, recent } = await getLeaderboard(this.player, run);
       if (!board.isConnected) return;
       const mine = entries.find(row => row.yours);
-      if (run && mine) status.textContent = `Your best is #${mine.rank} on the board.`;
+      if (run && mine) status.textContent = `${mine.username} is #${mine.rank} on the board.`;
       else if (entries.length) status.textContent = note;
       else status.textContent = [note, 'No scores yet.'].filter(Boolean).join(' ');
       status.classList.toggle('hidden', !status.textContent);
       ranks.innerHTML = entries.length ? `<table aria-label="Leaderboard standings"><tbody>${entries.map(row =>
-        `<tr${row.yours ? ' class="yours" aria-label="Your best score"' : ''}><td>${fmt(row.rank)}</td><td>${esc(row.username)}</td><td>${fmt(row.score)}</td></tr>`).join('')}</tbody></table>` : '';
+        `<tr${row.yours ? ' class="yours" aria-label="Best score for your username"' : ''}><td>${fmt(row.rank)}</td><td>${esc(row.username)}</td><td>${fmt(row.score)}</td></tr>`).join('')}</tbody></table>` : '';
       const history = board.parentElement.querySelector('[data-history]');
       history.classList.toggle('hidden', !recent.length);
       history.querySelector('dl').innerHTML = recent.map(row => {
@@ -174,18 +174,7 @@ export class UI {
     } catch (error) {
       if (!board.isConnected) return;
       status.classList.remove('hidden');
-      if (run && error.message === 'name_taken') {
-        status.textContent = 'That username is taken. Pick another to post this score.';
-        action.innerHTML = '<form><label for="receiptName">New username</label><input id="receiptName" class="nameField" maxlength="20" autocomplete="nickname"><button class="rankAction">Post score</button></form>';
-        const input = action.querySelector('input');
-        action.querySelector('form').addEventListener('submit', event => {
-          event.preventDefault();
-          const name = cleanName(input.value);
-          if (!validName(name)) { status.textContent = nameHint; input.focus(); return; }
-          this.savedPlayer = this.player = savePlayer(name, this.player);
-          this.loadRanks(board, run, note);
-        });
-      } else if (error.message === 'invalid_score') {
+      if (error.message === 'invalid_score') {
         this.loadRanks(board, null, 'This run was outside the leaderboard limits.');
       } else {
         status.textContent = 'Leaderboard unavailable.';

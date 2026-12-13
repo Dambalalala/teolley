@@ -10,7 +10,7 @@ import { Game, LEVELS } from './game.js?v=score-unlocks';
 import { Input } from './input.js?v=clean-run';
 import { Cam } from './camera.js?v=dave21';
 import { HUD } from './hud.js?v=clean-run';
-import { UI } from './ui.js?v=any-trolley';
+import { UI } from './ui.js?v=shared-names';
 import { Select } from './select.js?v=score-unlocks';
 import { makeContactShadow } from './shadows.js?v=dave21';
 
