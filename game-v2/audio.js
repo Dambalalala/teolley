@@ -1,5 +1,5 @@
-import { C } from './core.js?v=songs1';
-import { clamp } from './util.js?v=songs1';
+import { C } from './core.js?v=weather1';
+import { clamp } from './util.js?v=weather1';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.
@@ -27,6 +27,7 @@ export class Audio {
       // squeak and alarm oscillators
       const sq = A.createOscillator(); sq.type = 'sine'; sq.frequency.value = 2100; const sqg = A.createGain(); sqg.gain.value = 0; const vib = A.createOscillator(); vib.frequency.value = 17; const vg = A.createGain(); vg.gain.value = 160; vib.connect(vg); vg.connect(sq.frequency); sq.connect(sqg); sqg.connect(this.sfxBus); sq.start(); vib.start(); this.squeak = { o: sq, g: sqg };
       const al = A.createOscillator(); al.type = 'square'; al.frequency.value = 1200; const alf = A.createBiquadFilter(); alf.type = 'lowpass'; alf.frequency.value = 2400; const alg = A.createGain(); alg.gain.value = 0; al.connect(alf); alf.connect(alg); alg.connect(this.sfxBus); al.start(); this.alarmO = { o: al, g: alg };
+      this.ambience();
       this.ok = true; this.startMusic();
       // when the page is put away (another app, another tab) every sound stops where it is, and carries on when it's back
       document.addEventListener('visibilitychange', () => {
@@ -56,6 +57,7 @@ export class Audio {
       case 'kerb': this.clang(0.7 * k); this.tone(120, 0.15, 'sine', 0.15 * k, 70); break;
       case 'hop': this.tone(260, 0.18, 'triangle', 0.06, 520); this.clang(0.25); break;
       case 'land': this.tone(110, 0.2, 'sine', 0.16 * k, 60); for (let i = 0; i < 3; i++) this.clang(0.3 * k, i * 0.05); break;
+      case 'puddle': this.hiss(0.28, 0.24 * k, 1800, 0.6, 'bandpass', 0, 700); this.hiss(0.14, 0.12 * k, 4200, 0.9); break; // riding through a puddle
       case 'splash': {
         const vol = Math.max(0.1, k);
         this.hiss(0.35, 0.22 * vol, 2400, 0.75, 'lowpass', 0, 420);
@@ -104,6 +106,77 @@ export class Audio {
     this.musLP.frequency.setTargetAtTime(st.paused ? 1000 : 20000, t, 0.08);
     this.intensity = st.active ? clamp((sp - 2.5) / 15, 0, 1) : 0.05; this.int += (this.intensity - this.int) * Math.min(1, dt * 1.2);
     if (st.birds && !this.muted) { if ((this.birdT -= dt) <= 0) { this.bird(); this.birdT = 2.5 + Math.random() * 6.5; } }
+    // the weather: the rain's wash and drops (quieter behind a pause), the hiss of wet wheels; the night's breath of wind
+    const k = this.muted ? 0 : st.paused ? 0.3 : 1, rain = this.wx === 'rain' ? k : 0, night = this.wx === 'night' ? k : 0;
+    this.rainL.gain.setTargetAtTime(0.013 * rain, t, 0.6); this.rainR.gain.setTargetAtTime(0.013 * rain, t, 0.6);
+    this.rainBody.gain.setTargetAtTime(0.012 * rain, t, 0.6); this.rainLow.gain.setTargetAtTime(0.03 * rain, t, 0.6);
+    this.nightAir.gain.setTargetAtTime((0.016 + 0.01 * Math.sin(t * 0.41) * Math.sin(t * 0.17)) * night, t, 0.8);
+    this.tyres.gain.setTargetAtTime(rain && on ? ground * Math.min(0.016, sp * 0.0012) : 0, t, 0.08);
+    if (rain) { this.dripT -= dt; while (this.dripT < 0) { this.drip(Math.random() * dt); this.dripT += 0.035 + Math.random() * 0.07; } }
+    this.musBus.gain.setTargetAtTime(MUSIC * (this.wx === 'rain' || this.wx === 'night' ? 0.82 : 1), t, 1.5); // (the music a little lower, so the rain or the night comes through)
+  }
+  // ---------- the weather ----------
+  weather(name) { this.wx = name; }
+  ambience() {
+    const A = this.ctx, bus = this.ambBus = A.createGain(); bus.connect(this.master);
+    const bed = (type, f, q, pan) => {
+      const s = A.createBufferSource(); s.buffer = this.noise; s.loop = true; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+      const g = A.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); this.pan(g, pan); s.start(0, Math.random() * 1.9); return g;
+    };
+    this.rainL = bed('bandpass', 4600, 0.4, -0.75); this.rainR = bed('bandpass', 4100, 0.4, 0.75); // (two, one each side, for the width of it)
+    this.rainBody = bed('lowpass', 750, 0.5, 0); this.rainLow = bed('lowpass', 220, 0.7, 0);
+    this.nightAir = bed('lowpass', 520, 0.6, 0); this.tyres = bed('bandpass', 3000, 0.9, 0);
+    this.dripT = 0;
+  }
+  pan(node, p) { const A = this.ctx; if (p && A.createStereoPanner) { const P = A.createStereoPanner(); P.pan.value = p; node.connect(P); P.connect(this.ambBus); } else node.connect(this.ambBus); }
+  // a drop landing near by: mostly a tick, now and then a plink into a puddle
+  drip(when) {
+    const A = this.ctx, t = A.currentTime + 0.03 + when, r = Math.random;
+    if (r() < 0.16) {
+      const o = A.createOscillator(), g = A.createGain(), f = 1100 + r() * 2300; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.05);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.003 + r() * 0.004, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      o.connect(g); this.pan(g, r() * 1.6 - 0.8); o.start(t); o.stop(t + 0.08); return;
+    }
+    const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = this.noise;
+    f.type = 'bandpass'; f.frequency.value = 2000 + r() * 6000; f.Q.value = 1 + r() * 2.5;
+    g.gain.setValueAtTime(0.004 + r() * r() * 0.016, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.01 + r() * 0.025);
+    s.connect(f); f.connect(g); this.pan(g, r() * 1.8 - 0.9); s.start(t, r() * 1.9); s.stop(t + 0.05);
+  }
+  // thunder a long way off: a low roll, swelling and rumbling away (delay: from the flash; k: how big)
+  thunder(delay, k = 1) {
+    if (!this.ok || this.muted) return;
+    const A = this.ctx, t = A.currentTime + delay, dur = 5 + 3 * k, r = Math.random, att = 0.35 + r() * 0.5, peak = 0.06 + 0.05 * k;
+    const s = A.createBufferSource(); s.buffer = this.noise; s.loop = true;
+    const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.8; lp.frequency.setValueAtTime(380 + 200 * k, t); lp.frequency.exponentialRampToValueAtTime(110, t + dur * 0.7);
+    const lp2 = A.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 650;
+    const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + att);
+    for (let i = 1; i <= 5; i++) g.gain.linearRampToValueAtTime(peak * (1 - i / 6) * (0.45 + r() * 0.55), t + att + (dur - att) * (i - 0.3 + r() * 0.6) / 6.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(lp); lp.connect(lp2); lp2.connect(g); g.connect(this.ambBus); s.start(t, r() * 1.5); s.stop(t + dur + 0.1);
+  }
+  // A tawny owl, off in the trees to one side: a long hoo, a pause, a short hu, then hu-hu-hu-hoooo, quavering.
+  owl() {
+    if (!this.ok || this.muted) return;
+    const A = this.ctx, r = Math.random, t0 = A.currentTime + 0.1, f = 760 + r() * 60;
+    const out = A.createGain(), lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; out.connect(lp);
+    if (A.createStereoPanner) { const p = A.createStereoPanner(); p.pan.value = (r() < 0.5 ? -1 : 1) * (0.35 + r() * 0.4); lp.connect(p); p.connect(this.birdBus); } else lp.connect(this.birdBus);
+    const hoot = (t, dur, a, b, c, vol, trem) => {
+      const g = A.createGain(); let end = g;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.09, dur * 0.4)); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      for (const [m, v] of [[1, 1], [2, 0.12]]) {
+        const o = A.createOscillator(), og = A.createGain(); og.gain.value = v;
+        o.frequency.setValueAtTime(f * a * m, t); o.frequency.linearRampToValueAtTime(f * b * m, t + dur * 0.35); o.frequency.linearRampToValueAtTime(f * c * m, t + dur);
+        o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.05);
+      }
+      if (trem) { const tg = A.createGain(), lfo = A.createOscillator(), lg = A.createGain(); tg.gain.value = 0.6; lg.gain.value = 0.4; lfo.frequency.setValueAtTime(13, t); lfo.frequency.linearRampToValueAtTime(8, t + dur); lfo.connect(lg); lg.connect(tg.gain); g.connect(tg); end = tg; lfo.start(t); lfo.stop(t + dur + 0.05); }
+      end.connect(out);
+      const s = A.createBufferSource(), bf = A.createBiquadFilter(), bg = A.createGain(); s.buffer = this.noise; bf.type = 'bandpass'; bf.frequency.value = f; bf.Q.value = 6; // (the breath in it)
+      bg.gain.setValueAtTime(0.0001, t); bg.gain.exponentialRampToValueAtTime(vol * 0.5, t + 0.06); bg.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(bf); bf.connect(bg); bg.connect(out); s.start(t, r()); s.stop(t + dur + 0.05);
+    };
+    hoot(t0, 0.95, 0.98, 1.1, 1.0, 0.09);
+    hoot(t0 + 3.1, 0.12, 1.02, 1.03, 1.0, 0.055);
+    let t = t0 + 3.55; for (let i = 0; i < 3; i++) { hoot(t, 0.09, 1.03, 1.05, 1.02, 0.06); t += 0.15; }
+    hoot(t + 0.02, 1.35, 1.06, 1.07, 0.98, 0.09, true);
   }
   // ---------- birds ----------
   // A little birdsong over the gardens: now and then one of the birds of a British street (a blackbird, a robin, a great

@@ -1,11 +1,11 @@
-import { C } from './core.js?v=songs1';
-import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=songs1';
+import { C } from './core.js?v=weather1';
+import { TAU, clamp, sstep, rng, pick, Batch, GEO, M, FM, frame, bx, cy, seg, tbox, Baker } from './util.js?v=weather1';
 const DECOR = new Baker();
-import { addRamp, signPost } from './course.js?v=songs1';
-import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=songs1';
-import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=songs1';
-import { makeTrolley, makeCar } from './models.js?v=songs1';
-import { harrisons, spendwells } from './stores.js?v=songs1';
+import { addRamp, signPost } from './course.js?v=weather1';
+import { TX, ctex, signTex, plainSign, limitSign, warnSign, giveWay, chevron, cameraSign, fascia, textFit, crownMark, humpBridgeSign } from './textures.js?v=weather1';
+import { W, RA_S, RA_ENTRY, ZEBRA_S, S_END, PAVE, DRAINS, roadAt, prof, P, hasHouse, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol, mats, yawTo, TOP, POND, RIVER, botToWorld, botH, BOT } from './world.js?v=weather1';
+import { makeTrolley, makeCar } from './models.js?v=weather1';
+import { harrisons, spendwells } from './stores.js?v=weather1';
 const T = C.T;
 const _v = new T.Vector3();
 const tp = (F, x, y, z) => { _v.set(x, y, z); if (F) _v.applyMatrix4(F); return [_v.x, _v.y, _v.z]; };
@@ -20,7 +20,7 @@ function lampPost(s, side, chunk, notice = null) {
   cy(B, F, 0.09, 6.2, 0, 3.1, 0, 0x8c9096, 8); cy(B, F, 0.13, 0.5, 0, 0.25, 0, 0x6a6e74, 8);
   bx(B, F, 0.08, 0.08, 1.2, 0, 6.15, 0.55, 0x8c9096); bx(B, F, 0.32, 0.12, 0.55, 0, 6.12, 1.15, 0x6a6e74); bx(B, F, 0.26, 0.03, 0.45, 0, 6.05, 1.15, 0xfff6d8);
   staticCyl(x, y + 3, z, 0.1, 3, { kind: 'pole', name: 'LAMP POST' });
-  W.posts.push({ x, z });
+  W.posts.push({ x, z }); W.lamps.push({ at: wp(F, 0, 6.03, 1.15), yaw, w: 0.26, d: 0.45, pool: 5.6 });
   if (notice === 'watch') { const m = new T.Mesh(new T.PlaneGeometry(0.34, 0.42), new T.MeshLambertMaterial({ map: plainSign(['NEIGHBOURHOOD', 'WATCH', ['area', 20]], { w: 128, h: 160, bg: '#ffd21f', fg: '#111', border: '#111' }) })); m.position.copy(wp(F, 0, 2.4, 0.12)); m.rotation.y = yaw; C.scene.add(m); }
   if (notice === 'lost') { const m = new T.Mesh(new T.PlaneGeometry(0.21, 0.3), new T.MeshLambertMaterial({ map: lostCatPoster() })); m.position.copy(wp(F, 0, 1.7, 0.11)); m.rotation.y = yaw; C.scene.add(m); }
 }
@@ -67,6 +67,7 @@ function house(F, yaw, r, chunk, kind, front = null) {
     bx(L, F, 2.24, 0.1, 0.79, -1.15, 2.55, 0.38, 0xf2f2ee); // (and a lintel over the window)
     bx(L, F, 2.24, 0.12, 0.79, -1.15, 0.85, 0.38, 0xf2f2ee);
     G.quad(tp(F, -2.1, 0.95, 0.755), tp(F, -0.2, 0.95, 0.755), tp(F, -0.2, 2.45, 0.755), tp(F, -2.1, 2.45, 0.755), 0xffffff, [0, 0, 2, 1]);
+    W.windows.push({ q: [tp(F, -2.1, 0.95, 0.755), tp(F, -0.2, 0.95, 0.755), tp(F, -0.2, 2.45, 0.755), tp(F, -2.1, 2.45, 0.755)], room: 'down', house: W.windows.houses | 0 });
     bx(L, F, 0.08, 1.5, 0.05, -1.15, 1.7, 0.77, 0xf2f2ee); bx(L, F, 2.0, 0.07, 0.05, -1.15, 2.0, 0.77, 0xf2f2ee);
     RF.add(GEO.wedge, FM(F, -1.15, 2.9, 0.45, 0, Math.PI, 0, 2.3, 0.45, 0.9), 0xffffff);
   } else {
@@ -75,17 +76,21 @@ function house(F, yaw, r, chunk, kind, front = null) {
     bx(L, F, 2.9, 0.85, 0.14, -0.95, 0.42, 0.05, c); bx(L, F, 2.9, 0.12, 0.2, -0.95, 0.9, 0.08, c); bx(L, F, 2.9, 0.12, 0.16, -0.95, 2.52, 0.06, c);
     for (const x of [-2.35, -0.95, 0.45]) bx(L, F, 0.1, 1.6, 0.12, x, 1.7, 0.05, c);
     G.quad(tp(F, -2.3, 0.96, 0.075), tp(F, 0.4, 0.96, 0.075), tp(F, 0.4, 2.46, 0.075), tp(F, -2.3, 2.46, 0.075), 0xffffff, [0, 0, 3, 1]);
+    W.windows.push({ q: [tp(F, -2.3, 0.96, 0.075), tp(F, 0.4, 0.96, 0.075), tp(F, 0.4, 2.46, 0.075), tp(F, -2.3, 2.46, 0.075)], room: front.lit || 'down', house: W.windows.houses | 0 });
   }
   // front door with fanlight
   const dc = front ? front.wood : pick(r, DOORS); bx(L, F, 0.98, 2.15, 0.08, 1.45, 1.08, 0.02, dc); bx(L, F, 1.16, 2.5, 0.06, 1.45, 1.25, 0.0, 0xf2f2ee);
   G.quad(tp(F, 1.02, 2.2, 0.065), tp(F, 1.88, 2.2, 0.065), tp(F, 1.88, 2.45, 0.065), tp(F, 1.02, 2.45, 0.065), 0xffffff);
+  W.windows.push({ q: [tp(F, 1.02, 2.2, 0.065), tp(F, 1.88, 2.2, 0.065), tp(F, 1.88, 2.45, 0.065), tp(F, 1.02, 2.45, 0.065)], room: front ? front.lit || 'down' : 'hall', house: W.windows.houses | 0 });
   bx(L, F, 0.05, 0.05, 0.05, 1.75, 1.05, 0.09, 0xd8b84a); bx(L, F, 1.3, 0.16, 0.45, 1.45, 0.0, 0.22, 0xbdb9ae);
   // upstairs windows
   for (const x of [-1.15, 1.45]) {
     bx(L, F, 1.2, 1.4, 0.1, x, 4.2, 0.02, 0xf2f2ee); G.quad(tp(F, x - 0.5, 3.6, 0.075), tp(F, x + 0.5, 3.6, 0.075), tp(F, x + 0.5, 4.8, 0.075), tp(F, x - 0.5, 4.8, 0.075), 0xffffff);
+    W.windows.push({ q: [tp(F, x - 0.5, 3.6, 0.075), tp(F, x + 0.5, 3.6, 0.075), tp(F, x + 0.5, 4.8, 0.075), tp(F, x - 0.5, 4.8, 0.075)], room: 'up', house: W.windows.houses | 0 });
     bx(L, F, 0.06, 1.2, 0.04, x, 4.2, 0.09, 0xf2f2ee); bx(L, F, 1.3, 0.1, 0.18, x, 3.47, 0.08, 0xd8d4c8);
   }
   // collider for the body and bay
+  W.windows.houses = (W.windows.houses || 0) + 1;
   colBox(F, yaw, wd, ht - low, dp, 0, (ht + low) / 2, -dp / 2, { kind: 'house', name: 'HOUSE' });
   if (!front) colBox(F, yaw, 2.2, 3.15, 0.75, -1.15, 1.325, 0.375, { kind: 'house', name: 'BAY WINDOW' });
 }
@@ -249,12 +254,12 @@ const chalkBoard = () => signTex(96, 140, (g, w, h) => {
 });
 function shopFront(scene, s, side) {
   const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01, yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw), chunk = chunkOf(s), r = rng(5);
-  house(F, yaw, r, chunk, 'brickY', { wood: 0x1d3d8f });
+  house(F, yaw, r, chunk, 'brickY', { wood: 0x1d3d8f, lit: 'shop' });
   paint(scene, F, '10 FOOT', 64, 16, 0.055, -2.525 - 0.03, 4.5, -2.15, -Math.PI / 2, tagArt, '#d3dae0', 1); // on the end wall that looks up the hill, by the front corner where the road can see it
   const L = sb(chunk, 'lam');
   bx(L, F, 5.2, 0.9, 0.3, 0, 3.0, 0.2, 0x1d3d8f);
   const fm = new T.Mesh(new T.PlaneGeometry(5.0, 0.8), new T.MeshLambertMaterial({ map: fascia('COST-A-LOT', { bg: '#1d3d8f', fg: '#ffd21f', sub: 'NEWSAGENT · OFF LICENCE · LOTTERY' }) }));
-  const fp = wp(F, 0, 3.0, 0.36); fm.position.copy(fp); fm.rotation.y = yaw; scene.add(fm);
+  const fp = wp(F, 0, 3.0, 0.36); fm.position.copy(fp); fm.rotation.y = yaw; fm.userData.lit = 0.85; scene.add(fm);
   // newspaper A-board on the pavement with a headline
   const bp = wp(F, -1.5, -0.12, 4.6);
   const hl = signTex(128, 160, (g, w, h) => { g.fillStyle = '#f6f2e7'; g.fillRect(0, 0, w, h); g.fillStyle = '#c81e1e'; g.fillRect(0, 0, w, 30); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 22px "Barlow Condensed",Arial'; g.fillText('GRUMBLETON GAZETTE', 64, 22); g.fillStyle = '#111'; g.font = '700 30px "Barlow Condensed",Arial'; ['LOCAL', 'MAN SEES', 'TROLLEY'].forEach((t, i) => g.fillText(t, 64, 66 + i * 32)); });
@@ -266,11 +271,11 @@ function shopFront(scene, s, side) {
 function pubFront(scene, s, side) {
   const R = roadAt(s, {}), d = side * (R.w + 6.2), x = R.x + R.rx * d, z = R.z + R.rz * d, y = prof(s, d) - 0.01, yaw = yawTo(-side * R.rx, -side * R.rz), F = frame(x, y, z, yaw), chunk = chunkOf(s), r = rng(9);
   const first = s < 496; // two houses knocked into one: the name on the first, what it sells on the second
-  house(F, yaw, r, chunk, 'render', { wood: 0x1f3a2a });
+  house(F, yaw, r, chunk, 'render', { wood: 0x1f3a2a, lit: 'pub' });
   const L = sb(chunk, 'lam'); bx(L, F, 5.2, 0.7, 0.2, 0, 3.0, 0.12, 0x1f3a2a);
   const board = first ? fascia('THE BAG FOR LIFE', { bg: '#1f3a2a', fg: '#e8d8a8', size: 52 }) : fascia('FREE HOUSE · HOT PIES · QUIZ THURS', { bg: '#1f3a2a', fg: '#e8d8a8', size: 34 });
   const fm = new T.Mesh(new T.PlaneGeometry(5.0, 0.62), new T.MeshLambertMaterial({ map: board }));
-  fm.position.copy(wp(F, 0, 3.0, 0.23)); fm.rotation.y = yaw; scene.add(fm);
+  fm.position.copy(wp(F, 0, 3.0, 0.23)); fm.rotation.y = yaw; fm.userData.lit = 0.7; scene.add(fm);
   if (!first) { // the hanging sign, at the far end so it never hangs in front of the name: a bag for life, in oils
     const hp = wp(F, -2.3, 3.4, 1.0);
     const tex = signTex(128, 160, (g, w, h) => {
@@ -280,7 +285,7 @@ function pubFront(scene, s, side) {
       g.fillStyle = '#fff4d8'; g.beginPath(); g.arc(64, 90, 13, 0, 7); g.fill(); g.fillStyle = '#e8762a'; g.font = '700 20px "Barlow Condensed",Arial'; g.textAlign = 'center'; g.fillText('5p', 64, 97);
       g.fillStyle = '#e8d8a8'; g.font = '700 19px "Barlow Condensed",Arial'; g.fillText('THE BAG', 64, 31); g.fillText('FOR LIFE', 64, 144);
     });
-    const hs = new T.Mesh(new T.PlaneGeometry(0.8, 1.0), new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide })); hs.position.copy(hp); hs.rotation.y = yaw + Math.PI / 2; scene.add(hs);
+    const hs = new T.Mesh(new T.PlaneGeometry(0.8, 1.0), new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide })); hs.position.copy(hp); hs.rotation.y = yaw + Math.PI / 2; hs.userData.lit = 0.6; scene.add(hs);
     bx(L, F, 0.06, 0.06, 1.1, -2.3, 4.0, 0.55, 0x1c1c1e);
   }
   for (const px of [-1.4, 0.6]) { const p = wp(F, px, 0.0, 2.4); const T2 = frame(p.x, p.y, p.z, yaw);
@@ -996,6 +1001,7 @@ function busShelter(scene, at, yaw, chunk) {
   const F = frame(at.x, at.y, at.z, yaw), L = sb(chunk, 'lam'), G = sb(chunk, 'glass');
   for (const sx of [-1.6, 1.6]) for (const sz of [-0.6, 0.6]) bx(L, F, 0.08, 2.3, 0.08, sx, 1.15, sz, 0x2a2a2e);
   bx(L, F, 3.5, 0.1, 1.5, 0, 2.35, 0, 0x2a2a2e);
+  W.lamps.push({ at: wp(F, 0, 2.28, 0), yaw, w: 1.4, d: 0.1, pool: 2.6, cool: true });
   G.quad(tp(F, -1.6, 0.2, 0.6), tp(F, 1.6, 0.2, 0.6), tp(F, 1.6, 2.2, 0.6), tp(F, -1.6, 2.2, 0.6), 0xffffff, [0, 0, 3, 1]);
   G.quad(tp(F, -1.6, 0.2, -0.6), tp(F, -1.6, 0.2, 0.6), tp(F, -1.6, 2.2, 0.6), tp(F, -1.6, 2.2, -0.6), 0xffffff);
   bx(L, F, 2.4, 0.06, 0.35, 0, 0.55, 0.35, 0xc8202a);
@@ -1029,7 +1035,7 @@ function topScenery(scene) {
   // the ominous exit sign
   signPost(scene, 6.0, y, 3.2, Math.PI, wheelLockSign(), 1.1, 0.82, 1.2, { name: 'WHEEL LOCK SIGN', twin: true });
   // car park furniture: lamps, recycling, a few cars, boundary wall
-  for (const [x, z] of [[-24, 10], [24, 10], [-24, 40], [24, 40], [0, 44]]) { cy(L, null, 0.1, 7, x, y + 3.5, z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, x, y + 7, z, 0x6a6e74); staticCyl(x, y + 3.5, z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); }
+  for (const [x, z] of [[-24, 10], [24, 10], [-24, 40], [24, 40], [0, 44]]) { cy(L, null, 0.1, 7, x, y + 3.5, z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, x, y + 7, z, 0x6a6e74); staticCyl(x, y + 3.5, z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); W.lamps.push({ at: new T.Vector3(x, y + 6.92, z), yaw: 0, w: 0.6, d: 0.3, pool: 7 }); }
   // a crow on the lamp nearest the start, watching
   { const cr = new Batch(); cr.add(GEO.sph, M(0, 0, 0, 0, 0, 0, 0.12, 0.1, 0.2), 0x111114); cr.add(GEO.sph, M(0, 0.1, -0.15, 0, 0, 0, 0.07, 0.07, 0.07), 0x111114); cr.add(GEO.cone8, M(0, 0.09, -0.24, -Math.PI / 2, 0, 0, 0.025, 0.08, 0.025), 0x2a2a2a); cr.add(GEO.box, M(0, 0.02, 0.2, 0.3, 0, 0, 0.1, 0.02, 0.16), 0x111114); const crow = new T.Mesh(cr.geometry(), mats().lam); crow.position.set(0, y + 7.25, 44); crow.rotation.y = Math.PI; scene.add(crow); }
   for (const [x, z, c] of [[16, 54.5, 0x2a6a3a], [18.5, 54.5, 0x2a4aa0], [21, 54.5, 0x8a8a8a]]) { L.add(GEO.sph, M(x, y + 1.1, z, 0, 0, 0, 1.1, 1.2, 1.1), c); L.add(GEO.box, M(x, y + 0.4, z, 0, 0, 0, 2.0, 0.8, 2.0), c); staticBox(x, y + 0.9, z, 1.0, 0.9, 1.0, 0, { kind: 'wall', name: 'BOTTLE BANK' }); }
@@ -1094,7 +1100,7 @@ function bottomScenery(scene) {
     placeParkedCar(scene, car, p.x, p.z, yaw, () => 0.03);
   }
   // car park lamps (none on the centre line: that is where the bridge lands you)
-  for (const [lx, lf] of [[-14, 62], [14, 62], [-14, 88], [14, 88]]) { const p = BW(lx, lf); cy(L, null, 0.1, 7, p.x, 3.5, p.z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, p.x, 7, p.z, 0x6a6e74); staticCyl(p.x, 3.5, p.z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); }
+  for (const [lx, lf] of [[-14, 62], [14, 62], [-14, 88], [14, 88]]) { const p = BW(lx, lf); cy(L, null, 0.1, 7, p.x, 3.5, p.z, 0x8c9096); bx(L, null, 0.6, 0.15, 0.3, p.x, 7, p.z, 0x6a6e74); staticCyl(p.x, 3.5, p.z, 0.12, 3.5, { kind: 'pole', name: 'LAMP POST' }); W.lamps.push({ at: new T.Vector3(p.x, 6.92, p.z), yaw: 0, w: 0.6, d: 0.3, pool: 7 }); }
   // the wheel-lock line across the way into the car park, and its sign, as at Harrisons
   { const MB = sb('bot', 'mark'), a = BW(-7, 53.9), b = BW(7, 53.9), c = BW(7, 54.15), d = BW(-7, 54.15); MB.quad([a.x, 0.05, a.z], [b.x, 0.05, b.z], [c.x, 0.05, c.z], [d.x, 0.05, d.z], 0xf2c81f);
     const sp = BW(8.2, 56); signPost(scene, sp.x, 0, sp.z, 0, wheelLockSign(), 1.1, 0.82, 1.2, { name: 'WHEEL LOCK SIGN', twin: true }); }
@@ -1290,6 +1296,7 @@ function billboard(scene, s, side, draw, name) {
   for (const dz of [-1.9, 1.9]) { // and a lamp on an arm at each end of the top, as they have
     bx(L, F, 0.7, 0.06, 0.06, wall + sx * 0.4, cy0 + bh / 2 + 0.3, cz + dz, 0x2a2e33);
     bx(L, F, 0.26, 0.12, 0.4, wall + sx * 0.75, cy0 + bh / 2 + 0.27, cz + dz, 0x2a2e33);
+    W.lamps.push({ at: wp(F, wall + sx * 0.75, cy0 + bh / 2 + 0.2, cz + dz), yaw: Math.atan2(F.elements[8], F.elements[10]), w: 0.26, d: 0.4, pool: 0 });
   }
   let tex;
   if (typeof draw === 'string') { // (a picture: fetched as part of loading the level, so it is up before the game starts)
@@ -1297,7 +1304,7 @@ function billboard(scene, s, side, draw, name) {
     W.loads.push(new T.ImageLoader().loadAsync(draw).then(img => { tex.image = img; tex.needsUpdate = true; }).catch(e => console.warn('Billboard picture missing', draw, e)));
   } else tex = signTex(1024, 512, draw);
   const m = new T.Mesh(new T.PlaneGeometry(bw, bh), new T.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 }));
-  m.name = name; m.applyMatrix4(FM(F, wall + sx * 0.15, cy0, cz, 0, sx * Math.PI / 2, 0)); scene.add(m);
+  m.name = name; m.applyMatrix4(FM(F, wall + sx * 0.15, cy0, cz, 0, sx * Math.PI / 2, 0)); m.userData.lit = 0.75; scene.add(m);
 }
 // A flock of pigeons going round and round over the terraces near the zebra crossing. One mesh for the lot: each
 // bird is a few triangles whose corners are moved every frame, so the flapping costs one draw call.
@@ -1318,10 +1325,10 @@ function pigeons(scene) {
   W.pigeons = { mesh: m, n: N, base, body: BODY, phase: Array.from({ length: N }, (_, i) => i * 1.1 + 0.3 * Math.sin(i)) };
 }
 function billboards(scene) {
-  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=songs1', 'UNFINISHED PROJECTS BILLBOARD');
-  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=songs1', 'BUY SOMETHING BILLBOARD');
+  billboard(scene, 8 + 2.6, -1, 'game-v2/unfinished.webp?v=weather1', 'UNFINISHED PROJECTS BILLBOARD');
+  billboard(scene, 8 + 2.6, 1, 'game-v2/buy.webp?v=weather1', 'BUY SOMETHING BILLBOARD');
   // and a third on the end of the pub, the first thing seen coming out of the roundabout
-  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=songs1', 'DO NOT CARE BILLBOARD');
+  billboard(scene, 490 + 2.6, 1, 'game-v2/notcare.webp?v=weather1', 'DO NOT CARE BILLBOARD');
 }
 
 export function buildScenery(scene) {

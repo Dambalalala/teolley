@@ -1,8 +1,8 @@
-import { C } from './core.js?v=songs1';
-import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=songs1';
-import { TX, ctex } from './textures.js?v=songs1';
-import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=songs1';
-export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=songs1';
+import { C } from './core.js?v=weather1';
+import { TAU, clamp, lerp, sstep, rng, Batch, GEO, M, FM, frame, bx, vnoise } from './util.js?v=weather1';
+import { TX, ctex } from './textures.js?v=weather1';
+import { mats, sb, chunkOf, buildSky, staticBox, staticMeshCol, finishCol } from './terrain.js?v=weather1';
+export { mats, sb, chunkOf, staticBox, staticCyl, staticHull, staticMeshCol } from './terrain.js?v=weather1';
 const T = C.T;
 
 // ============ the road: centreline, elevation and cross-section ============
@@ -20,6 +20,7 @@ const makeWorld = () => ({
   bumps: [72, 136, 226, 516, 652],
   posts: [], pickups: [], // posts: where the lamp posts and the beacons stand, which a bin is not put against
   signals: [], // traffic lights, lit in turn (scenery.js)
+  lamps: [], windows: [], // where the lights are, for after dark (weather.js): lamp heads, and house and shop windows
   finishes: [], doors: [], // finishes: where a run can end with the trolley put away (the trolley bays at Spendwells, and the shops' doors)
   houses: { L: [[8, 372], [486, 738]], R: [[8, 296], [490, 738]] },
 });
@@ -481,7 +482,7 @@ export function buildWorldBase(scene) {
   buildBottom(scene);
   buildBackdrop(scene);
   W.start = { x: 0, y: TOP.y, z: 24, yaw: 0 };
-  Object.assign(W, { locate, groundY, P, roadAt, prof, botToWorld, worldToBot, botH });
+  Object.assign(W, { locate, groundY, P, roadAt, prof, botToWorld, worldToBot, botH, raS: RA_S, zebraS: ZEBRA_S, sEnd: S_END });
   C.world = W;
   W.busRoute = { min: BOT.lx0, max: BOT.lx1, lane: 12.7, stop: -27 };
   W.carParkCamera = true;

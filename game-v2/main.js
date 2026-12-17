@@ -1,18 +1,19 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=songs1';
-import { buildTextures, TX } from './textures.js?v=songs1';
-import { flushStatics, mats } from './terrain.js?v=songs1';
-import { FX } from './fx.js?v=songs1';
-import { Props } from './props.js?v=songs1';
-import { Shopping } from './shopping.js?v=songs1';
-import { Audio } from './audio.js?v=songs1';
-import { Game, LEVELS } from './game.js?v=songs1';
-import { Input } from './input.js?v=songs1';
-import { Cam } from './camera.js?v=songs1';
-import { HUD } from './hud.js?v=songs1';
-import { UI } from './ui.js?v=songs1';
-import { makeContactShadow } from './shadows.js?v=songs1';
-import { stepDoors } from './stores.js?v=songs1';
+import { C } from './core.js?v=weather1';
+import { buildTextures, TX } from './textures.js?v=weather1';
+import { flushStatics, mats } from './terrain.js?v=weather1';
+import { FX } from './fx.js?v=weather1';
+import { Props } from './props.js?v=weather1';
+import { Shopping } from './shopping.js?v=weather1';
+import { Audio } from './audio.js?v=weather1';
+import { Game, LEVELS } from './game.js?v=weather1';
+import { Input } from './input.js?v=weather1';
+import { Cam } from './camera.js?v=weather1';
+import { HUD } from './hud.js?v=weather1';
+import { UI } from './ui.js?v=weather1';
+import { makeContactShadow } from './shadows.js?v=weather1';
+import { stepDoors } from './stores.js?v=weather1';
+import { Weather } from './weather.js?v=weather1';
 
 window.trolleyArrived = true; // (for the page: everything the game needs has come; see index.html)
 const T = C.T, $ = id => document.getElementById(id);
@@ -74,7 +75,7 @@ async function boot() {
     C.colInfo.clear(); staticBounds.length = 0;
     releaseWorld?.(); releaseWorld = null;
     scene.clear(); scene = contactShadow = null;
-    C.scene = C.world = C.props = C.shopping = C.fx = C.trolley = C.lights = C.events = C.phys = null;
+    C.scene = C.world = C.props = C.shopping = C.fx = C.trolley = C.lights = C.events = C.phys = C.weather = null;
   }
 
   function assemble(level, builder) {
@@ -94,6 +95,7 @@ async function boot() {
     releaseWorld = builder.release; C.time = 0;
     builder.build(scene);
     flushStatics(scene);
+    C.weather = new Weather(level); // (all of it hidden until a run picks its weather)
     const animated = new Set([C.world.sky, C.world.clouds, C.world.balloon, C.world.pigeons?.mesh, ...C.world.turbines, ...C.world.wobblers.map(w => w.obj)]);
     for (const object of scene.children) {
       if (object.isLight || object === sun.target || object.userData.animated) continue;
@@ -346,6 +348,7 @@ async function boot() {
     for (const t of W.turbines) t.rotation.z += drawDt * 0.9;
     if (W.snowman) W.snowman.rotation.z = 0.05 * Math.sin(C.time * 1.9); // (an inflatable, in a breeze)
     if (W.fairyLights) for (const m of W.fairyLights) m.visible = Math.sin(C.time * 3 + m.userData.phase * 2.1) > -0.45;
+    C.weather?.frame(drawDt);
     if (W.balloon) { const t = C.time; W.balloon.position.set(150 + 30 * Math.sin(t * 0.02), 115 + 6 * Math.sin(t * 0.09), -330 + 25 * Math.cos(t * 0.013)); W.balloon.rotation.y = t * 0.05; }
     renderer.render(scene, camera);
     C.hud.draw(dtR);
@@ -377,7 +380,7 @@ async function boot() {
       audioState.surface = surface;
       audioState.slide = active && tr.slide ? Math.min(1, tr.slide.side / 0.7) : 0;
       audioState.paused = game.paused;
-      audioState.birds = !C.gate && !game.paused && (game.state === 'push' || game.state === 'run'); // (outdoors, in a run)
+      audioState.birds = !C.gate && !game.paused && (game.state === 'push' || game.state === 'run') && (!C.weather || C.weather.name === 'day'); // (outdoors, in a run, on a fine day)
       C.audio.update(audioAcc, audioState);
       audioAcc = 0;
     }
@@ -393,6 +396,7 @@ async function boot() {
     get: () => { const tr = C.trolley; if (!tr) return { state: C.game.state }; const p = tr.pos(), v = tr.vel(), L = C.world.locate(p.x, p.z, {}); return { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, speed: tr.speed(), mph: tr.speed() * 2.237, s: L.s, d: L.d, up: tr.up, wheels: tr.nWheels, touching: tr.touching, state: C.game.state, score: C.game.run.score + C.game.run.taskPts, combo: C.game.combo.list.map(e => e.name), mult: C.game.combo.mult, basket: C.shopping.inBasket().length, end: C.game.run.end, air: tr.airT, time: C.game.run.time }; },
     keys: k => { if (C.gate) C.ui.go(); for (const n of ['push', 'brake', 'left', 'right']) C.input.k[n] = !!(k && k[n]); if (k && k.hop) C.input.hopQ = true; if (k && k.tap) C.input.pushQ = true; }, // (the tools are through the gate)
     start: () => C.game.startRun(),
+    weather: name => C.weather?.set(name),
     load: async id => { await C.booting; return C.loadLevel(id); }, // (after the first load, which the page does by itself)
     place: (s, d, yawOff = 0, h = 0.6) => { const tr = C.trolley, R = C.world.roadAt(s, {}), P = C.world.P(s, d); tr.reset({ x: P.x, y: P.y + h, z: P.z, yaw: -R.th + yawOff }); C.camera.userData.snap = true; },
     placeXZ: (x, z, yaw = 0, h = 0.6) => { C.trolley.reset({ x, y: C.world.groundY(x, z) + h, z, yaw }); C.camera.userData.snap = true; },

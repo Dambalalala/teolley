@@ -1,7 +1,7 @@
-import { C } from './core.js?v=songs1';
-import { Batch, GEO, FM, frame, bx, cy, rng, tbox } from './util.js?v=songs1';
-import { FONT, textFit } from './textures.js?v=songs1';
-import { W, sb, staticBox, staticCyl } from './world.js?v=songs1';
+import { C } from './core.js?v=weather1';
+import { Batch, GEO, FM, frame, bx, cy, rng, tbox } from './util.js?v=weather1';
+import { FONT, textFit } from './textures.js?v=weather1';
+import { W, sb, staticBox, staticCyl } from './world.js?v=weather1';
 
 // The supermarkets: Harrisons at the top of the hill, where the trolley is found, and Spendwells at the bottom, where
 // it goes back. Each is a big shed, built the way they are: a brick plinth with the walls above it, a canopy on thin
@@ -319,7 +319,7 @@ function kit(scene, FF, yaw, area, B, print) {
     },
     done() {
       const m = new T.Mesh(A.geometry(), new T.MeshLambertMaterial({ map: print.tex, alphaTest: 0.5 }));
-      m.name = B.name; m.receiveShadow = true; scene.add(m);
+      m.name = B.name; m.receiveShadow = true; m.userData.lit = 0.8; scene.add(m); // (its signs, posters and the lit shop through the glass, after dark)
       if (!CL.empty) scene.add(new T.Mesh(CL.geometry(), glassMat()));
       if (!W.reset) W.reset = shutDoors;
     },

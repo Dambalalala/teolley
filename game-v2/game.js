@@ -1,9 +1,9 @@
-import { C } from './core.js?v=songs1';
-import { clamp, lerp, angDiff } from './util.js?v=songs1';
-import { ITEMS } from './models.js?v=songs1';
-import { Trolley } from './trolley.js?v=songs1';
+import { C } from './core.js?v=weather1';
+import { clamp, lerp, angDiff } from './util.js?v=weather1';
+import { ITEMS } from './models.js?v=weather1';
+import { Trolley } from './trolley.js?v=weather1';
 
-import { grumbleton } from './levels/grumbleton.js?v=songs1';
+import { grumbleton } from './levels/grumbleton.js?v=weather1';
 
 const SAVE_KEY = 'trolley-save-v1';
 export const LEVELS = [grumbleton];
@@ -332,6 +332,7 @@ export class Game {
     if (!C.world) return;
     this.newList();
     C.audio.init(); C.audio.newRun(this.run ? this.run.time : 99); // a song for the run
+    C.weather?.newRun(this.run ? this.run.time : 99); // and its weather
     this.ensureTrolley(); this.resetWorld(); this.resetRun();
     this.bankPop = null;
     this.state = 'push'; this.pushT = C.world.carParkCamera ? Infinity : 2.4; this.paused = false; this.slowmo = 0; // (the clock starts as the trolley leaves the car park, however long it waits there)

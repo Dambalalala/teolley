@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#7ea8d9">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=songs1">
+<link rel="modulepreload" href="game-v2/main.js?v=weather1">
 <link rel="preload" as="image" href="game-v2/coin.webp"><link rel="preload" as="image" href="game-v2/coin-edge.webp">
 <link rel="preload" as="image" href="game-v2/receipt-top.webp"><link rel="preload" as="image" href="game-v2/receipt-mid.webp"><link rel="preload" as="image" href="game-v2/receipt-bottom.webp">
 <style>
@@ -271,6 +271,6 @@ function trolleyAgain() {
 }
 setTimeout(function () { if (!window.trolleyArrived && !new URLSearchParams(location.search).has('fresh')) trolleyAgain(); }, 30000);
 </script>
-<script type="module" src="game-v2/main.js?v=songs1" onerror="trolleyAgain()"></script>
+<script type="module" src="game-v2/main.js?v=weather1" onerror="trolleyAgain()"></script>
 </body>
 </html>
