@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#7ea8d9">
 <link rel="icon" href="data:,">
 <script defer src="vendor/three-r128.min.js"></script>
-<link rel="modulepreload" href="game-v2/main.js?v=weather2">
+<link rel="modulepreload" href="game-v2/main.js?v=weather3">
 <link rel="preload" as="image" href="game-v2/coin.webp"><link rel="preload" as="image" href="game-v2/coin-edge.webp">
 <link rel="preload" as="image" href="game-v2/receipt-top.webp"><link rel="preload" as="image" href="game-v2/receipt-mid.webp"><link rel="preload" as="image" href="game-v2/receipt-bottom.webp">
 <style>
@@ -270,7 +270,19 @@ function trolleyAgain() {
   if (e) { e.textContent = "The game didn't load. Check your connection, then reload."; e.classList.remove('hidden'); }
 }
 setTimeout(function () { if (!window.trolleyArrived && !new URLSearchParams(location.search).has('fresh')) trolleyAgain(); }, 30000);
+// A phone can keep this page for ten minutes after the site has put up a new version, and so start the old game. So it
+// asks what the newest is (version.txt, never kept), and if it isn't this, and it hears back before anything has been
+// played, it goes back for the new one. (Once only: the fresh= in the address says it has been tried.)
+(function () {
+  var link = document.querySelector('link[href*="main.js?v="]'), mine = link ? link.getAttribute('href').split('?v=')[1] : '', born = Date.now();
+  if (!mine || !window.fetch) return;
+  fetch('version.txt?t=' + born.toString(36), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
+    var q = new URLSearchParams(location.search); v = (v || '').trim();
+    if (!/^[\w.-]{1,40}$/.test(v) || v === mine || q.get('fresh') === v || Date.now() - born > 8000) return;
+    q.set('fresh', v); location.replace(location.pathname + '?' + q + location.hash);
+  }).catch(function () {});
+})();
 </script>
-<script type="module" src="game-v2/main.js?v=weather2" onerror="trolleyAgain()"></script>
+<script type="module" src="game-v2/main.js?v=weather3" onerror="trolleyAgain()"></script>
 </body>
 </html>

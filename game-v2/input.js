@@ -1,4 +1,4 @@
-import { C } from './core.js?v=weather2';
+import { C } from './core.js?v=weather3';
 
 const CONTROL_KEYS = ['push', 'brake', 'left', 'right'];
 

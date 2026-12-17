@@ -1,19 +1,19 @@
 import RAPIER from './rapier.js';
-import { C } from './core.js?v=weather2';
-import { buildTextures, TX } from './textures.js?v=weather2';
-import { flushStatics, mats } from './terrain.js?v=weather2';
-import { FX } from './fx.js?v=weather2';
-import { Props } from './props.js?v=weather2';
-import { Shopping } from './shopping.js?v=weather2';
-import { Audio } from './audio.js?v=weather2';
-import { Game, LEVELS } from './game.js?v=weather2';
-import { Input } from './input.js?v=weather2';
-import { Cam } from './camera.js?v=weather2';
-import { HUD } from './hud.js?v=weather2';
-import { UI } from './ui.js?v=weather2';
-import { makeContactShadow } from './shadows.js?v=weather2';
-import { stepDoors } from './stores.js?v=weather2';
-import { Weather } from './weather.js?v=weather2';
+import { C } from './core.js?v=weather3';
+import { buildTextures, TX } from './textures.js?v=weather3';
+import { flushStatics, mats } from './terrain.js?v=weather3';
+import { FX } from './fx.js?v=weather3';
+import { Props } from './props.js?v=weather3';
+import { Shopping } from './shopping.js?v=weather3';
+import { Audio } from './audio.js?v=weather3';
+import { Game, LEVELS } from './game.js?v=weather3';
+import { Input } from './input.js?v=weather3';
+import { Cam } from './camera.js?v=weather3';
+import { HUD } from './hud.js?v=weather3';
+import { UI } from './ui.js?v=weather3';
+import { makeContactShadow } from './shadows.js?v=weather3';
+import { stepDoors } from './stores.js?v=weather3';
+import { Weather } from './weather.js?v=weather3';
 
 window.trolleyArrived = true; // (for the page: everything the game needs has come; see index.html)
 const T = C.T, $ = id => document.getElementById(id);

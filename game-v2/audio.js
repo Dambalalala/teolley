@@ -1,5 +1,5 @@
-import { C } from './core.js?v=weather2';
-import { clamp } from './util.js?v=weather2';
+import { C } from './core.js?v=weather3';
+import { clamp } from './util.js?v=weather3';
 
 // Everything is synthesised: rattling wire, squeaky casters, a scanner beep, overdramatic crashes,
 // and supermarket muzak that turns into chase music as the trolley speeds up.

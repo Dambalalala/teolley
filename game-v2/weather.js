@@ -1,7 +1,7 @@
-import { C } from './core.js?v=weather2';
-import { TAU, clamp, lerp, rng, pick, Batch, GEO, M } from './util.js?v=weather2';
-import { mats } from './terrain.js?v=weather2';
-import { ctex } from './textures.js?v=weather2';
+import { C } from './core.js?v=weather3';
+import { TAU, clamp, lerp, rng, pick, Batch, GEO, M } from './util.js?v=weather3';
+import { mats } from './terrain.js?v=weather3';
+import { ctex } from './textures.js?v=weather3';
 
 const T = C.T;
 
@@ -184,18 +184,15 @@ export class Weather {
     this.set(this.forced || this.draw());
   }
   // Two sunny days, a rainy one and a night in every four runs, in no order, and never the same rain or night twice
-  // running. A first visit starts on a sunny day, and the run after it doesn't.
+  // running.
   draw() {
     let before = this.name;
     if (!before) { try { before = localStorage.getItem(KEY); } catch (e) {} }
-    let w = 'day';
-    if (before) {
-      if (!this.hat || !this.hat.length) {
-        const h = this.hat = [...HAT]; for (let i = h.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; }
-        const z = h.length - 1; if (h[z] === before) { const j = h.findIndex(x => x !== before); [h[j], h[z]] = [h[z], h[j]]; } // (the first out not the one just had)
-      }
-      w = this.hat.pop();
+    if (!this.hat || !this.hat.length) {
+      const h = this.hat = [...HAT]; for (let i = h.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [h[i], h[j]] = [h[j], h[i]]; }
+      const z = h.length - 1; if (before && h[z] === before) { const j = h.findIndex(x => x !== before); [h[j], h[z]] = [h[z], h[j]]; } // (the first out not the one just had)
     }
+    const w = this.hat.pop();
     try { localStorage.setItem(KEY, w); } catch (e) {}
     return w;
   }
