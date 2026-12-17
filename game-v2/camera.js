@@ -1,5 +1,5 @@
-import { C, G, ig } from './core.js?v=weather1';
-import { angDiff, clamp } from './util.js?v=weather1';
+import { C, G, ig } from './core.js?v=weather2';
+import { angDiff, clamp } from './util.js?v=weather2';
 const T = C.T;
 
 // One chase camera.

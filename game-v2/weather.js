@@ -1,7 +1,7 @@
-import { C } from './core.js?v=weather1';
-import { TAU, clamp, lerp, rng, pick, Batch, GEO, M } from './util.js?v=weather1';
-import { mats } from './terrain.js?v=weather1';
-import { ctex } from './textures.js?v=weather1';
+import { C } from './core.js?v=weather2';
+import { TAU, clamp, lerp, rng, pick, Batch, GEO, M } from './util.js?v=weather2';
+import { mats } from './terrain.js?v=weather2';
+import { ctex } from './textures.js?v=weather2';
 
 const T = C.T;
 
@@ -247,7 +247,7 @@ export class Weather {
 
   // ---------------- rain ----------------
   buildRain() {
-    const N = C.touch ? 5200 : 7200, pos = new Float32Array(N * 12), w = new Float32Array(N * 4), cor = new Float32Array(N * 8), idx = new Uint16Array(N * 6), r = rng(11);
+    const N = C.touch ? 7000 : 9000, pos = new Float32Array(N * 12), w = new Float32Array(N * 4), cor = new Float32Array(N * 8), idx = new Uint16Array(N * 6), r = rng(11);
     for (let i = 0; i < N; i++) {
       const x = r(), y = r(), z = r(), a = r();
       for (let k = 0; k < 4; k++) { const v = i * 4 + k; pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z; w[v] = a; cor[v * 2] = k === 0 || k === 3 ? -1 : 1; cor[v * 2 + 1] = k < 2 ? 0 : 1; }
@@ -255,7 +255,7 @@ export class Weather {
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aW', new T.BufferAttribute(w, 1)); g.setAttribute('aCorner', new T.BufferAttribute(cor, 2)); g.setIndex(new T.BufferAttribute(idx, 1));
     const mat = new T.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uSpeed: { value: 9 }, uLen: { value: 0.5 }, uPx: { value: 0.002 }, uBox: { value: new T.Vector3(36, 24, 36) }, uWind: { value: new T.Vector2(1.2, 0.5) }, uColor: { value: new T.Color(0xc8d0da) }, uAlpha: { value: 0.42 } },
+      uniforms: { uTime: { value: 0 }, uSpeed: { value: 9 }, uLen: { value: 0.62 }, uPx: { value: 0.002 }, uBox: { value: new T.Vector3(40, 24, 40) }, uWind: { value: new T.Vector2(1.2, 0.5) }, uColor: { value: new T.Color(0xc8d0da) }, uAlpha: { value: 0.45 } },
       vertexShader: RAIN_VS, fragmentShader: RAIN_FS, transparent: true, depthWrite: false, side: T.DoubleSide,
     });
     this.rain = this.add(new T.Mesh(g, mat), 'rain'); this.rain.name = 'RAIN'; this.rain.renderOrder = 3;

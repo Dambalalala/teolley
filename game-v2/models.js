@@ -1,6 +1,6 @@
-import { C } from './core.js?v=weather1';
-import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=weather1';
-import { TX, labelTex, signTex } from './textures.js?v=weather1';
+import { C } from './core.js?v=weather2';
+import { Batch, GEO, M, bx, cy, seg, lam, rng, pick, clamp } from './util.js?v=weather2';
+import { TX, labelTex, signTex } from './textures.js?v=weather2';
 const T = C.T;
 
 // ======================= THE TROLLEY =======================
